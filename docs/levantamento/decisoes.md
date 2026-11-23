@@ -51,5 +51,4 @@ Classifique cada um como obrigatório, desejável ou cortar. Sugestão para come
 
 | Opção | Consequência |
 |---|---|
-| **Recomendada:** não migrar dados; recriar as preferências à mão no skopia | O que há no banco antigo são preferências e segredos, refeitos em minutos |
-| Migrar perfil e segredos | Script de migração para um modelo que vai mudar (D2) |
+| **Decidida:** não migrar dados; recriar as preferências à mão no skopia | O que há no banco antigo são preferências e segredos, refeitos em minutos |

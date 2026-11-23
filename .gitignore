@@ -1,0 +1,29 @@
+# dependências
+node_modules/
+.pnp
+.pnp.*
+
+# build do Next.js
+.next/
+out/
+build/
+next-env.d.ts
+*.tsbuildinfo
+
+# testes
+coverage/
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+playwright/.auth/
+
+# ambiente e segredos
+.env
+.env.*
+!.env.example
+
+# outros
+.DS_Store
+*.log
+.vercel

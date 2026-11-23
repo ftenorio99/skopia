@@ -6,14 +6,12 @@ Painel de mesa para um celular em modo paisagem: informação de relance e açõ
 
 ## Estado do repositório
 
-Fase de **levantamento**: engenharia reversa do Focus Dock, em `docs/levantamento/`, com o código-fonte e o REA (comportamento em execução). Ainda não há código nem PRD.
+Levantamento **concluído**: engenharia reversa do Focus Dock em `docs/levantamento/`, com o código-fonte e o REA (o que está em produção), as decisões de escopo e o plano de reaproveitamento. Ainda não há código nem PRD.
 
 Próximos passos:
 
-1. Levantamento do Focus Dock em `docs/levantamento/`.
-2. Classificação de cada funcionalidade (manter, mudar, cortar) e `docs/levantamento/reaproveitamento.md`.
-3. PRD com `/fabrica:prd`, que lê o levantamento.
-4. Backlog com `/fabrica:backlog` e o fluxo da fábrica.
+1. PRD com `/fabrica:prd`, que lê o levantamento.
+2. Backlog com `/fabrica:backlog` e o fluxo da fábrica.
 
 ## Como rodar
 

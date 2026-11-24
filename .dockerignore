@@ -12,3 +12,8 @@ coverage
 *.log
 Dockerfile
 compose.yaml
+e2e
+playwright.config.ts
+playwright
+playwright-report
+test-results

@@ -16,7 +16,7 @@ Pré-requisitos: o Node da versão do `.nvmrc` (ex.: `fnm use` ou `nvm use`), o 
 
 Primeiros passos:
 
-1. `cp .env.example .env` e, fora do uso local, troque o `BETTER_AUTH_SECRET` (`openssl rand -base64 32`). Se a porta 5432 já estiver em uso, mude `POSTGRES_PORT` e a porta das duas URLs.
+1. `cp .env.example .env` e, fora do uso local, troque o `BETTER_AUTH_SECRET` (`openssl rand -base64 32`). Se a porta 5432 já estiver em uso, mude `POSTGRES_PORT` e a porta das três URLs.
 2. `make install`, `make db-up` e `make db-migrate`.
 3. Crie o usuário único. Para a senha (12 a 128 caracteres) não ficar no histórico do shell, leia-a com `read -s`:
    ```sh
@@ -33,6 +33,7 @@ Primeiros passos:
 | `make lint` | ESLint (zero avisos), checagem do Prettier e `tsc --noEmit` |
 | `make format` | Formata o código com o Prettier |
 | `make test` | Sobe o Postgres e roda os testes do Vitest uma vez: o projeto `unit` e o `db`, contra o banco `skopia_test` |
+| `make e2e` | Sobe o Postgres e roda os testes de ponta a ponta de `e2e/` (Playwright, Chromium) contra o build de produção na porta 3100 e o banco `skopia_e2e`, criado se faltar ([ADR 0003](docs/adr/0003-testes-de-ponta-a-ponta.md)) |
 | `make build` | Gera o build de produção em `.next/standalone` |
 | `make image` | Gera a imagem Docker `skopia:local` com o Node do `.nvmrc` |
 | `make up` / `make down` | Sobe o Postgres, aplica as migrações (serviço `migrate`) e sobe o app pelo `compose.yaml` em `http://127.0.0.1:3000`, esperando o healthcheck; `make down` derruba tudo |
@@ -43,6 +44,8 @@ Primeiros passos:
 
 Com `make up`, o usuário é criado dentro do container: `docker compose run --rm -e SKOPIA_USER_EMAIL -e SKOPIA_USER_PASSWORD app node tools/create-user.mjs`.
 
+Na primeira vez, o `make e2e` baixa o Chromium do Playwright; no Linux, se faltarem bibliotecas do sistema, rode `pnpm exec playwright install-deps chromium`. A página inicial, com sessão, é o carrossel de painéis (painéis de exemplo até as issues dos painéis), navegável por swipe, pelas setas do teclado, pelas setas da tela e pelos pontos.
+
 O banco `skopia_test` é criado pelo script de `docker/postgres/init/` só quando o volume nasce. Se ele faltar num volume antigo, recrie o volume com `docker compose down -v` (apaga os dados locais).
 
-Sem sessão, as páginas redirecionam para `/login` e a API responde `401`; ficam abertas só `/api/auth/*` e `/api/health`. A rota `GET /api/health` responde `200` com `{"status":"ok","database":"ok"}` ou `503` se o banco estiver fora, e serve de healthcheck da imagem. O visual segue o [`docs/design.md`](docs/design.md). As variáveis de ambiente ficam em `.env` (veja `.env.example`). O CI (`.github/workflows/ci.yml`) roda `make lint`, `make test`, `make build` e `make image` em todo PR e em push na `main`, sem publicar a imagem.
+Sem sessão, as páginas redirecionam para `/login` e a API responde `401`; ficam abertas só `/api/auth/*` e `/api/health`. A rota `GET /api/health` responde `200` com `{"status":"ok","database":"ok"}` ou `503` se o banco estiver fora, e serve de healthcheck da imagem. O visual segue o [`docs/design.md`](docs/design.md). As variáveis de ambiente ficam em `.env` (veja `.env.example`). O CI (`.github/workflows/ci.yml`) roda `make lint`, `make test`, `make build`, `make e2e` e `make image` em todo PR e em push na `main`, sem publicar a imagem.

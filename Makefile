@@ -9,7 +9,7 @@ export NODE_VERSION
 
 IMAGE := skopia:local
 
-.PHONY: install dev lint format test build image up down db-up db-down db-migrate db-generate user-create
+.PHONY: install dev lint format test e2e build image up down db-up db-down db-migrate db-generate user-create
 
 install:
 	pnpm install --frozen-lockfile
@@ -29,6 +29,12 @@ format:
 # (banco skopia_test).
 test: db-up
 	pnpm test
+
+# Testes de ponta a ponta (Playwright) contra o build de produção na porta 3100 e o banco
+# skopia_e2e (ADR 0003). O install do Chromium não baixa de novo se ele já estiver instalado.
+e2e: db-up
+	pnpm exec playwright install chromium
+	pnpm e2e
 
 build:
 	pnpm build

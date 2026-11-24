@@ -13,3 +13,7 @@ next-env.d.ts
 
 # Migrações geradas pelo drizzle-kit.
 drizzle/
+
+# Relatórios do Playwright.
+playwright-report/
+test-results/

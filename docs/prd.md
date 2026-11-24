@@ -80,20 +80,20 @@ Um único usuário: o dono do projeto. Usa o painel em um celular deitado na mes
 Itens de 1 a 2 dias de trabalho humano, agrupados por marco e em ordem de dependência dentro de cada marco. O número do item é fixo: não renumere; item novo recebe o próximo número livre.
 
 ### M1 · Base (F2, F10, F11, F12)
-- **1.** Base do projeto: stack na LTS, CI com lint, testes e build, e Docker (base)
-- **2.** Login com e-mail e senha, usuário único, sem cadastro (F10) · depende de 1
-- **3.** Carrossel de painéis com swipe, setas e pontos (F2) · depende de 1
-- **4.** Registro de painéis: ordem, ocultar e painel inicial (F2) · depende de 3
-- **5.** Runtime de atualização por fonte, com estados e cache de leitura (F11) · depende de 1
-- **6.** Preferências no servidor, com tema, cor de ação e layout (F12) · depende de 2, 3
+- **1.** Base do projeto: stack na LTS, CI com lint, testes e build, e Docker (base) · #5
+- **2.** Login com e-mail e senha, usuário único, sem cadastro (F10) · depende de 1 · #6
+- **3.** Carrossel de painéis com swipe, setas e pontos (F2) · depende de 1 · #7
+- **4.** Registro de painéis: ordem, ocultar e painel inicial (F2) · depende de 3 · #8
+- **5.** Runtime de atualização por fonte, com estados e cache de leitura (F11) · depende de 1 · #9
+- **6.** Preferências no servidor, com tema, cor de ação e layout (F12) · depende de 2, 3 · #10
 
 ### M2 · Agenda e tarefas do kairo (F1, F3, F4)
-- **7.** Cliente da API v1 do kairo, com token no servidor (base) · depende de 1 · a escrita de conclusão depende do kairo (em andamento)
-- **8.** Painel Hoje: relógio principal e relógios de outros fusos (F1) · depende de 3, 6
-- **9.** Painel Hoje: próximo compromisso e tarefas do dia (F1) · depende de 7, 8
-- **10.** Agenda mensal com marca nos dias com evento (F3) · depende de 3, 7
-- **11.** Tarefas: lista e filtros (próximas, sem data, concluídas) (F4) · depende de 3, 7
-- **12.** Tarefas: concluir e voltar para pendente pela API; criar tarefa abre o kairo (F4) · depende de 11
+- **7.** Cliente da API v1 do kairo, com token no servidor (base) · depende de 1 · a escrita de conclusão depende do kairo (em andamento) · #11
+- **8.** Painel Hoje: relógio principal e relógios de outros fusos (F1) · depende de 3, 6 · #12
+- **9.** Painel Hoje: próximo compromisso e tarefas do dia (F1) · depende de 7, 8 · #13
+- **10.** Agenda mensal com marca nos dias com evento (F3) · depende de 3, 7 · #14
+- **11.** Tarefas: lista e filtros (próximas, sem data, concluídas) (F4) · depende de 3, 7 · #15
+- **12.** Tarefas: concluir e voltar para pendente pela API; criar tarefa abre o kairo (F4) · depende de 11 · #16
 
 ### M3 · Clima e modo noturno (F5, F6)
 - **13.** Clima detalhado com Open-Meteo e local nas configurações (F5) · depende de 3, 5

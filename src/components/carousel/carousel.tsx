@@ -1,0 +1,211 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { ReactNode, TouchEvent } from "react";
+
+import { clampIndex, swipeDirection } from "./carousel-state";
+
+export type Panel = {
+  id: string;
+  title: string;
+  content: ReactNode;
+};
+
+type CarouselProps = {
+  panels: Panel[];
+  // Chamado a cada troca efetiva de painel (não nas pontas), para a #9 pausar as fontes.
+  onIndexChange?: (index: number) => void;
+};
+
+type Point = { x: number; y: number };
+
+// Alvo de toque de 44 px e anel de foco do docs/design.md, comuns às setas e aos pontos.
+const CONTROL =
+  "flex size-11 items-center justify-center focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring";
+
+// Setas da tela no estilo fantasma.
+const ARROW = `${CONTROL} absolute top-1/2 z-10 -translate-y-1/2 rounded-base text-muted-foreground hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:text-muted-foreground`;
+
+// Campos em que as setas do teclado movem o cursor e não trocam de painel.
+function isTextEntry(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  if (["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)) return true;
+  return (
+    target.isContentEditable ||
+    target.closest('[contenteditable]:not([contenteditable="false"])') !== null
+  );
+}
+
+function Chevron({ direction }: { direction: "left" | "right" }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      className="size-6"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d={direction === "left" ? "M15 6l-6 6 6 6" : "M9 6l6 6-6 6"} />
+    </svg>
+  );
+}
+
+// Carrossel horizontal, um painel por tela (SPEC-7). O índice no estado é a fonte da verdade
+// para o trilho, as setas, os pontos, o teclado e o swipe; o carrossel para nas pontas.
+export function Carousel({ panels, onIndexChange }: CarouselProps) {
+  const count = panels.length;
+  const [index, setIndex] = useState(0);
+  const indexRef = useRef(0);
+  const touchStart = useRef<Point | null>(null);
+  const touchLast = useRef<Point | null>(null);
+
+  const goTo = useCallback(
+    (target: number) => {
+      const next = clampIndex(target, count);
+      if (next === indexRef.current) return;
+      indexRef.current = next;
+      setIndex(next);
+      onIndexChange?.(next);
+    },
+    [count, onIndexChange],
+  );
+
+  useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      if (isTextEntry(event.target)) return;
+      goTo(indexRef.current + (event.key === "ArrowRight" ? 1 : -1));
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [goTo]);
+
+  function handleTouchStart(event: TouchEvent) {
+    // Um segundo dedo cancela o gesto em andamento.
+    if (event.touches.length !== 1) {
+      touchStart.current = null;
+      touchLast.current = null;
+      return;
+    }
+    const touch = event.touches[0];
+    touchStart.current = { x: touch.clientX, y: touch.clientY };
+    touchLast.current = touchStart.current;
+  }
+
+  function handleTouchMove(event: TouchEvent) {
+    if (!touchStart.current) return;
+    if (event.touches.length !== 1) {
+      touchStart.current = null;
+      touchLast.current = null;
+      return;
+    }
+    const touch = event.touches[0];
+    touchLast.current = { x: touch.clientX, y: touch.clientY };
+  }
+
+  function handleTouchEnd(event: TouchEvent) {
+    const start = touchStart.current;
+    // O fim vem do `changedTouches`; sem ele, vale a última posição do `touchmove`.
+    const touch = event.changedTouches[0];
+    const end = touch ? { x: touch.clientX, y: touch.clientY } : touchLast.current;
+    touchStart.current = null;
+    touchLast.current = null;
+    if (!start || !end) return;
+
+    const direction = swipeDirection(end.x - start.x, end.y - start.y);
+    if (direction === "next") goTo(indexRef.current + 1);
+    if (direction === "previous") goTo(indexRef.current - 1);
+  }
+
+  function handleTouchCancel() {
+    touchStart.current = null;
+    touchLast.current = null;
+  }
+
+  if (count === 0) {
+    return (
+      <section
+        aria-roledescription="carrossel"
+        aria-label="Painéis"
+        className="flex h-dvh w-dvw items-center justify-center"
+      >
+        <p className="text-sm text-muted-foreground">Nenhum painel para mostrar.</p>
+      </section>
+    );
+  }
+
+  return (
+    <section
+      aria-roledescription="carrossel"
+      aria-label="Painéis"
+      className="relative h-dvh w-dvw overflow-hidden"
+    >
+      <div
+        className="flex h-full w-full touch-pan-y transition-transform duration-300 motion-reduce:transition-none"
+        style={{ transform: `translateX(-${index * 100}%)` }}
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
+        onTouchCancel={handleTouchCancel}
+      >
+        {panels.map((panel, position) => (
+          <div
+            key={panel.id}
+            role="group"
+            aria-roledescription="painel"
+            aria-label={`${position + 1} de ${count}: ${panel.title}`}
+            inert={position !== index}
+            className="h-dvh w-dvw shrink-0"
+          >
+            {panel.content}
+          </div>
+        ))}
+      </div>
+
+      <button
+        type="button"
+        aria-label="Painel anterior"
+        disabled={index === 0}
+        onClick={() => goTo(index - 1)}
+        className={`${ARROW} left-[max(0.5rem,env(safe-area-inset-left))]`}
+      >
+        <Chevron direction="left" />
+      </button>
+      <button
+        type="button"
+        aria-label="Próximo painel"
+        disabled={index === count - 1}
+        onClick={() => goTo(index + 1)}
+        className={`${ARROW} right-[max(0.5rem,env(safe-area-inset-right))]`}
+      >
+        <Chevron direction="right" />
+      </button>
+
+      <div className="absolute bottom-[env(safe-area-inset-bottom)] left-1/2 z-10 flex -translate-x-1/2">
+        {panels.map((panel, position) => {
+          const current = position === index;
+          return (
+            <button
+              key={panel.id}
+              type="button"
+              aria-label={`Ir para o painel ${panel.title}`}
+              aria-current={current ? "true" : undefined}
+              onClick={() => goTo(position)}
+              className={`${CONTROL} group rounded-full`}
+            >
+              <span
+                aria-hidden="true"
+                className={`size-2.5 rounded-full ${current ? "bg-accent" : "bg-muted-foreground group-hover:bg-foreground"}`}
+              />
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}

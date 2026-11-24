@@ -1,7 +1,7 @@
 # SPEC-6: Login com e-mail e senha, usuário único, sem cadastro
 
 **Issue:** #6 · **PRD:** F10 (item 2 do M1) · **Classe:** implementacao-complexa · **Tamanho:** G
-**Status:** rascunho · **Atualizada em:** 2026-11-24
+**Status:** aprovada · **Atualizada em:** 2026-11-24
 
 ## Contexto
 O PRD pede login por e-mail e senha de um usuário único, sem tela de cadastro (F10), com "uma única senha, com limite de tentativas no login" ("Segurança"). O Focus Dock tem o cadastro aberto e o login preso ao Google (`docs/levantamento/problemas.md`), e a decisão D2 do levantamento recomenda Better Auth, como no kairo. Esta é a primeira issue que precisa de banco: o ADR 0001 e a SPEC-5 deixaram Postgres e Drizzle para ela, e a #10 (preferências) depende dela. É também a primeira tela do produto, então cria o `docs/design.md`.
@@ -170,3 +170,4 @@ Ainda não há ambiente de produção do skopia (o deploy está fora de escopo);
 
 ## Histórico
 - 2026-11-24: criação.
+- 2026-11-24: aprovada (label `spec-aprovada`).

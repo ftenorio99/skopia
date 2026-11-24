@@ -1,6 +1,6 @@
 # ADR 0002: banco e autenticação
 
-**Status:** proposto · **Data:** 2026-11-24 · **Origem:** issue #6
+**Status:** aceito · **Data:** 2026-11-24 · **Origem:** issue #6
 
 ## Contexto
 O login (F10) é a primeira funcionalidade que precisa guardar dados, e as próximas também vão precisar de banco: preferências no servidor (#10, F12), sessão do pomodoro (F7) e tokens do Spotify (F8). O ADR 0001 e a SPEC-5 deixaram o banco e a autenticação para esta issue. O PRD pede um usuário único com e-mail e senha, sem tela de cadastro e com limite de tentativas no login ("Segurança"). O levantamento recomenda Better Auth, como no kairo (D2), e aponta como problemas do Focus Dock o cadastro aberto e a chave de cifra com recuo para o segredo da sessão (`docs/levantamento/problemas.md`).

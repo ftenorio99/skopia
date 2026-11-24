@@ -10,9 +10,21 @@ Levantamento **concluído**: engenharia reversa do Focus Dock em `docs/levantame
 
 ## Como rodar
 
-Stack: Next.js (App Router, código em `src/`) com React, TypeScript, Tailwind CSS, Vitest e React Testing Library, ESLint e Prettier, gerenciado com pnpm sobre o Node LTS. A decisão está no [ADR 0001](docs/adr/0001-stack-do-projeto.md).
+Stack: Next.js (App Router, código em `src/`) com React, TypeScript, Tailwind CSS, Vitest e React Testing Library, ESLint e Prettier, gerenciado com pnpm sobre o Node LTS, e PostgreSQL com Drizzle e Better Auth. As decisões estão no [ADR 0001](docs/adr/0001-stack-do-projeto.md) e no [ADR 0002](docs/adr/0002-banco-e-autenticacao.md) (banco e autenticação).
 
-Pré-requisitos: o Node da versão do `.nvmrc` (ex.: `fnm use` ou `nvm use`), o pnpm da versão do `packageManager` do `package.json` (ex.: `corepack enable`) e, para a imagem, o Docker.
+Pré-requisitos: o Node da versão do `.nvmrc` (ex.: `fnm use` ou `nvm use`), o pnpm da versão do `packageManager` do `package.json` (ex.: `corepack enable`) e o Docker, que sobe o Postgres para o desenvolvimento, os testes e a imagem.
+
+Primeiros passos:
+
+1. `cp .env.example .env` e, fora do uso local, troque o `BETTER_AUTH_SECRET` (`openssl rand -base64 32`). Se a porta 5432 já estiver em uso, mude `POSTGRES_PORT` e a porta das duas URLs.
+2. `make install`, `make db-up` e `make db-migrate`.
+3. Crie o usuário único. Para a senha (12 a 128 caracteres) não ficar no histórico do shell, leia-a com `read -s`:
+   ```sh
+   read -s SKOPIA_USER_PASSWORD && export SKOPIA_USER_PASSWORD
+   SKOPIA_USER_EMAIL=voce@exemplo.com make user-create
+   ```
+   Rodar de novo com o mesmo e-mail redefine a senha e encerra as sessões abertas. Não há tela de cadastro: o skopia tem um único usuário.
+4. `make dev` e entre em `http://localhost:3000/login`.
 
 | Comando | O que faz |
 |---|---|
@@ -20,9 +32,17 @@ Pré-requisitos: o Node da versão do `.nvmrc` (ex.: `fnm use` ou `nvm use`), o 
 | `make dev` | Sobe o servidor de desenvolvimento em `http://localhost:3000` |
 | `make lint` | ESLint (zero avisos), checagem do Prettier e `tsc --noEmit` |
 | `make format` | Formata o código com o Prettier |
-| `make test` | Roda os testes do Vitest uma vez |
+| `make test` | Sobe o Postgres e roda os testes do Vitest uma vez: o projeto `unit` e o `db`, contra o banco `skopia_test` |
 | `make build` | Gera o build de produção em `.next/standalone` |
 | `make image` | Gera a imagem Docker `skopia:local` com o Node do `.nvmrc` |
-| `make up` / `make down` | Sobe e derruba o app pelo `compose.yaml` em `http://127.0.0.1:3000`, esperando o healthcheck |
+| `make up` / `make down` | Sobe o Postgres, aplica as migrações (serviço `migrate`) e sobe o app pelo `compose.yaml` em `http://127.0.0.1:3000`, esperando o healthcheck; `make down` derruba tudo |
+| `make db-up` / `make db-down` | Sobe só o Postgres (esperando o healthcheck) e derruba os containers, mantendo o volume |
+| `make db-migrate` | Aplica as migrações de `drizzle/` no banco do `DATABASE_URL` |
+| `make db-generate` | Gera em `drizzle/` uma migração nova a partir de `src/db/schema.ts` |
+| `make user-create` | Cria o usuário único ou redefine a senha dele, com `SKOPIA_USER_EMAIL` e `SKOPIA_USER_PASSWORD` |
 
-A rota `GET /api/health` responde `{"status":"ok"}` e serve de healthcheck da imagem. As variáveis de ambiente ficam em `.env` (veja `.env.example`). O CI (`.github/workflows/ci.yml`) roda `make lint`, `make test`, `make build` e `make image` em todo PR e em push na `main`, sem publicar a imagem.
+Com `make up`, o usuário é criado dentro do container: `docker compose run --rm -e SKOPIA_USER_EMAIL -e SKOPIA_USER_PASSWORD app node tools/create-user.mjs`.
+
+O banco `skopia_test` é criado pelo script de `docker/postgres/init/` só quando o volume nasce. Se ele faltar num volume antigo, recrie o volume com `docker compose down -v` (apaga os dados locais).
+
+Sem sessão, as páginas redirecionam para `/login` e a API responde `401`; ficam abertas só `/api/auth/*` e `/api/health`. A rota `GET /api/health` responde `200` com `{"status":"ok","database":"ok"}` ou `503` se o banco estiver fora, e serve de healthcheck da imagem. O visual segue o [`docs/design.md`](docs/design.md). As variáveis de ambiente ficam em `.env` (veja `.env.example`). O CI (`.github/workflows/ci.yml`) roda `make lint`, `make test`, `make build` e `make image` em todo PR e em push na `main`, sem publicar a imagem.

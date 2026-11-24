@@ -18,5 +18,11 @@ test("a página inicial mostra o carrossel com os painéis de exemplo e o botão
   expect(
     groups.filter((group) => !group.hasAttribute("inert")).map((group) => group.textContent),
   ).toEqual(["HojeEm construção."]);
+  expect(
+    screen
+      .getAllByRole("button", { name: /^Ir para o painel/ })
+      .filter((dot) => dot.getAttribute("aria-current") === "true")
+      .map((dot) => dot.getAttribute("aria-label")),
+  ).toEqual(["Ir para o painel Hoje"]);
   expect(screen.getByRole("button", { name: "Sair" })).toBeDefined();
 });

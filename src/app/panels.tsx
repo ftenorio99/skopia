@@ -1,4 +1,5 @@
 import type { Panel } from "@/components/carousel/carousel";
+import type { PanelConfig } from "@/lib/panels/resolve-panels";
 
 // Painel de exemplo: só o título e o aviso. Os painéis reais entram nas #12 a #16.
 function SamplePanel({ title }: { title: string }) {
@@ -10,9 +11,18 @@ function SamplePanel({ title }: { title: string }) {
   );
 }
 
-// Lista fixa de painéis da página inicial, até o registro de painéis da #8.
-export const samplePanels: Panel[] = [
+// Registro de painéis da página inicial: id, título e conteúdo de cada um. A ordem, os ocultos
+// e o painel inicial vêm da configuração (SPEC-8).
+export const panelRegistry: Panel[] = [
   { id: "today", title: "Hoje", content: <SamplePanel title="Hoje" /> },
   { id: "agenda", title: "Agenda", content: <SamplePanel title="Agenda" /> },
   { id: "tasks", title: "Tarefas", content: <SamplePanel title="Tarefas" /> },
 ];
+
+// Configuração padrão: ordem do registro, nenhum painel oculto, abre no "Hoje". Persistir e
+// editar isso fica para a #10.
+export const defaultPanelConfig: PanelConfig = {
+  order: panelRegistry.map((panel) => panel.id),
+  hidden: [],
+  initial: "today",
+};

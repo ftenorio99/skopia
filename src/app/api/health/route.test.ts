@@ -1,10 +1,30 @@
-import { expect, test } from "vitest";
+// @vitest-environment node
+import { describe, expect, it, vi } from "vitest";
+
+import { checkDatabase } from "@/db/health";
+
 import { GET } from "./route";
 
-test("GET /api/health devolve 200 com status ok e sem cache", async () => {
-  const response = GET();
+vi.mock("@/db/health", () => ({ checkDatabase: vi.fn() }));
 
-  expect(response.status).toBe(200);
-  expect(response.headers.get("Cache-Control")).toBe("no-store");
-  expect(await response.json()).toEqual({ status: "ok" });
+describe("GET /api/health", () => {
+  it("devolve 200 com o banco no ar, sem cache", async () => {
+    vi.mocked(checkDatabase).mockResolvedValue(true);
+
+    const response = await GET();
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expect(await response.json()).toEqual({ status: "ok", database: "ok" });
+  });
+
+  it("devolve 503 com o banco fora, sem cache", async () => {
+    vi.mocked(checkDatabase).mockResolvedValue(false);
+
+    const response = await GET();
+
+    expect(response.status).toBe(503);
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expect(await response.json()).toEqual({ status: "error", database: "unavailable" });
+  });
 });

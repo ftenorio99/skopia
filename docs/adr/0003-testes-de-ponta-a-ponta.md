@@ -1,6 +1,6 @@
 # ADR 0003: Testes de ponta a ponta com Playwright contra o build de produção e banco próprio
 
-**Status:** proposto · **Data:** 2026-11-24 · **Origem:** issue #7
+**Status:** aceito · **Data:** 2026-11-24 · **Origem:** issue #7
 
 ## Contexto
 O PRD pede "pelo menos um teste ponta a ponta do carrossel" ("Testes"), e o `AGENTS.md` já reserva o `make e2e` para a #7. A partir daqui, cada painel com tela pode ganhar testes desse tipo, então o jeito de subir o app, preparar o banco e organizar os arquivos vale para as issues seguintes. O app só abre `/` com sessão (SPEC-6, ADR 0002), depende de um Postgres real e de um usuário único criado por script, e o projeto já tem os bancos `skopia` (desenvolvimento) e `skopia_test` (Vitest). O alvo de tela é um celular deitado, 667 x 375 px, com toque. O kairo já resolveu o mesmo problema com o Playwright (ADR 0005 dele), e esta decisão segue o mesmo desenho.

@@ -1,7 +1,7 @@
 # SPEC-7: Carrossel de painéis com swipe, setas e pontos
 
 **Issue:** #7 · **PRD:** F2 (item 3 do M1) · **Classe:** implementacao-complexa · **Tamanho:** M
-**Status:** rascunho · **Atualizada em:** 2026-11-24
+**Status:** aprovada · **Atualizada em:** 2026-11-24
 
 ## Contexto
 O skopia mostra um painel por tela num celular deitado (667 x 375 px), e o F2 do PRD pede navegação "com swipe, setas do teclado e pontos de navegação". Hoje a página inicial (`src/app/page.tsx`) é um placeholder com o título e o botão "Sair" (SPEC-6). Esta issue troca o placeholder pela estrutura do carrossel, que os painéis reais (#12 a #16) vão preencher. A configuração dos painéis (ordem, ocultos, painel inicial) é da #8. O PRD também pede "pelo menos um teste ponta a ponta do carrossel" ("Testes"), e o `AGENTS.md` reserva o `make e2e` para esta issue.
@@ -128,3 +128,4 @@ nenhum
 
 ## Histórico
 - 2026-11-24: criação.
+- 2026-11-24: aprovada.

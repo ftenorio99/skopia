@@ -1,0 +1,12 @@
+.next/
+out/
+build/
+coverage/
+node_modules/
+pnpm-lock.yaml
+next-env.d.ts
+
+# Documentação e configuração mantidas pela fábrica, com formato próprio.
+*.md
+.claude/
+.fabrica/

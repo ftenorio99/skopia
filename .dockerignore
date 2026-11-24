@@ -1,0 +1,14 @@
+.git
+.github
+.worktrees
+node_modules
+.next
+out
+build
+coverage
+.env
+.env.*
+!.env.example
+*.log
+Dockerfile
+compose.yaml

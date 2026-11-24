@@ -1,0 +1,13 @@
+name: skopia
+
+services:
+  app:
+    build:
+      context: .
+      args:
+        # Vem do .nvmrc, exportado pelo Makefile (use `make up`).
+        NODE_VERSION: ${NODE_VERSION:?defina NODE_VERSION ou use make up}
+    image: skopia:local
+    ports:
+      - "127.0.0.1:3000:3000"
+    # O healthcheck vem do HEALTHCHECK do Dockerfile.

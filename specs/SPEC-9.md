@@ -150,6 +150,7 @@ nenhum
 - Testes com relógio falso e promessas podem ficar frágeis; usar `vi.advanceTimersByTimeAsync` para deixar as promessas das buscas resolverem entre os passos.
 - `page.tsx` passa a ler a sessão no servidor: o `page.test.tsx` precisa mockar o `requireSession`, e a página vira dinâmica (já era, por depender do cookie no proxy).
 - O dado do cache fica no aparelho até o logout ou a troca de usuário; por isso cada fonte decide `cache` na sua issue.
+- A #8 (registro de painéis, com ordem e painel inicial) está em revisão e mexe em `src/app/page.tsx` e `src/app/panels.tsx`. Se ela entrar antes, o `PanelDeck` recebe a lista e o painel inicial que ela definir, e o "começa no primeiro" do CA16 passa a ser "começa no painel inicial da #8"; o resto do contrato não muda.
 
 ## Histórico
 - 2026-11-24: criação.

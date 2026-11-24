@@ -1,0 +1,18 @@
+import type { Metadata } from "next";
+
+import { LoginForm } from "./login-form";
+
+export const metadata: Metadata = {
+  title: "Entrar · skopia",
+};
+
+export default function LoginPage() {
+  return (
+    <main className="flex min-h-dvh items-center justify-center px-[max(1rem,env(safe-area-inset-left))] py-[max(1rem,env(safe-area-inset-top))]">
+      <div className="flex w-full max-w-[360px] flex-col gap-6">
+        <h1 className="text-center text-2xl font-semibold">skopia</h1>
+        <LoginForm />
+      </div>
+    </main>
+  );
+}

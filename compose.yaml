@@ -1,6 +1,42 @@
 name: skopia
 
+# Postgres para desenvolvimento e testes (`make db-up`), migrações e o app (`make up`).
+# Veja o ADR 0002.
 services:
+  db:
+    image: postgres:19-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-skopia}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-skopia}
+      POSTGRES_DB: ${POSTGRES_DB:-skopia}
+    # Publicado só na interface local: o banco não fica exposto na rede.
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      # Desde o Postgres 18 o volume aponta para /var/lib/postgresql, não para .../data.
+      - skopia-pgdata:/var/lib/postgresql
+      # Scripts que rodam só na criação do volume (cria o banco skopia_test).
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # Por TCP: o servidor temporário do init só escuta no socket, então o banco só fica
+      # saudável depois de os scripts de init (skopia_test) terminarem.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # Aplica as migrações de drizzle/ e sai; o app só sobe depois que ele termina bem.
+  migrate:
+    image: skopia:local
+    pull_policy: never
+    command: ["node", "tools/migrate.mjs"]
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-skopia}:${POSTGRES_PASSWORD:-skopia}@db:5432/${POSTGRES_DB:-skopia}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
   app:
     build:
       context: .
@@ -8,6 +44,19 @@ services:
         # Vem do .nvmrc, exportado pelo Makefile (use `make up`).
         NODE_VERSION: ${NODE_VERSION:?defina NODE_VERSION ou use make up}
     image: skopia:local
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-skopia}:${POSTGRES_PASSWORD:-skopia}@db:5432/${POSTGRES_DB:-skopia}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?defina BETTER_AUTH_SECRET no .env (veja .env.example)}
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://127.0.0.1:3000}
+      AUTH_IP_HEADER: ${AUTH_IP_HEADER:-}
     ports:
       - "127.0.0.1:3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     # O healthcheck vem do HEALTHCHECK do Dockerfile.
+
+volumes:
+  skopia-pgdata:

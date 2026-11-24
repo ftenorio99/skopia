@@ -48,6 +48,37 @@ describe("Carousel", () => {
     expect(currentDot()).toEqual(["Ir para o painel Um"]);
   });
 
+  it("abre no painel do índice inicial, com o ponto dele marcado e as setas coerentes", () => {
+    render(<Carousel panels={panels} initialIndex={2} />);
+
+    expect(currentPanel()).toBe("3 de 3: Três");
+    expect(currentDot()).toEqual(["Ir para o painel Três"]);
+    expect(track().style.transform).toBe("translateX(-200%)");
+    expect(
+      (screen.getByRole("button", { name: "Próximo painel" }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Painel anterior" }));
+    expect(currentPanel()).toBe("2 de 3: Dois");
+  });
+
+  it("limita o índice inicial ao intervalo válido", () => {
+    const { unmount } = render(<Carousel panels={panels} initialIndex={99} />);
+    expect(currentPanel()).toBe("3 de 3: Três");
+    unmount();
+
+    render(<Carousel panels={panels} initialIndex={-4} />);
+    expect(currentPanel()).toBe("1 de 3: Um");
+  });
+
+  it("não mostra painéis nem pontos de painéis que o chamador deixou de passar", () => {
+    render(<Carousel panels={[panels[0], panels[2]]} />);
+
+    expect(
+      screen.getAllByRole("button", { name: /^Ir para o painel/ }).map((b) => b.ariaLabel),
+    ).toEqual(["Ir para o painel Um", "Ir para o painel Três"]);
+    expect(screen.queryByText("conteúdo dois")).toBeNull();
+  });
+
   it("tem os atributos de acessibilidade do carrossel e dos painéis", () => {
     render(<Carousel panels={panels} />);
 

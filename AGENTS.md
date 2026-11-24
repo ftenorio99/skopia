@@ -38,4 +38,8 @@ Documentos: `docs/prd.md` (produto), `specs/` (uma spec por issue), `docs/adr/` 
 - Quando sair uma LTS nova, a atualização entra por um PR `chore` com lint, testes e build verdes.
 
 ## Projeto
-<!-- Stack, comandos (make test, make lint, make e2e), arquitetura e convenções deste projeto. -->
+- **Stack** ([ADR 0001](docs/adr/0001-stack-do-projeto.md)): monólito Next.js (App Router) com React, TypeScript, Tailwind CSS, Vitest com React Testing Library, ESLint (`eslint-config-next`) e Prettier, gerenciado com pnpm. Exceções à "última estável": TypeScript 6.0 (o `typescript-eslint` aceita só `<6.1.0`) e ESLint 9 (plugins do `eslint-config-next` ainda sem o ESLint 10).
+- **Runtime:** a versão do Node fica só no `.nvmrc`, lida pelo CI (`node-version-file`) e pelo `Makefile`, que a passa ao `Dockerfile` e ao `compose.yaml` como `NODE_VERSION`. A faixa se repete em `engines` do `package.json`. O pnpm vem do `packageManager`.
+- **Comandos:** `make install`, `make dev`, `make lint` (ESLint, Prettier e `tsc`), `make format`, `make test` (Vitest), `make build`, `make image`, `make up` e `make down`. Ainda não há `make e2e`: ele entra com o teste do carrossel (#7).
+- **Código:** em `src/`, com o alias `@/*` para `src/*`. Os testes ficam ao lado do código, em `*.test.ts(x)`. A rota `GET /api/health` é o healthcheck da imagem.
+- **CI:** `.github/workflows/ci.yml`, com os jobs `check` (lint, testes, build) e `image` (build da imagem, sem publicar). As actions são fixadas pelo SHA do commit, com a versão num comentário.

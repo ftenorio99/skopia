@@ -1,0 +1,119 @@
+---
+name: Cabine
+colors:
+  light:
+    background: "#f6f3ee"
+    foreground: "#1c1a17"
+    card: "#fffdf9"
+    muted: "#ebe6de"
+    muted-foreground: "#5f5a52"
+    accent: "#007a3a"
+    primary: "#1c1a17"
+    primary-foreground: "#f6f3ee"
+    destructive: "#b42318"
+    border: "#d9d2c6"
+    ring: "#007a3a"
+  dark:
+    background: "#010101"
+    foreground: "#eeeeee"
+    card: "#070707"
+    muted: "#161616"
+    muted-foreground: "#868686"
+    accent: "#00c66d"
+    primary: "#eeeeee"
+    primary-foreground: "#010101"
+    destructive: "#f14d4c"
+    border: "#2e2e2e"
+    ring: "#00c66d"
+typography:
+  sans: Atkinson Hyperlegible Next
+  mono: Atkinson Hyperlegible Mono
+rounded: 14
+shadows: nenhuma em repouso; só o botão primário ganha 0 1px 4px rgba(0,0,0,0.6) no hover
+---
+
+# Design system do skopia: Cabine
+
+Fonte da verdade do visual do skopia. Os tokens do cabeçalho e as regras abaixo valem para todas as telas, e a implementação deve segui-los. No código, eles vivem em `src/app/globals.css` (variáveis CSS mapeadas no `@theme` do Tailwind), e nenhum componente usa valor solto. O arquivo muda por PR, como qualquer documento ([ADR 0009 da fábrica](https://github.com/ftenorio99/fabrica/blob/main/docs/adr/0009-aprovacao-visual-sem-ferramenta-de-design.md)).
+
+## Marca e estilo
+
+O skopia é um instrumento de mesa: um celular deitado em paisagem, lido de relance e ignorado o resto do tempo. A identidade parte da "Cockpit" do Focus Dock (`DESIGN.md` e `PRODUCT.md` dele), que o dono considera o padrão de refinamento: "glanceable, not engaging", tecnologia calma.
+
+- **Escuro por padrão:** o tema escuro é o padrão; o claro existe para ambiente claro e entra na escolha de tema (F12, #10).
+- **Escada de luminância:** a hierarquia entre superfícies vem só do brilho (fundo, cartão, controle, fio), nunca de sombra.
+- **Um sinal só:** a cor de destaque (`--accent`) marca só estado ativo e foco, nunca decoração. Uma tela usa um destaque por vez.
+- **Poucos controles, grandes:** até dois toques por ação, alvos de toque com pelo menos 44 px.
+- **Nada se mexe sozinho:** sem animação que não responda a uma ação do usuário.
+
+## Cores
+
+| Uso | Claro | Escuro | Token |
+| --- | --- | --- | --- |
+| Fundo do app | `#f6f3ee` | `#010101` | `--background` |
+| Texto principal | `#1c1a17` | `#eeeeee` | `--foreground` |
+| Cartões e contêineres | `#fffdf9` | `#070707` | `--card` |
+| Fundo de controles e campos | `#ebe6de` | `#161616` | `--muted` |
+| Texto secundário, rótulos, placeholder | `#5f5a52` | `#868686` | `--muted-foreground` |
+| Destaque de estado ativo | `#007a3a` | `#00c66d` | `--accent` |
+| Fundo do botão primário | `#1c1a17` | `#eeeeee` | `--primary` |
+| Texto do botão primário | `#f6f3ee` | `#010101` | `--primary-foreground` |
+| Erro e ação destrutiva | `#b42318` | `#f14d4c` | `--destructive` |
+| Fios, bordas de campo, divisórias | `#d9d2c6` | `#2e2e2e` | `--border` |
+| Anel de foco | `#007a3a` | `#00c66d` | `--ring` |
+
+- **Estados:** `--destructive` só para erro e ação destrutiva; `--accent` só para ativo e foco. Sucesso não ganha cor própria: o estado ativo já usa o destaque.
+- **Contraste:** texto com pelo menos 4,5:1 sobre o fundo em que está. O `--muted-foreground` escuro foi clareado em relação ao Focus Dock (`#717171` dava 4,3:1) para passar dessa linha.
+- **Modo escuro:** o mesmo papel de cada token, com a escada invertida. O modo noturno (F6) terá a própria escada de baixo brilho, fora destes tokens.
+
+## Tipografia
+
+- **Texto (`sans`):** Atkinson Hyperlegible Next, pesos 400 (corpo) e 600 (títulos e botões).
+- **Números (`mono`):** Atkinson Hyperlegible Mono com `tabular-nums`, para relógio, timers e qualquer número que muda, sem os dígitos pularem.
+- **Carga:** pelo `next/font/google` em `src/app/layout.tsx`, expostas como `--font-sans` e `--font-mono`, com `display: swap` e subconjunto `latin`.
+- **Por que essas:** as duas foram desenhadas pelo Braille Institute para legibilidade máxima, com letras de forma inconfundível (1, l e I; 0 e O), o que serve à leitura de relance a um braço de distância, ao sol e à noite (PRD, "Acessibilidade"). Substituem a Inter e a JetBrains Mono do Focus Dock, já que a Inter está na lista `overused-font` do Impeccable.
+- **Escala:** rótulo 12 px em maiúsculas com espaçamento de 0,08em; corpo 14 px; título 16 px; título de tela 24 px. O relógio do painel Hoje terá tamanho próprio, definido na issue dele.
+
+## Layout e espaçamento
+
+- **Alvo principal:** celular em paisagem, 667 x 375 px (PRD, "Tela"). Cada painel ocupa exatamente uma tela, sem rolagem interna.
+- **Computador e retrato (390 px de largura):** o conteúdo fica centrado, com a mesma escala; telas como o login usam uma coluna de no máximo 360 px.
+- **Bordas seguras:** padding que respeita `env(safe-area-inset-*)` para o entalhe do celular deitado.
+- **Escala de espaçamento:** múltiplos de 4 px. 8 px entre itens de um grupo (rótulo e campo), 16 px entre grupos (campo e campo), 24 px entre blocos (formulário e título).
+
+## Profundidade
+
+- Sem sombra em repouso. Uma camada acima fica um degrau mais clara (escuro) ou mais clara e quente (claro): fundo, cartão, controle.
+- Só o botão primário ganha `0 1px 4px rgba(0,0,0,0.6)` no hover.
+- Foco do teclado: anel de 3 px em `--ring`, afastado 2 px do elemento, em todo elemento interativo.
+- Menus e modais, quando existirem, usam `--card` com fio de 1 px em `--border`.
+
+## Formas
+
+- Raio base de 14 px em botões, campos e cartões.
+- Exceções: cartões grandes de painel 16 px; pontos de navegação e controles redondos, 9999 px.
+
+## Componentes
+
+### Botões
+
+- **Primário:** fundo `--primary`, texto `--primary-foreground`, peso 600, altura mínima 44 px. Hover: opacidade 90% e a sombra única. Pressionado: escala 0,96 por 150 ms. Foco: anel em `--ring`. Desabilitado: opacidade 50% e sem ponteiro. Carregando: desabilitado, com o rótulo trocado pelo verbo no gerúndio (ex.: "Entrando…").
+- **Fantasma:** sem fundo nem borda, texto `--muted-foreground`; hover leva o texto a `--foreground`.
+
+### Campos de texto
+
+- Fundo `--muted`, borda de 1 px em `--border`, texto `--foreground`, placeholder `--muted-foreground`, altura mínima 44 px.
+- Rótulo visível acima do campo (nunca só placeholder), 12 px em maiúsculas, `--muted-foreground`.
+- Foco: anel em `--ring`. Erro: borda em `--destructive` e `aria-invalid`. Desabilitado: opacidade 50%.
+
+### Mensagem de erro de formulário
+
+- Texto 14 px em `--destructive`, abaixo do botão, com `role="alert"`, sem ícone nem fundo.
+
+### Cartões
+
+- Fundo `--card`, fio de 1 px em `--border`, raio 16 px, sem sombra.
+
+## Histórico
+
+- 2026-11-24: primeira versão (issue #6).

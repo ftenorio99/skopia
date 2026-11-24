@@ -7,14 +7,22 @@
 ARG NODE_VERSION
 
 FROM node:${NODE_VERSION}-alpine AS build
+ARG NODE_VERSION
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 # O Node 25+ não traz mais o corepack; ele é instalado para usar o pnpm do packageManager.
 RUN npm install --global corepack@0.36.0 && corepack enable
-COPY package.json pnpm-lock.yaml ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY . .
 RUN pnpm build
+# Scripts de manutenção (migrações e usuário único) empacotados em JS puro: a imagem
+# final não tem o node_modules completo nem o tsx. O banner dá `require` aos pacotes
+# CommonJS dentro do ESM.
+RUN pnpm exec esbuild scripts/migrate.ts scripts/create-user.ts \
+      --bundle --platform=node --format=esm --target=node${NODE_VERSION} \
+      --outdir=tools --out-extension:.js=.mjs \
+      --banner:js="import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);"
 
 FROM node:${NODE_VERSION}-alpine AS runtime
 WORKDIR /app
@@ -26,6 +34,9 @@ COPY --from=build --chown=node:node /app/.next/standalone ./
 COPY --from=build --chown=node:node /app/.next/static ./.next/static
 # public/ é opcional: o glob só copia a pasta se ela existir.
 COPY --from=build --chown=node:node /app/publi[c] ./public
+# Migrações e scripts usados pelo serviço migrate e pelo `node tools/create-user.mjs`.
+COPY --from=build --chown=node:node /app/drizzle ./drizzle
+COPY --from=build --chown=node:node /app/tools ./tools
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=10s --timeout=3s --start-period=10s --retries=3 \

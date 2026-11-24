@@ -16,6 +16,12 @@ concurrency:
 
 env:
   NEXT_TELEMETRY_DISABLED: 1
+  # Postgres subido pelo `make test` (compose.yaml), com os valores padrão do .env.example.
+  DATABASE_URL: postgres://skopia:skopia@127.0.0.1:5432/skopia
+  TEST_DATABASE_URL: postgres://skopia:skopia@127.0.0.1:5432/skopia_test
+  # Valor fixo só para os testes do CI: não protege nenhuma sessão real.
+  BETTER_AUTH_SECRET: segredo-de-teste-do-ci-sem-uso-real-0123456789
+  BETTER_AUTH_URL: http://127.0.0.1:3000
 
 jobs:
   check:

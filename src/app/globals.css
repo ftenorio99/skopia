@@ -1,1 +1,62 @@
 @import "tailwindcss";
+
+/* Tokens do design system "Cabine" (docs/design.md). Nenhum componente usa cor solta:
+   tudo passa por estas variáveis, expostas ao Tailwind pelo @theme abaixo. */
+
+/* Tema claro: fica pronto para a escolha de tema (#10); esta issue usa só o escuro. */
+:root {
+  --background: #f6f3ee;
+  --foreground: #1c1a17;
+  --card: #fffdf9;
+  --muted: #ebe6de;
+  --muted-foreground: #5f5a52;
+  --accent: #007a3a;
+  --primary: #1c1a17;
+  --primary-foreground: #f6f3ee;
+  --destructive: #b42318;
+  --border: #d9d2c6;
+  --ring: #007a3a;
+  --radius: 14px;
+  --radius-card: 16px;
+  --shadow-primary-hover: 0 1px 4px rgba(0, 0, 0, 0.6);
+}
+
+/* Tema escuro, o padrão (classe no <html> em src/app/layout.tsx). */
+.dark {
+  --background: #010101;
+  --foreground: #eeeeee;
+  --card: #070707;
+  --muted: #161616;
+  --muted-foreground: #868686;
+  --accent: #00c66d;
+  --primary: #eeeeee;
+  --primary-foreground: #010101;
+  --destructive: #f14d4c;
+  --border: #2e2e2e;
+  --ring: #00c66d;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-ring: var(--ring);
+  --radius-base: var(--radius);
+  --radius-card: var(--radius-card);
+  --shadow-primary-hover: var(--shadow-primary-hover);
+  --font-sans: var(--font-atkinson-next);
+  --font-mono: var(--font-atkinson-mono);
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+}

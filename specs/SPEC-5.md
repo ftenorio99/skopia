@@ -1,7 +1,7 @@
 # SPEC-5: Base do projeto: stack na LTS, CI com lint, testes e build, e Docker
 
 **Issue:** #5 · **PRD:** base (fatiamento, item 1 do M1) · **Classe:** implementacao-complexa · **Tamanho:** M
-**Status:** rascunho · **Atualizada em:** 2026-11-24
+**Status:** aprovada · **Atualizada em:** 2026-11-24
 
 ## Contexto
 O repositório hoje só tem documentação (`README.md`, `AGENTS.md`, `docs/prd.md`, `docs/levantamento/`). O PRD deixa a stack para a primeira issue ("Restrições e premissas") e todas as outras 18 issues do MVP dependem desta (fatiamento, M1). O `AGENTS.md` exige `make test` e `make lint` verdes em toda implementação, e o PRD tira o deploy automático por merge na `main` ("Fora de escopo").
@@ -114,3 +114,4 @@ nenhum
 
 ## Histórico
 - 2026-11-24: criação.
+- 2026-11-24: aprovada (label `spec-aprovada`).

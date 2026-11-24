@@ -1,6 +1,6 @@
 # ADR 0001: stack do projeto
 
-**Status:** proposto · **Data:** 2026-11-24 · **Origem:** issue #5
+**Status:** aceito · **Data:** 2026-11-24 · **Origem:** issue #5
 
 ## Contexto
 O skopia substitui o Focus Dock mantendo o nível de refinamento dele (PRD, "Requisitos não funcionais") e reaproveita código por cópia seletiva, issue a issue (`docs/levantamento/reaproveitamento.md`). O Focus Dock é um monólito Next.js com React, TypeScript, Tailwind, Vitest e pnpm (`docs/levantamento/arquitetura-atual.md`). O PRD deixa a escolha da stack para a primeira issue, com a regra do `AGENTS.md`: LTS mais recente do Node e versão estável atual de cada dependência, conferidas na hora. Todas as outras 18 issues do MVP herdam esta escolha.

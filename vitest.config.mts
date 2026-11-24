@@ -10,7 +10,29 @@ export default defineConfig({
     },
   },
   test: {
-    environment: "jsdom",
-    include: ["src/**/*.test.{ts,tsx}"],
+    projects: [
+      {
+        // Testes unitários e de componente, sem banco.
+        extends: true,
+        test: {
+          name: "unit",
+          environment: "jsdom",
+          include: ["src/**/*.test.{ts,tsx}", "scripts/**/*.test.ts"],
+          exclude: ["**/*.db.test.ts"],
+        },
+      },
+      {
+        // Testes contra o Postgres real (skopia_test), com as migrações aplicadas antes.
+        extends: true,
+        test: {
+          name: "db",
+          environment: "node",
+          include: ["src/**/*.db.test.ts"],
+          globalSetup: ["src/test/db-global-setup.ts"],
+          // Os arquivos dividem o mesmo banco e limpam as tabelas: um de cada vez.
+          fileParallelism: false,
+        },
+      },
+    ],
   },
 });

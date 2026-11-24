@@ -10,3 +10,6 @@ next-env.d.ts
 *.md
 .claude/
 .fabrica/
+
+# Migrações geradas pelo drizzle-kit.
+drizzle/

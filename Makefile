@@ -1,10 +1,15 @@
 # Comandos do projeto. A versão do Node fica só no .nvmrc.
+
+# Variáveis locais do .env (se existir) ficam visíveis para os alvos e os comandos que eles rodam.
+-include .env
+export
+
 NODE_VERSION := $(shell cat .nvmrc)
 export NODE_VERSION
 
 IMAGE := skopia:local
 
-.PHONY: install dev lint format test build image up down
+.PHONY: install dev lint format test build image up down db-up db-down db-migrate db-generate user-create
 
 install:
 	pnpm install --frozen-lockfile
@@ -20,7 +25,9 @@ lint:
 format:
 	pnpm format
 
-test:
+# Sobe o banco antes, porque os testes do projeto `db` rodam contra um Postgres real
+# (banco skopia_test).
+test: db-up
 	pnpm test
 
 build:
@@ -29,8 +36,29 @@ build:
 image:
 	docker build --build-arg NODE_VERSION=$(NODE_VERSION) -t $(IMAGE) .
 
+# Sobe o banco, aplica as migrações (serviço migrate) e o app, esperando o healthcheck.
 up:
 	docker compose up -d --build --wait
 
 down:
 	docker compose down
+
+# Sobe só o Postgres e sai quando o healthcheck passar. Repetir com o banco de pé não dá erro.
+db-up:
+	docker compose up -d --wait db
+
+# Para e remove os containers; o volume com os dados continua.
+db-down:
+	docker compose down
+
+# Aplica as migrações de drizzle/ no banco de DATABASE_URL.
+db-migrate:
+	pnpm db:migrate
+
+# Gera em drizzle/ uma migração nova a partir de src/db/schema.ts.
+db-generate:
+	pnpm db:generate
+
+# Cria o usuário único ou redefine a senha dele, com SKOPIA_USER_EMAIL e SKOPIA_USER_PASSWORD.
+user-create:
+	pnpm exec tsx scripts/create-user.ts

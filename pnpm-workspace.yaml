@@ -1,0 +1,4 @@
+# Scripts de instalação que o pnpm pode rodar. O esbuild traz o binário pelas
+# dependências opcionais (@esbuild/<plataforma>), então o postinstall dele não é preciso.
+allowBuilds:
+  esbuild: false

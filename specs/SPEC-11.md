@@ -74,7 +74,6 @@ A mensagem (`message`) de todo `KairoError` é um texto fixo em português por c
 - Tela de configuração do kairo e token guardado no banco (recomendação da triagem).
 - Sincronização incremental (`desde`, `deletedAt`, `changedEventIds`) (recomendação da triagem).
 - Repetir a chamada depois de falha ou de `429`: quem repete é o runtime do ADR 0004, no intervalo da fonte.
-- Atualizar no PRD a frase "a API hoje é só de leitura" e decidir o "voltar para pendente" da F4: ficam para antes da #16 (veja "Riscos e dúvidas").
 - Teste de ponta a ponta: sem rota nem tela, o comportamento é conferido com `fetch` falso no Vitest.
 
 ## Desenho técnico
@@ -140,7 +139,6 @@ A mensagem (`message`) de todo `KairoError` é um texto fixo em português por c
 - Cadastrar `KAIRO_API_URL` (endereço do kairo de produção, sem `/api/v1`) e `KAIRO_API_TOKEN` nos secrets do deploy do skopia e reiniciar o app.
 
 ## Riscos e dúvidas
-- **Voltar para pendente não existe no kairo:** o PRD do skopia (F4) e a #16 pedem "concluir e voltar para pendente", mas o ADR 0020 do kairo deixa reabrir fora do escopo. Não afeta esta issue; precisa ser decidido antes da #16, mudando o PRD de um dos dois projetos. Na mesma revisão, a frase do PRD do skopia "a API hoje é só de leitura" sai.
 - **Host de produção do kairo:** o skopia ainda não tem `.fabrica/producao.txt`. Antes de o token de produção ser cadastrado, convém o usuário criar esse arquivo com o host de produção do kairo, para os hooks barrarem comandos que o citem.
 - O limite de 60 por minuto é por token e conta toda chamada; com as políticas `tasks` (1 min) e `agenda` (5 min) da SPEC-9 e um usuário, o uso fica bem abaixo, mas várias abas abertas somam chamadas.
 - O contrato do kairo pode ganhar campos (não quebra) ou mudar na `v2` (quebra); o cliente fixa `/api/v1`.

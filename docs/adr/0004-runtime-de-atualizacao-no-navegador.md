@@ -1,6 +1,6 @@
 # ADR 0004: Runtime de atualização das fontes no navegador, com cache de leitura no localStorage
 
-**Status:** proposto · **Data:** 2026-11-24 · **Origem:** issue #9
+**Status:** aceito · **Data:** 2026-11-24 · **Origem:** issue #9
 
 ## Contexto
 O F11 do PRD pede que cada fonte de dados (Spotify, tarefas, agenda, clima etc.) atualize no seu intervalo, só com o painel visível, mostre os estados carregando, atualizado, desatualizado, erro, pausado e sem autorização, e abra com dado antigo de um cache de leitura. O requisito de desempenho diz que "painel fora da tela não consome requisição". Todos os painéis seguintes (#12 a #16, clima e Spotify) vão depender desse contrato. O Focus Dock já resolve isso com um runtime no navegador (`lib/dock-runtime.ts`), e o levantamento (`reaproveitamento.md`) manda manter a ideia e a tabela de intervalos e reescrever com testes. O levantamento também deixa o `localStorage` só para cache de leitura, com as preferências no servidor.

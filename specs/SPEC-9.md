@@ -1,7 +1,7 @@
 # SPEC-9: Runtime de atualização por fonte, com estados e cache de leitura
 
 **Issue:** #9 · **PRD:** F11 (item 5 do M1) · **Fonte do escopo:** — · **Classe:** implementacao-complexa · **Tamanho:** M
-**Status:** rascunho · **Atualizada em:** 2026-11-24
+**Status:** aprovada · **Atualizada em:** 2026-11-24
 
 ## Contexto
 O F11 do PRD pede que cada fonte de dados atualize no seu intervalo, só com o painel visível, mostre os estados carregando, atualizado, desatualizado, erro, pausado e sem autorização, e abra com dado antigo de um cache de leitura; o requisito de desempenho diz que "painel fora da tela não consome requisição". O carrossel (SPEC-7) já expõe o painel atual por `onIndexChange`. Esta issue cria o runtime que os painéis reais (#12 a #16, clima e Spotify) vão usar, seguindo a ideia do runtime do Focus Dock (`docs/levantamento/arquitetura-atual.md`, `reaproveitamento.md`), reescrita com testes. Nenhuma fonte real entra aqui.
@@ -154,3 +154,4 @@ nenhum
 
 ## Histórico
 - 2026-11-24: criação.
+- 2026-11-24: aprovada.

@@ -1,0 +1,56 @@
+import { afterEach, expect, test, vi } from "vitest";
+
+import { requireSession } from "@/lib/auth/session";
+import { saveUserPreferences } from "@/lib/preferences/store";
+
+import { savePreferences } from "./actions";
+
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("@/lib/auth/session", () => ({ requireSession: vi.fn() }));
+vi.mock("@/lib/preferences/store", () => ({ saveUserPreferences: vi.fn() }));
+
+afterEach(() => {
+  vi.clearAllMocks();
+});
+
+function validForm() {
+  const data = new FormData();
+  data.append("theme", "light");
+  data.append("accent", "blue");
+  for (const id of ["tasks", "today", "agenda"]) data.append("order", id);
+  data.append("hidden", "agenda");
+  data.append("initial", "today");
+  return data;
+}
+
+test("sem sessão, rejeita sem tocar no banco (CA15)", async () => {
+  vi.mocked(requireSession).mockRejectedValue(new Error("Não autenticado"));
+
+  await expect(savePreferences({ status: "idle" }, validForm())).rejects.toThrow("Não autenticado");
+  expect(saveUserPreferences).not.toHaveBeenCalled();
+});
+
+test("grava no usuário da sessão e ignora um userId no formulário (CA15)", async () => {
+  vi.mocked(requireSession).mockResolvedValue({ user: { id: "user-1" } } as never);
+  const data = validForm();
+  data.append("userId", "outro");
+
+  expect(await savePreferences({ status: "idle" }, data)).toEqual({ status: "saved" });
+  expect(saveUserPreferences).toHaveBeenCalledWith("user-1", {
+    theme: "light",
+    accent: "blue",
+    panels: { order: ["tasks", "today", "agenda"], hidden: ["agenda"], initial: "today" },
+  });
+});
+
+test("com envio inválido, devolve o motivo e não grava (CA11)", async () => {
+  vi.mocked(requireSession).mockResolvedValue({ user: { id: "user-1" } } as never);
+  const data = validForm();
+  data.set("theme", "<script>alert(1)</script>");
+
+  expect(await savePreferences({ status: "idle" }, data)).toEqual({
+    status: "error",
+    message: "Não foi possível salvar: o tema escolhido é inválido.",
+  });
+  expect(saveUserPreferences).not.toHaveBeenCalled();
+});

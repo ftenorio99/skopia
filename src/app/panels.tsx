@@ -19,10 +19,13 @@ export const panelRegistry: Panel[] = [
   { id: "tasks", title: "Tarefas", content: <SamplePanel title="Tarefas" /> },
 ];
 
-// Configuração padrão: ordem do registro, nenhum painel oculto, abre no "Hoje". Persistir e
-// editar isso fica para a #10.
+// Ids do registro, na ordem: o envio de /settings precisa citar cada um exatamente uma vez.
+export const panelIds = panelRegistry.map((panel) => panel.id);
+
+// Configuração padrão: ordem do registro, nenhum painel oculto, abre no "Hoje". Vale quando o
+// usuário não salvou painéis em /settings ou quando o valor salvo é inválido (SPEC-10).
 export const defaultPanelConfig: PanelConfig = {
-  order: panelRegistry.map((panel) => panel.id),
+  order: panelIds,
   hidden: [],
   initial: "today",
 };

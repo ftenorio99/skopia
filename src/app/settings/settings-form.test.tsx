@@ -1,0 +1,136 @@
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, expect, test, vi } from "vitest";
+
+import type { SaveState } from "./actions";
+import { SettingsForm, type SettingsFormProps } from "./settings-form";
+
+afterEach(() => {
+  cleanup();
+});
+
+const PANELS = [
+  { id: "today", title: "Hoje", visible: true },
+  { id: "agenda", title: "Agenda", visible: false },
+  { id: "tasks", title: "Tarefas", visible: true },
+];
+
+function renderForm(overrides: Partial<SettingsFormProps> = {}) {
+  const action = vi.fn<SettingsFormProps["action"]>(async () => ({ status: "saved" }) as SaveState);
+  render(
+    <SettingsForm
+      theme="light"
+      accent="blue"
+      panels={PANELS}
+      initial="tasks"
+      action={action}
+      {...overrides}
+    />,
+  );
+  return action;
+}
+
+function panelTitles() {
+  return within(screen.getByRole("list"))
+    .getAllByRole("listitem")
+    .map((item) => item.querySelector("span")?.textContent);
+}
+
+function lastFormData(action: ReturnType<typeof renderForm>) {
+  const call = action.mock.calls.at(-1);
+  if (!call) throw new Error("a action não foi chamada");
+  return call[1];
+}
+
+test("mostra o tema, a cor e os painéis atuais", () => {
+  renderForm();
+
+  expect(screen.getByRole("radio", { name: "Claro" })).toHaveProperty("checked", true);
+  expect(screen.getByRole("radio", { name: "Escuro" })).toHaveProperty("checked", false);
+  expect(screen.getByRole("radio", { name: "Azul" })).toHaveProperty("checked", true);
+  expect(
+    ["Verde", "Azul", "Âmbar", "Violeta", "Ciano"].map((name) =>
+      screen.getByRole("radio", { name }).getAttribute("value"),
+    ),
+  ).toEqual(["green", "blue", "amber", "violet", "cyan"]);
+  expect(panelTitles()).toEqual(["Hoje", "Agenda", "Tarefas"]);
+  expect(screen.getByRole("checkbox", { name: "Agenda visível" })).toHaveProperty("checked", false);
+  expect(screen.getByRole("radio", { name: "Tarefas inicial" })).toHaveProperty("checked", true);
+});
+
+test("Subir e Descer trocam a posição, e ficam desabilitados nas pontas (CA13)", () => {
+  renderForm();
+
+  expect(screen.getByRole("button", { name: "Subir Hoje" })).toHaveProperty("disabled", true);
+  expect(screen.getByRole("button", { name: "Descer Tarefas" })).toHaveProperty("disabled", true);
+  expect(screen.getByRole("button", { name: "Descer Hoje" })).toHaveProperty("disabled", false);
+
+  fireEvent.click(screen.getByRole("button", { name: "Subir Tarefas" }));
+  expect(panelTitles()).toEqual(["Hoje", "Tarefas", "Agenda"]);
+
+  fireEvent.click(screen.getByRole("button", { name: "Descer Hoje" }));
+  expect(panelTitles()).toEqual(["Tarefas", "Hoje", "Agenda"]);
+  expect(screen.getByRole("button", { name: "Subir Tarefas" })).toHaveProperty("disabled", true);
+  expect(screen.getByRole("button", { name: "Descer Agenda" })).toHaveProperty("disabled", true);
+});
+
+test("Salvar envia tema, cor, ordem, ocultos e inicial do que está na tela", async () => {
+  const action = renderForm();
+
+  fireEvent.click(screen.getByRole("radio", { name: "Escuro" }));
+  fireEvent.click(screen.getByRole("radio", { name: "Ciano" }));
+  fireEvent.click(screen.getByRole("button", { name: "Subir Tarefas" }));
+  fireEvent.click(screen.getByRole("checkbox", { name: "Agenda visível" }));
+  fireEvent.click(screen.getByRole("checkbox", { name: "Hoje visível" }));
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+  });
+
+  expect(action).toHaveBeenCalledOnce();
+  const data = lastFormData(action);
+  expect(data.get("theme")).toBe("dark");
+  expect(data.get("accent")).toBe("cyan");
+  expect(data.getAll("order")).toEqual(["today", "tasks", "agenda"]);
+  expect(data.getAll("hidden")).toEqual(["today"]);
+  expect(data.get("initial")).toBe("tasks");
+  expect(await screen.findByRole("status")).toHaveProperty("textContent", "Preferências salvas.");
+  // O formulário continua com o que foi escolhido.
+  expect(screen.getByRole("radio", { name: "Ciano" })).toHaveProperty("checked", true);
+});
+
+test("durante o envio, o botão mostra Salvando… desabilitado e não envia de novo (CA14)", async () => {
+  let finish: (state: SaveState) => void = () => {};
+  const action = renderForm({
+    action: vi.fn(() => new Promise<SaveState>((resolve) => (finish = resolve))),
+  });
+
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+  });
+  const button = screen.getByRole("button", { name: "Salvando…" });
+  expect(button).toHaveProperty("disabled", true);
+  await act(async () => {
+    fireEvent.submit(button.closest("form") as HTMLFormElement);
+  });
+  expect(action).not.toHaveBeenCalled();
+
+  await act(async () => finish({ status: "saved" }));
+  expect(screen.getByRole("button", { name: "Salvar" })).toHaveProperty("disabled", false);
+});
+
+test("com erro, mostra a mensagem como texto, sem interpretar HTML (CA11)", async () => {
+  renderForm({
+    action: vi.fn(async () => ({
+      status: "error" as const,
+      message: "Não foi possível salvar: <b>motivo</b>.",
+    })),
+  });
+
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+  });
+
+  const alert = await screen.findByRole("alert");
+  expect(alert.textContent).toBe("Não foi possível salvar: <b>motivo</b>.");
+  expect(alert.querySelector("b")).toBeNull();
+  expect(screen.queryByRole("status")).toBeNull();
+});

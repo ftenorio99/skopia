@@ -3,8 +3,9 @@
 /* Tokens do design system "Cabine" (docs/design.md). Nenhum componente usa cor solta:
    tudo passa por estas variáveis, expostas ao Tailwind pelo @theme abaixo. */
 
-/* Tema claro: fica pronto para a escolha de tema (#10); esta issue usa só o escuro. */
-:root {
+/* Tema claro (classe `light` no <html>, escolhida em /settings). Também é a base do :root. */
+:root,
+.light {
   --background: #f6f3ee;
   --foreground: #1c1a17;
   --card: #fffdf9;
@@ -21,7 +22,7 @@
   --shadow-primary-hover: 0 1px 4px rgba(0, 0, 0, 0.6);
 }
 
-/* Tema escuro, o padrão (classe no <html> em src/app/layout.tsx). */
+/* Tema escuro, o padrão (classe `dark` no <html>, posta por src/app/layout.tsx). */
 .dark {
   --background: #010101;
   --foreground: #eeeeee;
@@ -35,6 +36,55 @@
   --border: #2e2e2e;
   --ring: #00c66d;
   color-scheme: dark;
+}
+
+/* Cores de ação (SPEC-10): `data-accent` no <html> troca só --accent e --ring. Os blocos
+   aninhados (`.dark [data-accent]`) servem às amostras de cor de /settings, que levam o
+   próprio `data-accent` dentro do tema da página. */
+[data-accent="green"] {
+  --accent: #007a3a;
+  --ring: #007a3a;
+}
+.dark[data-accent="green"],
+.dark [data-accent="green"] {
+  --accent: #00c66d;
+  --ring: #00c66d;
+}
+[data-accent="blue"] {
+  --accent: #1f5fc4;
+  --ring: #1f5fc4;
+}
+.dark[data-accent="blue"],
+.dark [data-accent="blue"] {
+  --accent: #5c9dff;
+  --ring: #5c9dff;
+}
+[data-accent="amber"] {
+  --accent: #8a5300;
+  --ring: #8a5300;
+}
+.dark[data-accent="amber"],
+.dark [data-accent="amber"] {
+  --accent: #e8a317;
+  --ring: #e8a317;
+}
+[data-accent="violet"] {
+  --accent: #6b3fc4;
+  --ring: #6b3fc4;
+}
+.dark[data-accent="violet"],
+.dark [data-accent="violet"] {
+  --accent: #a98bff;
+  --ring: #a98bff;
+}
+[data-accent="cyan"] {
+  --accent: #006d80;
+  --ring: #006d80;
+}
+.dark[data-accent="cyan"],
+.dark [data-accent="cyan"] {
+  --accent: #1fbfd6;
+  --ring: #1fbfd6;
 }
 
 @theme inline {

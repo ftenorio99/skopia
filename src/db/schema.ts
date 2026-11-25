@@ -1,9 +1,10 @@
 // Tabelas do Better Auth 1.7 (user, session, account, verification), no formato que a
 // CLI dele gera para o Drizzle (`auth generate --adapter drizzle --dialect postgresql`),
 // conferidas com as definições do @better-auth/core 1.7.27. As tabelas pertencem ao
-// Better Auth (ADR 0002): mude só junto com uma versão nova dele.
+// Better Auth (ADR 0002): mude só junto com uma versão nova dele. A `user_preferences`
+// é do skopia.
 import { relations } from "drizzle-orm";
-import { pgTable, text, timestamp, boolean, index } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, boolean, index, jsonb } from "drizzle-orm/pg-core";
 
 export const user = pgTable("user", {
   id: text("id").primaryKey(),
@@ -77,9 +78,34 @@ export const verification = pgTable(
   (table) => [index("verification_identifier_idx").on(table.identifier)],
 );
 
-export const userRelations = relations(user, ({ many }) => ({
+// Preferências do usuário (ADR 0005): uma linha por usuário e uma coluna por preferência,
+// todas nuláveis (nulo = nunca escolhido, vale o padrão). Sem enum no banco: a validação
+// fica em src/lib/preferences/, que transforma valor desconhecido em alerta.
+export const userPreferences = pgTable("user_preferences", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  theme: text("theme"),
+  accent: text("accent"),
+  // { order: string[], hidden: string[], initial: string }, validado pela forma ao ler.
+  panels: jsonb("panels"),
+  updatedAt: timestamp("updated_at")
+    .defaultNow()
+    .$onUpdate(() => /* @__PURE__ */ new Date())
+    .notNull(),
+});
+
+export const userRelations = relations(user, ({ many, one }) => ({
   sessions: many(session),
   accounts: many(account),
+  preferences: one(userPreferences),
+}));
+
+export const userPreferencesRelations = relations(userPreferences, ({ one }) => ({
+  user: one(user, {
+    fields: [userPreferences.userId],
+    references: [user.id],
+  }),
 }));
 
 export const sessionRelations = relations(session, ({ one }) => ({

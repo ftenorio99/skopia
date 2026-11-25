@@ -1,5 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
+import { clearPreferences, closeDb } from "./db";
+
 // Testes de ponta a ponta do carrossel (SPEC-7), logados, em 667 x 375 px com toque.
 
 const TITLES = ["Hoje", "Agenda", "Tarefas"];
@@ -49,14 +51,20 @@ async function swipe(locator: Locator, deltaX: number, steps = 5) {
   await locator.dispatchEvent("touchend");
 }
 
+// Preferências limpas: o carrossel abre com os painéis padrão (SPEC-10).
 test.beforeEach(async ({ page }) => {
+  await clearPreferences();
   await page.goto("/");
+});
+
+test.afterAll(async () => {
+  await closeDb();
 });
 
 test("abre no painel Hoje, um painel por tela, sem rolagem", async ({ page }) => {
   await expect(page.getByRole("region", { name: "Painéis" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Hoje" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Sair" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Configurações" })).toBeVisible();
   await expectCurrent(page, 0);
 
   const current = await panel(page, 0).boundingBox();

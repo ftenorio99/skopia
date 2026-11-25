@@ -6,8 +6,7 @@ import { useState } from "react";
 import { authClient } from "@/lib/auth/client";
 import { clearAllCache, getLocalStorage } from "@/lib/runtime/cache";
 
-// Botão fantasma do docs/design.md. Fica no placeholder da página inicial até as
-// configurações (#10).
+// Botão fantasma do docs/design.md. Fica na tela de configurações (/settings, SPEC-10).
 export function SignOutButton() {
   const router = useRouter();
   const [pending, setPending] = useState(false);

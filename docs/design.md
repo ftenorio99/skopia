@@ -40,7 +40,7 @@ Fonte da verdade do visual do skopia. Os tokens do cabeçalho e as regras abaixo
 
 O skopia é um instrumento de mesa: um celular deitado em paisagem, lido de relance e ignorado o resto do tempo. A identidade parte da "Cockpit" do Focus Dock (`DESIGN.md` e `PRODUCT.md` dele), que o dono considera o padrão de refinamento: "glanceable, not engaging", tecnologia calma.
 
-- **Escuro por padrão:** o tema escuro é o padrão; o claro existe para ambiente claro e entra na escolha de tema (F12, #10).
+- **Escuro por padrão:** o tema escuro é o padrão; o claro existe para ambiente claro e é escolhido em Configurações (F12, #10). O tema sai do servidor como classe `dark` ou `light` no `<html>`; o login usa sempre o escuro.
 - **Escada de luminância:** a hierarquia entre superfícies vem só do brilho (fundo, cartão, controle, fio), nunca de sombra.
 - **Um sinal só:** a cor de destaque (`--accent`) marca só estado ativo e foco, nunca decoração. Uma tela usa um destaque por vez.
 - **Poucos controles, grandes:** até dois toques por ação, alvos de toque com pelo menos 44 px.
@@ -64,6 +64,16 @@ O skopia é um instrumento de mesa: um celular deitado em paisagem, lido de rela
 
 - **Estados:** `--destructive` só para erro e ação destrutiva; `--accent` só para ativo e foco. Sucesso não ganha cor própria: o estado ativo já usa o destaque.
 - **Contraste:** texto com pelo menos 4,5:1 sobre o fundo em que está. O `--muted-foreground` escuro foi clareado em relação ao Focus Dock (`#717171` dava 4,3:1) para passar dessa linha.
+- **Cores de ação:** o `--accent` e o `--ring` acima são o verde, o padrão. Em Configurações, o usuário troca o par por uma das opções abaixo, aplicada por `data-accent` no `<html>`; nenhum outro token muda. Sem vermelho: o `--destructive` é só para erro.
+
+  | Opção | Claro | Contraste (fundo / cartão) | Escuro | Contraste (fundo / cartão) |
+  | --- | --- | --- | --- | --- |
+  | Verde (`green`, padrão) | `#007a3a` | 4,93 / 5,38 | `#00c66d` | 9,24 / 8,92 |
+  | Azul (`blue`) | `#1f5fc4` | 5,43 / 5,92 | `#5c9dff` | 7,68 / 7,41 |
+  | Âmbar (`amber`) | `#8a5300` | 5,72 / 6,23 | `#e8a317` | 9,62 / 9,29 |
+  | Violeta (`violet`) | `#6b3fc4` | 6,06 / 6,60 | `#a98bff` | 7,78 / 7,51 |
+  | Ciano (`cyan`) | `#006d80` | 5,42 / 5,91 | `#1fbfd6` | 9,42 / 9,10 |
+
 - **Modo escuro:** o mesmo papel de cada token, com a escada invertida. O modo noturno (F6) terá a própria escada de baixo brilho, fora destes tokens.
 
 ## Tipografia
@@ -114,6 +124,21 @@ O skopia é um instrumento de mesa: um celular deitado em paisagem, lido de rela
 
 - Fundo `--card`, fio de 1 px em `--border`, raio 16 px, sem sombra.
 
+### Alerta de preferência inválida
+
+- Quando uma preferência guardada tem um valor que o app não reconhece, o campo usa o padrão e um alerta explica isso: texto 14 px em `--destructive` sobre `--card`, fio de 1 px em `--border`, raio 16 px, com `role="alert"`.
+- Fixo no topo e centrado, acima do carrossel, deixando os cantos livres (lá ficam "Configurações" e "Voltar") e respeitando `env(safe-area-inset-*)`.
+- Uma linha por preferência: qual é, que o padrão está valendo e um link para Configurações. O valor guardado não aparece.
+
+### Tela de configurações
+
+- Em `/settings`, aberta pelo link fantasma "Configurações" no canto superior direito da página inicial. Não é painel: coluna centrada de no máximo 480 px, com rolagem vertical.
+- "Voltar" (link fantasma) no canto superior esquerdo; título de tela "Configurações"; "Sair" (botão fantasma) no fim, abaixo de um fio em `--border`.
+- Tema e cor de ação em grupos de rádios com rótulo de grupo de 12 px em maiúsculas; a opção marcada ganha fundo `--muted`, e cada cor mostra uma amostra redonda no próprio destaque.
+- Painéis em cartões, um por painel, com "Visível", "Inicial", "Subir" e "Descer" (os dois últimos desabilitados nas pontas); todo controle com alvo de pelo menos 44 px.
+- Um botão primário "Salvar" grava tudo junto ("Salvando…" durante o envio). Sucesso: "Preferências salvas." em `--muted-foreground`, com `role="status"`. Erro: no formato de "Mensagem de erro de formulário".
+
 ## Histórico
 
 - 2026-11-24: primeira versão (issue #6).
+- 2026-11-25: cores de ação, alerta de preferência inválida e tela de configurações (issue #10).

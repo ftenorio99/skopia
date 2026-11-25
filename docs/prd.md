@@ -32,7 +32,7 @@ Um único usuário: o dono do projeto. Usa o painel em um celular deitado na mes
 | F9 | Mapa Windy | obrigatória | Mapa meteorológico do Windy embutido. |
 | F10 | Login | obrigatória | E-mail e senha de usuário único, sem tela de cadastro. |
 | F11 | Atualização de dados | obrigatória | Cada fonte atualiza no seu intervalo, só com o painel visível. Estados mostrados: carregando, atualizado, desatualizado, erro, pausado e sem autorização. Cache de leitura para abrir com dado antigo. |
-| F12 | Configurações | obrigatória | Tema, cor de ação e layout, local do clima, relógios, painéis e preferências do modo noturno e da produtividade. Preferências guardadas só no servidor. |
+| F12 | Configurações | obrigatória | Tema, cor de ação e layout (por enquanto um layout só, sem opção para escolher), local do clima, relógios, painéis e preferências do modo noturno e da produtividade. Preferências guardadas só no servidor. |
 | F13 | Casa | desejável | Dispositivos favoritos do Home Assistant: ligar e desligar, brilho, cortinas e cenas. |
 | F14 | Status dos projetos | desejável | Painel com o status dos projetos do GitHub, como uma daily: o que está em andamento e o que espera o dono. Token do GitHub só de leitura. |
 | F15 | Finanças | depois | Carteira do ankyra. Depende da API do ankyra. |
@@ -85,7 +85,7 @@ Itens de 1 a 2 dias de trabalho humano, agrupados por marco e em ordem de depend
 - **3.** Carrossel de painéis com swipe, setas e pontos (F2) · depende de 1 · #7
 - **4.** Registro de painéis: ordem, ocultar e painel inicial (F2) · depende de 3 · #8
 - **5.** Runtime de atualização por fonte, com estados e cache de leitura (F11) · depende de 1 · #9
-- **6.** Preferências no servidor, com tema, cor de ação e layout (F12) · depende de 2, 3 · #10
+- **6.** Preferências no servidor, com tema, cor de ação e layout (F12; o layout tem uma opção só por enquanto, e a configuração dos painéis entra aqui) · depende de 2, 3 · #10
 
 ### M2 · Agenda e tarefas do kairo (F1, F3, F4)
 - **7.** Cliente da API v1 do kairo, com token no servidor (base) · depende de 1 · a escrita de conclusão depende do kairo (em andamento) · #11
@@ -112,3 +112,4 @@ Itens de 1 a 2 dias de trabalho humano, agrupados por marco e em ordem de depend
 ### Mudanças
 | Data | Tipo | F | Motivo | Decisão | Issues |
 |---|---|---|---|---|---|
+| 2026-11-25 | ajuste | F12 | Na triagem da #10, o usuário respondeu que o layout tem "só uma opção por enquanto" | O layout não ganha preferência nem controle; a #10 guarda tema, cor de ação e painéis | #10 |

@@ -96,8 +96,8 @@ Itens de 1 a 2 dias de trabalho humano, agrupados por marco e em ordem de depend
 - **12.** Tarefas: concluir e voltar para pendente pela API; criar tarefa abre o kairo (F4) · depende de 11 · #16
 
 ### M3 · Clima e modo noturno (F5, F6)
-- **13.** Clima detalhado com Open-Meteo e local nas configurações (F5) · depende de 3, 5
-- **14.** Modo noturno: relógio e clima em tela escura, por horário, com baixo consumo (F6) · depende de 13, 6
+- **13.** Clima detalhado com Open-Meteo e local nas configurações (F5) · depende de 3, 5 · #24
+- **14.** Modo noturno: relógio e clima em tela escura, por horário, com baixo consumo (F6) · depende de 13, 6 · #25
 
 ### M4 · Produtividade, Spotify e mapa (F7, F8, F9)
 - **15.** Pomodoro e timer sincronizados no servidor (F7) · depende de 2, 3

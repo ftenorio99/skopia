@@ -24,7 +24,7 @@ Um único usuário: o dono do projeto. Usa o painel em um celular deitado na mes
 | F1 | Painel Hoje | obrigatória | Relógio principal e relógios de outros fusos, clima resumido, próximo compromisso e tarefas do dia. Dados do kairo. |
 | F2 | Carrossel de painéis | obrigatória | Um painel por tela, com swipe, setas do teclado e pontos de navegação. Painel inicial configurável, painéis ocultos e ordem. |
 | F3 | Agenda | obrigatória | Calendário mensal com marca nos dias que têm evento. Só leitura, com dados do kairo. |
-| F4 | Tarefas | obrigatória | Lista de tarefas do kairo com filtros (próximas, sem data, concluídas). Concluir e voltar para pendente pela API. Criar tarefa abre o kairo. |
+| F4 | Tarefas | obrigatória | Lista de tarefas do kairo com filtros (próximas, sem data, concluídas). Concluir pela API. Criar tarefa abre o kairo. |
 | F5 | Clima | obrigatória | Previsão detalhada pelo Open-Meteo, no local configurado. |
 | F6 | Modo noturno | obrigatória | Relógio e clima em tela escura, por horário configurado. Modo de baixo consumo que pausa as atualizações. |
 | F7 | Produtividade | obrigatória | Pomodoro (foco, pausa curta, pausa longa) e timer, sincronizados no servidor, com alerta visual, som, vibração e notificação. |
@@ -41,7 +41,7 @@ Um único usuário: o dono do projeto. Usa o painel em um celular deitado na mes
 ## Fora de escopo
 - **Filmes e músicas do Jellyfin**: mais de 2.200 linhas de interface e um player de vídeo que não cabe bem num dock de 667 px. Cortado.
 - **Login com Google e leitura do Google Calendar e Google Tasks**: a fonte de agenda e tarefas passa a ser o kairo. Sem migração de dados do Focus Dock: as preferências são recriadas à mão.
-- **Criar, editar e remover tarefas e eventos pelo skopia**: criar tarefa abre o kairo. A escrita pela API fica limitada a concluir e voltar tarefa para pendente.
+- **Criar, editar e remover tarefas e eventos pelo skopia**: criar tarefa abre o kairo. A escrita pela API fica limitada a concluir tarefa.
 - **Edição falsa de agenda**: o Focus Dock deixa criar eventos só na memória do navegador. Não será reproduzido.
 - **Deploy automático por merge na `main`**: o deploy de produção é manual e confirmado.
 - **Painel de finanças e agente de voz no MVP**: entram depois, como F15 e F16.
@@ -57,7 +57,7 @@ Um único usuário: o dono do projeto. Usa o painel em um celular deitado na mes
 
 ## Restrições e premissas
 - **Stack:** escolhida na primeira issue, pela regra do `AGENTS.md` (LTS mais recente do Node e versões estáveis das dependências). O levantamento não fixa versões.
-- **Fonte de agenda e tarefas:** a API v1 do kairo (`/api/v1/eventos`, `/tarefas`, `/listas`) com token de API. A API hoje é só de leitura. A escrita de conclusão de tarefa está em andamento no kairo e precisa estar pronta antes da issue 12.
+- **Fonte de agenda e tarefas:** a API v1 do kairo (`/api/v1/eventos`, `/tarefas`, `/listas`) com token de API. A API tem leitura e uma única escrita, concluir tarefa, que exige um token de escopo "leitura e conclusão" (ADR 0020 do kairo). O kairo não reabre tarefa. O token do skopia é de escopo "leitura" até a issue 12 (#16), que pede o de conclusão.
 - **Dependências externas:** Spotify (OAuth próprio), Open-Meteo, Windy (embed). A Casa usa o Home Assistant a partir do servidor, do mesmo jeito que o kairo.
 - **Convivência:** o Focus Dock segue em produção até o dono decidir desligá-lo. Ninguém faz push no repositório do Focus Dock durante a convivência, porque o deploy dele é contínuo.
 - **Reaproveitamento:** cópia seletiva, issue a issue, conforme `docs/levantamento/reaproveitamento.md`. Nenhuma dependência de código entre os dois repositórios.
@@ -65,7 +65,6 @@ Um único usuário: o dono do projeto. Usa o painel em um celular deitado na mes
 ## Riscos
 | Risco | Impacto | Mitigação |
 |---|---|---|
-| A conclusão de tarefa depende de o kairo entregar a escrita a tempo | Alto | Acompanhar a entrega no kairo antes da issue 12; até lá, F4 fica sem a ação de concluir |
 | Painéis demais para a primeira entrega | Alto | Fatiamento por marcos, com o Hoje e a Agenda primeiro; desejáveis e depois ficam fora do MVP |
 | Spotify: OAuth próprio e atualização a cada 5 s podem bater no limite da API | Médio | Atualizar só com o painel visível; reaproveitar o intervalo do Focus Dock, que funciona hoje |
 | Duas instâncias de painel ao mesmo tempo (Focus Dock e skopia) confundem o uso | Baixo | Trocar o domínio só quando o dono decidir desligar o Focus Dock |
@@ -88,12 +87,12 @@ Itens de 1 a 2 dias de trabalho humano, agrupados por marco e em ordem de depend
 - **6.** Preferências no servidor, com tema, cor de ação e layout (F12; o layout tem uma opção só por enquanto, e a configuração dos painéis entra aqui) · depende de 2, 3 · #10
 
 ### M2 · Agenda e tarefas do kairo (F1, F3, F4)
-- **7.** Cliente da API v1 do kairo, com token no servidor (base) · depende de 1 · a escrita de conclusão depende do kairo (em andamento) · #11
+- **7.** Cliente da API v1 do kairo, com token no servidor (base) · depende de 1 · #11
 - **8.** Painel Hoje: relógio principal e relógios de outros fusos (F1) · depende de 3, 6 · #12
 - **9.** Painel Hoje: próximo compromisso e tarefas do dia (F1) · depende de 7, 8 · #13
 - **10.** Agenda mensal com marca nos dias com evento (F3) · depende de 3, 7 · #14
 - **11.** Tarefas: lista e filtros (próximas, sem data, concluídas) (F4) · depende de 3, 7 · #15
-- **12.** Tarefas: concluir e voltar para pendente pela API; criar tarefa abre o kairo (F4) · depende de 11 · #16
+- **12.** Tarefas: concluir pela API; criar tarefa abre o kairo (F4) · depende de 11 · #16
 
 ### M3 · Clima e modo noturno (F5, F6)
 - **13.** Clima detalhado com Open-Meteo e local nas configurações (F5) · depende de 3, 5 · #24
@@ -113,3 +112,4 @@ Itens de 1 a 2 dias de trabalho humano, agrupados por marco e em ordem de depend
 | Data | Tipo | F | Motivo | Decisão | Issues |
 |---|---|---|---|---|---|
 | 2026-11-25 | ajuste | F12 | Na triagem da #10, o usuário respondeu que o layout tem "só uma opção por enquanto" | O layout não ganha preferência nem controle; a #10 guarda tema, cor de ação e painéis | #10 |
+| 2026-11-25 | ajuste | F4, F20 | O kairo implementou a conclusão de tarefa pela API (ADR 0020, aceito) e não reabre tarefa. A escrita é só concluir, com escopo "leitura e conclusão" no token | F4 e o fora de escopo passam a dizer só concluir; a conclusão deixa de estar em andamento no kairo | #16 |

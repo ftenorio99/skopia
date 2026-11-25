@@ -5,6 +5,9 @@ import Home from "./page";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn(), refresh: vi.fn() }) }));
 vi.mock("@/lib/auth/client", () => ({ authClient: { signOut: vi.fn() } }));
+vi.mock("@/lib/auth/session", () => ({
+  requireSession: vi.fn(async () => ({ user: { id: "user-1" } })),
+}));
 // Configuração com todos os painéis ocultos (CA6).
 vi.mock("./panels", async (importOriginal) => {
   const original = await importOriginal<typeof import("./panels")>();
@@ -14,8 +17,8 @@ vi.mock("./panels", async (importOriginal) => {
   };
 });
 
-test("com todos os painéis ocultos, a página mostra o estado vazio, sem setas nem pontos", () => {
-  render(<Home />);
+test("com todos os painéis ocultos, a página mostra o estado vazio, sem setas nem pontos", async () => {
+  render(await Home());
 
   expect(screen.getByText("Nenhum painel para mostrar.")).toBeDefined();
   expect(screen.queryByRole("button", { name: "Painel anterior" })).toBeNull();

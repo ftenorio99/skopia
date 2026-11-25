@@ -1,7 +1,7 @@
 # SPEC-11: Cliente da API v1 do kairo, com token no servidor
 
 **Issue:** #11 · **PRD:** base de F1, F3 e F4 (item 7 do fatiamento); toca o estado "sem autorização" de F11 · **Fonte do escopo:** — · **Classe:** implementacao-complexa · **Tamanho:** M
-**Status:** rascunho · **Atualizada em:** 2026-11-25
+**Status:** aprovada · **Atualizada em:** 2026-11-25
 
 ## Contexto
 O skopia tira agenda e tarefas do kairo (PRD, "Restrições e premissas"), pela API v1 com token de API. Os painéis Hoje (#13), Agenda (#14) e Tarefas (#15) dependem de um cliente no servidor que faça essas leituras sem expor o token no navegador ("Segurança" do PRD). Esta é a primeira integração externa com segredo do skopia, e a spec fixa o padrão das próximas no [ADR 0006](../docs/adr/0006-integracoes-externas-no-servidor.md). Nenhuma rota nem tela entra aqui: o runtime da SPEC-9 deixa as fontes e rotas reais para as issues dos painéis.
@@ -146,3 +146,4 @@ A mensagem (`message`) de todo `KairoError` é um texto fixo em português por c
 
 ## Histórico
 - 2026-11-25: criação.
+- 2026-11-25: aprovada (label `spec-aprovada`).

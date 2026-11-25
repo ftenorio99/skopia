@@ -1,6 +1,6 @@
 # ADR 0006: Integrações externas chamadas pelo servidor, com o segredo no ambiente
 
-**Status:** proposto · **Data:** 2026-11-25 · **Origem:** issue #11
+**Status:** aceito · **Data:** 2026-11-25 · **Origem:** issue #11
 
 ## Contexto
 O kairo (agenda e tarefas, F1, F3 e F4) é a primeira integração externa do skopia com segredo: um token de API enviado como `Authorization: Bearer`. Depois dele vêm o Home Assistant (F13), o GitHub (F14) e o Spotify (F8). O PRD diz que "nenhum segredo vai para o navegador" e que o servidor guarda cifrados os segredos das integrações. O levantamento (`docs/levantamento/reaproveitamento.md`) pede os segredos de integração "no ambiente do servidor quando possível", com usuário único. O ADR 0002 mantém `DATABASE_URL` e `BETTER_AUTH_SECRET` só no ambiente e conecta ao banco só na primeira chamada, para o `next build` e os testes rodarem sem a variável. O runtime do ADR 0004 roda no navegador e trata `401`/`403` como "sem autorização".

@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
 import { Atkinson_Hyperlegible_Mono, Atkinson_Hyperlegible_Next } from "next/font/google";
 import type { ReactNode } from "react";
+
+import { getCurrentPreferences } from "@/lib/preferences/current";
+
 import "./globals.css";
+import { PreferencesAlert } from "./preferences-alert";
 
 // Fontes do docs/design.md: texto e números (tabular-nums).
 const sans = Atkinson_Hyperlegible_Next({
@@ -23,10 +27,20 @@ export const metadata: Metadata = {
   description: "Painel de mesa para um celular em modo paisagem.",
 };
 
-export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
+// O tema e a cor de ação vêm do servidor já no HTML, sem piscar (SPEC-10). Sem sessão
+// (ex.: /login), valem os padrões.
+export default async function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
+  const { theme, accent, invalid } = await getCurrentPreferences();
   return (
-    <html lang="pt-BR" className={`dark ${sans.variable} ${mono.variable}`}>
-      <body className="bg-background font-sans text-foreground antialiased">{children}</body>
+    <html
+      lang="pt-BR"
+      data-accent={accent}
+      className={`${theme} ${sans.variable} ${mono.variable}`}
+    >
+      <body className="bg-background font-sans text-foreground antialiased">
+        <PreferencesAlert invalid={invalid} />
+        {children}
+      </body>
     </html>
   );
 }

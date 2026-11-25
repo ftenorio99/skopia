@@ -1,0 +1,27 @@
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, expect, test } from "vitest";
+
+import { PreferencesAlert } from "./preferences-alert";
+
+afterEach(() => {
+  cleanup();
+});
+
+test("sem campo inválido, não mostra nada (CA2)", () => {
+  render(<PreferencesAlert invalid={[]} />);
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+test("mostra uma linha por campo inválido num único alerta, com link para Configurações (CA8, CA9)", () => {
+  render(<PreferencesAlert invalid={["theme", "accent", "panels"]} />);
+
+  const alert = screen.getByRole("alert");
+  expect([...alert.querySelectorAll("p")].map((line) => line.textContent)).toEqual([
+    'A preferência "Tema" tem um valor que o skopia não reconhece. Está valendo o padrão (Escuro). Para corrigir, salve suas preferências em Configurações.',
+    'A preferência "Cor de ação" tem um valor que o skopia não reconhece. Está valendo o padrão (Verde). Para corrigir, salve suas preferências em Configurações.',
+    'A preferência "Painéis" tem um valor que o skopia não reconhece. Está valendo o padrão (ordem original, abrindo no Hoje). Para corrigir, salve suas preferências em Configurações.',
+  ]);
+  for (const link of screen.getAllByRole("link", { name: "Configurações" })) {
+    expect(link.getAttribute("href")).toBe("/settings");
+  }
+});

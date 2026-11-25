@@ -5,15 +5,10 @@ import { authClient } from "@/lib/auth/client";
 
 import { INVALID_CREDENTIALS, LoginForm } from "./login-form";
 import LoginPage from "./page";
-import RootLayout from "../layout";
 
 const push = vi.fn();
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
-vi.mock("next/font/google", () => ({
-  Atkinson_Hyperlegible_Next: () => ({ variable: "font-sans-var" }),
-  Atkinson_Hyperlegible_Mono: () => ({ variable: "font-mono-var" }),
-}));
 vi.mock("@/lib/auth/client", () => ({ authClient: { signIn: { email: vi.fn() } } }));
 
 const signInEmail = vi.mocked(authClient.signIn.email);
@@ -55,13 +50,6 @@ describe("página de login", () => {
 
     expect(screen.getByRole("button", { name: "Entrar" })).toBeDefined();
     expect(screen.getByRole("heading", { level: 1, name: "skopia" })).toBeDefined();
-  });
-
-  it("o layout declara lang pt-BR e o tema escuro", () => {
-    const html = RootLayout({ children: null });
-
-    expect(html.props.lang).toBe("pt-BR");
-    expect(html.props.className).toContain("dark");
   });
 });
 

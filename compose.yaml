@@ -49,6 +49,9 @@ services:
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?defina BETTER_AUTH_SECRET no .env (veja .env.example)}
       BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://127.0.0.1:3000}
       AUTH_IP_HEADER: ${AUTH_IP_HEADER:-}
+      # Integração com o kairo (ADR 0006): vazias, só a chamada ao kairo falha.
+      KAIRO_API_URL: ${KAIRO_API_URL:-}
+      KAIRO_API_TOKEN: ${KAIRO_API_TOKEN:-}
     ports:
       - "127.0.0.1:3000:3000"
     depends_on:

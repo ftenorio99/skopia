@@ -7,6 +7,9 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),
+      // Fora da condição `react-server`, o `server-only` lança erro: nos testes, vira um
+      // módulo vazio (ADR 0006).
+      "server-only": fileURLToPath(new URL("./src/test/empty-module.ts", import.meta.url)),
     },
   },
   test: {

@@ -49,3 +49,14 @@ Na primeira vez, o `make e2e` baixa o Chromium do Playwright; no Linux, se falta
 O banco `skopia_test` é criado pelo script de `docker/postgres/init/` só quando o volume nasce. Se ele faltar num volume antigo, recrie o volume com `docker compose down -v` (apaga os dados locais).
 
 Sem sessão, as páginas redirecionam para `/login` e a API responde `401`; ficam abertas só `/api/auth/*` e `/api/health`. A rota `GET /api/health` responde `200` com `{"status":"ok","database":"ok"}` ou `503` se o banco estiver fora, e serve de healthcheck da imagem. O visual segue o [`docs/design.md`](docs/design.md). As variáveis de ambiente ficam em `.env` (veja `.env.example`). O CI (`.github/workflows/ci.yml`) roda `make lint`, `make test`, `make build`, `make e2e` e `make image` em todo PR e em push na `main`, sem publicar a imagem.
+
+## Integração com o kairo
+
+Agenda e tarefas vêm da API v1 do [kairo](https://github.com/ftenorio99/kairo), lida só pelo servidor, com o cliente de `src/lib/kairo/` ([ADR 0006](docs/adr/0006-integracoes-externas-no-servidor.md)). O token nunca vai para o navegador.
+
+| Variável | O que é |
+|---|---|
+| `KAIRO_API_URL` | Endereço do kairo, sem `/api/v1` (ex.: `http://127.0.0.1:3001` para um kairo local) |
+| `KAIRO_API_TOKEN` | Token de API gerado no kairo, com o escopo "leitura" |
+
+O token é gerado no próprio kairo. No desenvolvimento, use um kairo local ou de homologação e coloque as duas variáveis no `.env`; o token de produção fica só nos secrets do deploy, e trocá-lo exige reiniciar o app. Sem as variáveis, o app sobe, o build e os testes passam, e só as chamadas ao kairo falham com o erro `not_configured`. O kairo aceita até 60 requisições por minuto por token, e o cliente não repete chamadas sozinho.

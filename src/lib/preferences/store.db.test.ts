@@ -1,0 +1,78 @@
+import { eq } from "drizzle-orm";
+import { beforeEach, describe, expect, it } from "vitest";
+
+import { getDb } from "@/db";
+import { user, userPreferences } from "@/db/schema";
+import { resetAuthTables } from "@/test/db";
+
+import { getUserPreferences, saveUserPreferences } from "./store";
+
+const USER_ID = "user-prefs-1";
+
+async function createUser(id = USER_ID) {
+  await getDb()
+    .insert(user)
+    .values({ id, name: "Eu", email: `${id}@exemplo.com` });
+}
+
+describe("preferências no banco (CA1, CA3)", () => {
+  beforeEach(async () => {
+    await resetAuthTables();
+    await createUser();
+  });
+
+  it("lê linha ausente como undefined", async () => {
+    expect(await getUserPreferences(USER_ID)).toBeUndefined();
+  });
+
+  it("cria a linha e depois atualiza a mesma, sem duplicar", async () => {
+    await saveUserPreferences(USER_ID, {
+      theme: "light",
+      accent: "blue",
+      panels: { order: ["tasks", "today", "agenda"], hidden: ["agenda"], initial: "today" },
+    });
+    expect(await getUserPreferences(USER_ID)).toEqual({
+      theme: "light",
+      accent: "blue",
+      panels: { order: ["tasks", "today", "agenda"], hidden: ["agenda"], initial: "today" },
+    });
+
+    const [before] = await getDb().select().from(userPreferences);
+    await saveUserPreferences(USER_ID, {
+      theme: "dark",
+      accent: "amber",
+      panels: { order: ["today", "agenda", "tasks"], hidden: [], initial: "agenda" },
+    });
+
+    const rows = await getDb().select().from(userPreferences);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      userId: USER_ID,
+      theme: "dark",
+      accent: "amber",
+      panels: { order: ["today", "agenda", "tasks"], hidden: [], initial: "agenda" },
+    });
+    expect(rows[0].updatedAt.getTime()).toBeGreaterThanOrEqual(before.updatedAt.getTime());
+  });
+
+  it("lê de volta valores que o app não reconhece, sem recusar no banco", async () => {
+    await getDb()
+      .insert(userPreferences)
+      .values({ userId: USER_ID, theme: "sepia", accent: "Blue", panels: "texto" });
+    expect(await getUserPreferences(USER_ID)).toEqual({
+      theme: "sepia",
+      accent: "Blue",
+      panels: "texto",
+    });
+  });
+
+  it("apaga as preferências junto com o usuário (on delete cascade)", async () => {
+    await saveUserPreferences(USER_ID, {
+      theme: "light",
+      accent: "green",
+      panels: { order: ["today", "agenda", "tasks"], hidden: [], initial: "today" },
+    });
+    await getDb().delete(user).where(eq(user.id, USER_ID));
+    expect(await getDb().select().from(userPreferences)).toHaveLength(0);
+  });
+});

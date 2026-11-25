@@ -51,5 +51,5 @@ test("a página inicial mostra o carrossel com os painéis de exemplo e o botão
   ).toEqual(["Ir para o painel Hoje"]);
   expect(screen.getByRole("button", { name: "Sair" })).toBeDefined();
   expect(screen.queryByRole("status", { hidden: true })).toBeNull();
-  expect(requireSession).toHaveBeenCalled();
+  expect(requireSession).toHaveBeenCalledOnce();
 });

@@ -1,7 +1,7 @@
 # SPEC-10: Preferências no servidor, com tema, cor de ação e layout
 
 **Issue:** #10 · **PRD:** F12 (item 6 do M1), F2 · **Fonte do escopo:** — · **Classe:** implementacao-complexa · **Tamanho:** G
-**Status:** rascunho · **Atualizada em:** 2026-11-25
+**Status:** aprovada · **Atualizada em:** 2026-11-25
 
 ## Contexto
 O F12 do PRD pede configurações de "tema, cor de ação e layout", guardadas "só no servidor". Hoje o tema escuro está fixo no `<html>` (`src/app/layout.tsx`), a cor de destaque é só o verde do `docs/design.md`, e a configuração dos painéis (ordem, ocultos, painel inicial) é uma constante em `src/app/panels.tsx`: a spec da #8 deixou "persistir a configuração no banco e a tela para editá-la" para esta issue. O botão "Sair" está solto no canto da página inicial "até ir para as configurações (#10)". Na triagem, o usuário respondeu que o layout tem "só uma opção por enquanto", que as cores seguem a sugestão (verde e mais 3 a 5 opções) e que um valor inválido no banco deve "mostrar um erro na tela, explicando o que acontece".
@@ -152,3 +152,4 @@ Sem dado a migrar: a tabela nasce vazia e a ausência de linha equivale aos padr
 
 ## Histórico
 - 2026-11-25: criação.
+- 2026-11-25: aprovada.

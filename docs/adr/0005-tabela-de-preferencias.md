@@ -1,6 +1,6 @@
 # ADR 0005: tabela de preferências do usuário
 
-**Status:** proposto · **Data:** 2026-11-25 · **Origem:** issue #10
+**Status:** aceito · **Data:** 2026-11-25 · **Origem:** issue #10
 
 ## Contexto
 O F12 do PRD pede que as preferências fiquem "só no servidor". A #10 traz as primeiras (tema, cor de ação e painéis), e as próximas issues vão acrescentar outras: local do clima (#13), relógios (#12), modo noturno (#14) e produtividade (M4). Na triagem, o usuário pediu que um valor guardado que o app não reconhece apareça como erro na tela, explicando o que aconteceu, em vez de quebrar a página ou cair no padrão em silêncio. O ADR 0002 define Postgres com Drizzle como camada de dados.

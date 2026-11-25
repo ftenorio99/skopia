@@ -4,9 +4,12 @@ import { KairoError } from "./errors";
 
 export type KairoConfig = { baseUrl: string; token: string };
 
+/** Variáveis de ambiente (o `process.env` ou um objeto montado nos testes). */
+export type KairoEnv = Record<string, string | undefined>;
+
 // Lida a cada chamada, nunca na importação: o build e os testes rodam sem as variáveis
 // (ADR 0006).
-export function readKairoConfig(env: NodeJS.ProcessEnv = process.env): KairoConfig {
+export function readKairoConfig(env: KairoEnv = process.env): KairoConfig {
   const url = env.KAIRO_API_URL?.trim() ?? "";
   const token = env.KAIRO_API_TOKEN?.trim() ?? "";
 

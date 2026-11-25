@@ -2,11 +2,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { KairoError } from "./errors";
-import { readKairoConfig } from "./config";
+import { type KairoEnv, readKairoConfig } from "./config";
 
 const TOKEN = "kairo-token-de-teste";
 
-function expectNotConfigured(env: NodeJS.ProcessEnv, variable: string) {
+function expectNotConfigured(env: KairoEnv, variable: string) {
   let caught: unknown;
   try {
     readKairoConfig(env);

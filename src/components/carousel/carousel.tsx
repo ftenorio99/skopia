@@ -13,6 +13,8 @@ export type Panel = {
 
 type CarouselProps = {
   panels: Panel[];
+  // Índice do painel em que o carrossel abre; fora do intervalo válido, é limitado a ele.
+  initialIndex?: number;
   // Chamado a cada troca efetiva de painel (não nas pontas), para a #9 pausar as fontes.
   onIndexChange?: (index: number) => void;
 };
@@ -55,10 +57,10 @@ function Chevron({ direction }: { direction: "left" | "right" }) {
 
 // Carrossel horizontal, um painel por tela (SPEC-7). O índice no estado é a fonte da verdade
 // para o trilho, as setas, os pontos, o teclado e o swipe; o carrossel para nas pontas.
-export function Carousel({ panels, onIndexChange }: CarouselProps) {
+export function Carousel({ panels, initialIndex = 0, onIndexChange }: CarouselProps) {
   const count = panels.length;
-  const [index, setIndex] = useState(0);
-  const indexRef = useRef(0);
+  const [index, setIndex] = useState(() => clampIndex(initialIndex, count));
+  const indexRef = useRef(index);
   const touchStart = useRef<Point | null>(null);
   const touchLast = useRef<Point | null>(null);
 

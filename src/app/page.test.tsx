@@ -1,7 +1,8 @@
-import { render, screen } from "@testing-library/react";
-import { expect, test, vi } from "vitest";
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, expect, test, vi } from "vitest";
 
 import { requireSession } from "@/lib/auth/session";
+import { createFakeStorage } from "@/test/fake-storage";
 
 import Home from "./page";
 
@@ -10,6 +11,24 @@ vi.mock("@/lib/auth/client", () => ({ authClient: { signOut: vi.fn() } }));
 vi.mock("@/lib/auth/session", () => ({
   requireSession: vi.fn(async () => ({ user: { id: "user-1" } })),
 }));
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+test("a página inicial liga o runtime ao usuário da sessão", async () => {
+  const storage = createFakeStorage({
+    "skopia:cache:user-1:demo": "1",
+    "skopia:cache:other:demo": "1",
+  });
+  vi.spyOn(window, "localStorage", "get").mockReturnValue(storage);
+
+  render(await Home());
+
+  expect(storage.getItem("skopia:cache:user-1:demo")).toBe("1");
+  expect(storage.getItem("skopia:cache:other:demo")).toBeNull();
+});
 
 test("a página inicial mostra o carrossel com os painéis de exemplo e o botão Sair", async () => {
   render(await Home());
@@ -32,5 +51,5 @@ test("a página inicial mostra o carrossel com os painéis de exemplo e o botão
   ).toEqual(["Ir para o painel Hoje"]);
   expect(screen.getByRole("button", { name: "Sair" })).toBeDefined();
   expect(screen.queryByRole("status", { hidden: true })).toBeNull();
-  expect(requireSession).toHaveBeenCalledOnce();
+  expect(requireSession).toHaveBeenCalled();
 });

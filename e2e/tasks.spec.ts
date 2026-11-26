@@ -238,7 +238,7 @@ test.describe("em retrato, 390 px de largura", () => {
 test("só busca no kairo com o painel Tarefas na tela (CA17)", async ({ page }) => {
   await setKairoState(SAMPLE);
   await page.goto("/", { waitUntil: "networkidle" });
-  await expect(page.getByRole("heading", { name: "Hoje" })).toBeInViewport();
+  await expect(page.getByRole("region", { name: "Hoje" })).toBeInViewport();
   await page.clock.fastForward(INTERVAL_MS * 3);
   expect(await kairoCalls()).toEqual([]);
 

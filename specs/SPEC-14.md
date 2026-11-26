@@ -1,7 +1,7 @@
 # SPEC-14: Agenda mensal com marca nos dias com evento
 
 **Issue:** #14 · **PRD:** F3, F11 · **Fonte do escopo:** — · **Classe:** implementacao-simples · **Tamanho:** M
-**Status:** rascunho · **Atualizada em:** 2026-11-26
+**Status:** aprovada · **Atualizada em:** 2026-11-26
 
 ## Contexto
 O painel Agenda no carrossel da página inicial ainda exibe um placeholder ("Em construção." em `src/app/panels.tsx`). Pela funcionalidade F3 do PRD, o skopia precisa de um calendário mensal somente leitura com marca nos dias que têm evento, alimentado pela API v1 do kairo (`/api/v1/eventos`) via servidor (ADR 0006). O painel também precisa seguir o runtime de atualização no navegador com cache de leitura (F11, ADR 0004), o padrão de erros de integração (ADR 0007) e o layout de paisagem em 667 x 375 px sem rolagem interna (`docs/design.md`).
@@ -148,3 +148,4 @@ nenhum.
 
 ## Histórico
 - 2026-11-26: criação.
+- 2026-11-26: aprovada.

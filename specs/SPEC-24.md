@@ -1,7 +1,7 @@
 # SPEC-24: Clima detalhado com Open-Meteo e local nas configurações
 
 **Issue:** #24 · **PRD:** F5 (item 13 do M3), F1 (clima resumido), F11, F12 (local do clima) · **Fonte do escopo:** — · **Classe:** implementacao-complexa · **Tamanho:** G
-**Status:** rascunho · **Atualizada em:** 2026-11-26
+**Status:** aprovada · **Atualizada em:** 2026-11-26
 
 ## Contexto
 O F5 do PRD pede a "previsão detalhada pelo Open-Meteo, no local configurado", o F12 põe o "local do clima" entre as preferências guardadas só no servidor e o F1 inclui o "clima resumido" no painel Hoje, que a SPEC-12 deixou para o M3. O skopia ainda não tem painel de clima, nem a preferência de local, nem uma integração com o Open-Meteo. O Focus Dock já faz isso em `lib/operations/weather.ts` e `components/weather-forecast.tsx`, que o `docs/levantamento/reaproveitamento.md` manda portar com o "local por configuração". A política `weather` (15 min, velho após 30 min) já existe em `src/lib/runtime/refresh-policies.ts`.
@@ -262,3 +262,4 @@ Sem dado a migrar: as linhas existentes ficam com `null`, que vale "nenhum local
 
 ## Histórico
 - 2026-11-26: criação.
+- 2026-11-26: aprovada.

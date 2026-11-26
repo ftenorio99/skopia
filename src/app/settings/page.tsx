@@ -41,6 +41,7 @@ export default async function SettingsPage() {
           accent={preferences.accent}
           panels={panels}
           initial={initial}
+          clocks={preferences.clocks}
           action={savePreferences}
         />
         <div className="border-t border-border pt-4">

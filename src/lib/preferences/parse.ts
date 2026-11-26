@@ -2,6 +2,7 @@
 // formulário vem do navegador, e nenhum dos dois é confiável.
 import type { PanelConfig } from "@/lib/panels/resolve-panels";
 
+import { isValidTimeZone, MAX_CLOCK_LABEL_LENGTH, MAX_CLOCKS, type ClockConfig } from "./clocks";
 import {
   DEFAULT_ACCENT,
   DEFAULT_THEME,
@@ -11,19 +12,21 @@ import {
   type Theme,
 } from "./options";
 
-export type InvalidField = "theme" | "accent" | "panels";
+export type InvalidField = "theme" | "accent" | "panels" | "clocks";
 
 // Colunas da tabela user_preferences que viram preferência.
 export type PreferencesRow = {
   theme: string | null;
   accent: string | null;
   panels: unknown;
+  clocks?: unknown;
 };
 
 export type Preferences = {
   theme: Theme;
   accent: Accent;
   panels: PanelConfig;
+  clocks: ClockConfig[];
   // Campos com valor guardado que o app não reconhece: usam o padrão e aparecem no alerta.
   invalid: InvalidField[];
 };
@@ -43,6 +46,18 @@ function isPanelConfig(value: unknown): value is PanelConfig {
     isStringArray(config.hidden) &&
     typeof config.initial === "string"
   );
+}
+
+function isClockConfig(value: unknown): value is ClockConfig {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const item = value as Record<string, unknown>;
+  if (typeof item.timeZone !== "string" || !isValidTimeZone(item.timeZone)) return false;
+  if (item.label === null) return true;
+  return typeof item.label === "string" && item.label.length <= MAX_CLOCK_LABEL_LENGTH;
+}
+
+function isClockConfigList(value: unknown): value is ClockConfig[] {
+  return Array.isArray(value) && value.length <= MAX_CLOCKS && value.every(isClockConfig);
 }
 
 // Linha ausente ou coluna nula vale o padrão sem erro; valor fora das opções vale o padrão
@@ -75,7 +90,19 @@ export function parsePreferences(
     }
   }
 
-  return { theme, accent, panels, invalid };
+  let clocks: ClockConfig[] = [];
+  if (row?.clocks != null) {
+    if (isClockConfigList(row.clocks)) {
+      clocks = row.clocks.map((item) => ({
+        timeZone: item.timeZone,
+        label: item.label === null || item.label.trim() === "" ? null : item.label.trim(),
+      }));
+    } else {
+      invalid.push("clocks");
+    }
+  }
+
+  return { theme, accent, panels, clocks, invalid };
 }
 
 export type FormResult = { ok: true; value: PreferencesValue } | { ok: false; reason: string };
@@ -116,6 +143,33 @@ export function parsePreferencesForm(formData: FormData, panelIds: readonly stri
     return fail("o painel inicial precisa estar visível");
   }
 
+  const rawTimeZones = formData.getAll("clockTimeZone");
+  const rawLabels = formData.getAll("clockLabel");
+  if (rawTimeZones.length > MAX_CLOCKS) {
+    return fail("escolha no máximo 4 relógios adicionais");
+  }
+
+  const clocks: ClockConfig[] = [];
+  for (let i = 0; i < rawTimeZones.length; i += 1) {
+    const rawTimeZone = rawTimeZones[i];
+    const rawLabel = rawLabels[i] ?? "";
+    if (typeof rawTimeZone !== "string" || typeof rawLabel !== "string") {
+      return fail("o fuso horário informado é inválido");
+    }
+    const timeZone = rawTimeZone.trim();
+    if (!isValidTimeZone(timeZone)) {
+      return fail("o fuso horário informado é inválido");
+    }
+    const trimmedLabel = rawLabel.trim();
+    if (trimmedLabel.length > MAX_CLOCK_LABEL_LENGTH) {
+      return fail("o rótulo do relógio deve ter no máximo 30 caracteres");
+    }
+    clocks.push({
+      timeZone,
+      label: trimmedLabel === "" ? null : trimmedLabel,
+    });
+  }
+
   return {
     ok: true,
     value: {
@@ -126,6 +180,7 @@ export function parsePreferencesForm(formData: FormData, panelIds: readonly stri
         hidden: orderIds.filter((id) => hiddenIds.has(id)),
         initial,
       },
+      clocks,
     },
   };
 }

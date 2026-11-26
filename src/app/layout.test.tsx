@@ -24,6 +24,7 @@ function preferences(overrides: Partial<Awaited<ReturnType<typeof getCurrentPref
     theme: "dark",
     accent: "green",
     panels: { order: ["today", "agenda", "tasks"], hidden: [], initial: "today" },
+    clocks: [],
     invalid: [],
     ...overrides,
   });

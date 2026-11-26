@@ -1,8 +1,10 @@
 import type { Panel } from "@/components/carousel/carousel";
 import { TasksPanelServer } from "@/components/tasks/tasks-panel-server";
+import { TodayPanel } from "@/components/today/today-panel";
 import type { PanelConfig } from "@/lib/panels/resolve-panels";
+import type { ClockConfig } from "@/lib/preferences/clocks";
 
-// Painel de exemplo: só o título e o aviso. Os painéis reais entram nas #12 a #14.
+// Painel de exemplo: só o título e o aviso. O painel real entra na #14.
 function SamplePanel({ title }: { title: string }) {
   return (
     <div className="flex h-full flex-col items-center justify-center gap-2 px-16">
@@ -14,11 +16,15 @@ function SamplePanel({ title }: { title: string }) {
 
 // Registro de painéis da página inicial: id, título e conteúdo de cada um. A ordem, os ocultos
 // e o painel inicial vêm da configuração (SPEC-8).
-export const panelRegistry: Panel[] = [
-  { id: "today", title: "Hoje", content: <SamplePanel title="Hoje" /> },
-  { id: "agenda", title: "Agenda", content: <SamplePanel title="Agenda" /> },
-  { id: "tasks", title: "Tarefas", content: <TasksPanelServer /> },
-];
+export function buildPanelRegistry(clocks: ClockConfig[] = []): Panel[] {
+  return [
+    { id: "today", title: "Hoje", content: <TodayPanel clocks={clocks} /> },
+    { id: "agenda", title: "Agenda", content: <SamplePanel title="Agenda" /> },
+    { id: "tasks", title: "Tarefas", content: <TasksPanelServer /> },
+  ];
+}
+
+export const panelRegistry: Panel[] = buildPanelRegistry();
 
 // Ids do registro, na ordem: o envio de /settings precisa citar cada um exatamente uma vez.
 export const panelIds = panelRegistry.map((panel) => panel.id);

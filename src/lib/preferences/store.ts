@@ -12,6 +12,7 @@ export async function getUserPreferences(userId: string): Promise<PreferencesRow
       theme: userPreferences.theme,
       accent: userPreferences.accent,
       panels: userPreferences.panels,
+      clocks: userPreferences.clocks,
     })
     .from(userPreferences)
     .where(eq(userPreferences.userId, userId));
@@ -20,7 +21,12 @@ export async function getUserPreferences(userId: string): Promise<PreferencesRow
 
 // Cria a linha ou atualiza a existente: nunca há duas linhas por usuário (ADR 0005).
 export async function saveUserPreferences(userId: string, value: PreferencesValue): Promise<void> {
-  const columns = { theme: value.theme, accent: value.accent, panels: value.panels };
+  const columns = {
+    theme: value.theme,
+    accent: value.accent,
+    panels: value.panels,
+    clocks: value.clocks,
+  };
   await getDb()
     .insert(userPreferences)
     .values({ userId, ...columns })

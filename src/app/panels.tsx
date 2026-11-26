@@ -1,7 +1,8 @@
 import type { Panel } from "@/components/carousel/carousel";
+import { TasksPanel } from "@/components/tasks/tasks-panel";
 import type { PanelConfig } from "@/lib/panels/resolve-panels";
 
-// Painel de exemplo: só o título e o aviso. Os painéis reais entram nas #12 a #16.
+// Painel de exemplo: só o título e o aviso. Os painéis reais entram nas #12 a #14.
 function SamplePanel({ title }: { title: string }) {
   return (
     <div className="flex h-full flex-col items-center justify-center gap-2 px-16">
@@ -16,7 +17,7 @@ function SamplePanel({ title }: { title: string }) {
 export const panelRegistry: Panel[] = [
   { id: "today", title: "Hoje", content: <SamplePanel title="Hoje" /> },
   { id: "agenda", title: "Agenda", content: <SamplePanel title="Agenda" /> },
-  { id: "tasks", title: "Tarefas", content: <SamplePanel title="Tarefas" /> },
+  { id: "tasks", title: "Tarefas", content: <TasksPanel /> },
 ];
 
 // Ids do registro, na ordem: o envio de /settings precisa citar cada um exatamente uma vez.

@@ -14,10 +14,18 @@ type Task = {
   completedAt: string | null;
   [key: string]: unknown;
 };
+type Event = {
+  id: string;
+  startDate: string;
+  endDate: string;
+  [key: string]: unknown;
+};
 type State = {
   tasks: Task[];
   lists: unknown[];
+  events: Event[];
   tasksStatus: number | null;
+  eventsStatus: number | null;
   // Resposta da próxima conclusão, uma só vez: um status de falha e, com ele, o `Retry-After`.
   completeStatus: number | null;
   completeRetryAfter: string | null;
@@ -32,7 +40,9 @@ type Call = {
 const emptyState = (): State => ({
   tasks: [],
   lists: [],
+  events: [],
   tasksStatus: null,
+  eventsStatus: null,
   completeStatus: null,
   completeRetryAfter: null,
 });
@@ -84,6 +94,19 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
   }
   if (method === "GET" && path === "/api/v1/listas") {
     return send(response, 200, page(state.lists));
+  }
+  if (method === "GET" && path === "/api/v1/eventos") {
+    if (state.eventsStatus) return send(response, state.eventsStatus, { error: "falha de teste" });
+    const inicio = url.searchParams.get("inicio");
+    const fim = url.searchParams.get("fim");
+    const filtered =
+      inicio && fim
+        ? state.events.filter((event) => {
+            const effectiveEnd = event.endDate < event.startDate ? event.startDate : event.endDate;
+            return event.startDate <= fim && effectiveEnd >= inicio;
+          })
+        : state.events;
+    return send(response, 200, page(filtered));
   }
   const completion = /^\/api\/v1\/tarefas\/([^/]+)\/concluir$/.exec(path);
   if (method === "POST" && completion) {

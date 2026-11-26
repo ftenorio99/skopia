@@ -1,5 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
+import { KAIRO_PORT, KAIRO_TOKEN, KAIRO_URL } from "./e2e/kairo";
 import { AUTH_FILE } from "./e2e/test-user";
 
 // Porta própria, para não conflitar com o `make dev` na 3000 (ADR 0003).
@@ -40,18 +41,34 @@ export default defineConfig({
       dependencies: ["auth"],
     },
   ],
-  // Build de produção, como recomenda a doc do Next. Nunca reaproveita um servidor já de pé:
-  // ele poderia estar ligado ao banco de desenvolvimento.
-  webServer: {
-    command: `pnpm build && pnpm start --port ${PORT}`,
-    // Espera a porta, não uma rota: o banco skopia_e2e só é preparado pelo projeto `setup`,
-    // que roda depois de o servidor subir.
-    port: PORT,
-    reuseExistingServer: false,
-    timeout: 180_000,
-    env: {
-      DATABASE_URL: e2eDatabaseUrl,
-      BETTER_AUTH_URL: baseURL,
+  webServer: [
+    // Kairo falso, no lugar da API real (SPEC-15).
+    {
+      command: "node e2e/fake-kairo.ts",
+      port: KAIRO_PORT,
+      reuseExistingServer: false,
+      timeout: 30_000,
+      env: {
+        FAKE_KAIRO_PORT: String(KAIRO_PORT),
+        FAKE_KAIRO_TOKEN: KAIRO_TOKEN,
+      },
     },
-  },
+    // Build de produção, como recomenda a doc do Next. Nunca reaproveita um servidor já de pé:
+    // ele poderia estar ligado ao banco de desenvolvimento.
+    {
+      command: `pnpm build && pnpm start --port ${PORT}`,
+      // Espera a porta, não uma rota: o banco skopia_e2e só é preparado pelo projeto `setup`,
+      // que roda depois de o servidor subir.
+      port: PORT,
+      reuseExistingServer: false,
+      timeout: 180_000,
+      env: {
+        DATABASE_URL: e2eDatabaseUrl,
+        BETTER_AUTH_URL: baseURL,
+        // Sempre o kairo falso, mesmo com um kairo configurado no .env.
+        KAIRO_API_URL: KAIRO_URL,
+        KAIRO_API_TOKEN: KAIRO_TOKEN,
+      },
+    },
+  ],
 });

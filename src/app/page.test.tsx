@@ -1,5 +1,5 @@
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { requireSession } from "@/lib/auth/session";
 import { getCurrentPreferences } from "@/lib/preferences/current";
@@ -19,10 +19,26 @@ vi.mock("@/lib/preferences/current", () => ({
   })),
 }));
 
+// O painel Tarefas busca com `fetch` quando é o atual: aqui o jsdom não pode sair para a rede.
+const fetchFake = vi.fn(async () => new Response("{}", { status: 500 }));
+
+beforeEach(() => {
+  fetchFake.mockClear();
+  vi.stubGlobal("fetch", fetchFake);
+});
+
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
+
+// Só os grupos que são painéis do carrossel: um painel pode ter grupos próprios.
+function panelGroups() {
+  return screen
+    .getAllByRole("group", { hidden: true })
+    .filter((group) => group.getAttribute("aria-roledescription") === "painel");
+}
 
 test("a página inicial liga o runtime ao usuário da sessão", async () => {
   const storage = createFakeStorage({
@@ -37,11 +53,11 @@ test("a página inicial liga o runtime ao usuário da sessão", async () => {
   expect(storage.getItem("skopia:cache:other:demo")).toBeNull();
 });
 
-test("a página inicial mostra o carrossel com os painéis de exemplo e o link Configurações", async () => {
+test("a página inicial mostra o carrossel com os painéis e o link Configurações", async () => {
   render(await Home());
 
   expect(screen.getByRole("region", { name: "Painéis" })).toBeDefined();
-  const groups = screen.getAllByRole("group", { hidden: true });
+  const groups = panelGroups();
   expect(groups.map((group) => group.getAttribute("aria-label"))).toEqual([
     "1 de 3: Hoje",
     "2 de 3: Agenda",
@@ -60,7 +76,9 @@ test("a página inicial mostra o carrossel com os painéis de exemplo e o link C
     "/settings",
   );
   expect(screen.queryByRole("button", { name: "Sair" })).toBeNull();
-  expect(screen.queryByRole("status", { hidden: true })).toBeNull();
+  // Fora da tela, o painel Tarefas fica pausado e não busca.
+  expect(screen.getByRole("status", { hidden: true }).textContent).toBe("Pausado");
+  expect(fetchFake).not.toHaveBeenCalled();
   expect(requireSession).toHaveBeenCalledOnce();
 });
 
@@ -74,9 +92,10 @@ test("a página inicial segue a ordem, os ocultos e o painel inicial das prefer�
 
   render(await Home());
 
-  expect(
-    screen.getAllByRole("group", { hidden: true }).map((group) => group.getAttribute("aria-label")),
-  ).toEqual(["1 de 2: Tarefas", "2 de 2: Hoje"]);
+  expect(panelGroups().map((group) => group.getAttribute("aria-label"))).toEqual([
+    "1 de 2: Tarefas",
+    "2 de 2: Hoje",
+  ]);
   expect(
     screen
       .getAllByRole("button", { name: /^Ir para o painel/ })

@@ -107,7 +107,9 @@ test("as setas da tela navegam", async ({ page }) => {
 test("tocar no terceiro ponto mostra o painel Tarefas", async ({ page }) => {
   await page.getByRole("button", { name: "Ir para o painel Tarefas" }).click();
   await expectCurrent(page, 2);
-  await expect(page.getByRole("heading", { name: "Tarefas" })).toBeInViewport();
+  // O título do painel Tarefas é só para leitores de tela (SPEC-15): quem aparece são os filtros.
+  await expect(panel(page, 2).getByRole("heading", { name: "Tarefas" })).toBeAttached();
+  await expect(page.getByRole("button", { name: /^Próximas/ })).toBeInViewport();
 });
 
 test("para nas duas pontas", async ({ page }) => {

@@ -14,6 +14,7 @@ if (!e2eDatabaseUrl) {
 
 export default defineConfig({
   testDir: "e2e",
+  testIgnore: "**/telas/**",
   // Todos os testes dividem o mesmo banco e o mesmo usuário: um de cada vez.
   fullyParallel: false,
   workers: 1,

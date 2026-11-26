@@ -1,7 +1,7 @@
 # SPEC-12: Painel Hoje: relógio principal e relógios de outros fusos
 
 **Issue:** #12 · **PRD:** F1 (item 8 do M2), F12 · **Fonte do escopo:** — · **Classe:** implementacao-complexa · **Tamanho:** M
-**Status:** rascunho · **Atualizada em:** 2026-11-26
+**Status:** aprovada · **Atualizada em:** 2026-11-26
 
 ## Contexto
 O F1 do PRD define o Painel Hoje com "relógio principal e relógios de outros fusos, clima resumido, próximo compromisso e tarefas do dia". Hoje, em `src/app/panels.tsx`, o painel `"today"` ainda é um `SamplePanel` provisório com o texto "Em construção.". Além disso, o F12 prevê a configuração dos relógios guardada só no servidor, seguindo o padrão da tabela `user_preferences` definida no [ADR 0005](../docs/adr/0005-tabela-de-preferencias.md).
@@ -174,3 +174,4 @@ Sem dado a migrar: linhas existentes ficam com `clocks = null`, interpretado com
 
 ## Histórico
 - 2026-11-26: criação.
+- 2026-11-26: aprovada para implementação.

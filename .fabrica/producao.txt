@@ -1,0 +1,5 @@
+# Padrões de produção do skopia (ADR 0006 da fábrica). As etapas de agente não
+# rodam comando que cite estes padrões, e o /fabrica:setup bloqueia na rede os
+# hosts das linhas "host". Formato: "host <domínio>" ou "texto <literal>".
+
+host kairo.blackboxinovacao.com.br

@@ -12,9 +12,18 @@ export type KairoState = {
   lists?: KairoList[];
   // Quando presente, `/tarefas` responde este status de falha.
   tasksStatus?: number;
+  // Quando presente, a próxima conclusão responde este status, uma só vez.
+  completeStatus?: number;
+  // Com `completeStatus`, o valor do cabeçalho `Retry-After`.
+  completeRetryAfter?: string;
 };
 
-export type KairoCall = { method: string; path: string; authorization: string | null };
+export type KairoCall = {
+  method: string;
+  path: string;
+  query: string;
+  authorization: string | null;
+};
 
 async function control(path: string, init?: RequestInit) {
   const response = await fetch(`${KAIRO_URL}/__control/${path}`, init);

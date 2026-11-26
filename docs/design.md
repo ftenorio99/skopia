@@ -82,7 +82,7 @@ O skopia é um instrumento de mesa: um celular deitado em paisagem, lido de rela
 - **Números (`mono`):** Atkinson Hyperlegible Mono com `tabular-nums`, para relógio, timers e qualquer número que muda, sem os dígitos pularem.
 - **Carga:** pelo `next/font/google` em `src/app/layout.tsx`, expostas como `--font-sans` e `--font-mono`, com `display: swap` e subconjunto `latin`.
 - **Por que essas:** as duas foram desenhadas pelo Braille Institute para legibilidade máxima, com letras de forma inconfundível (1, l e I; 0 e O), o que serve à leitura de relance a um braço de distância, ao sol e à noite (PRD, "Acessibilidade"). Substituem a Inter e a JetBrains Mono do Focus Dock, já que a Inter está na lista `overused-font` do Impeccable.
-- **Escala:** rótulo 12 px em maiúsculas com espaçamento de 0,08em; corpo 14 px; título 16 px; título de tela 24 px. O relógio do painel Hoje terá tamanho próprio, definido na issue dele.
+- **Escala:** rótulo 12 px em maiúsculas com espaçamento de 0,08em; corpo 14 px; título 16 px; título de tela 24 px; relógio principal do painel Hoje 64 px (peso 600, `tabular-nums`).
 
 ## Layout e espaçamento
 
@@ -136,9 +136,11 @@ O skopia é um instrumento de mesa: um celular deitado em paisagem, lido de rela
 - "Voltar" (link fantasma) no canto superior esquerdo; título de tela "Configurações"; "Sair" (botão fantasma) no fim, abaixo de um fio em `--border`.
 - Tema e cor de ação em grupos de rádios com rótulo de grupo de 12 px em maiúsculas; a opção marcada ganha fundo `--muted`, e cada cor mostra uma amostra redonda no próprio destaque.
 - Painéis em cartões, um por painel, com "Visível", "Inicial", "Subir" e "Descer" (os dois últimos desabilitados nas pontas); todo controle com alvo de pelo menos 44 px.
+- Relógios (outros fusos) em cartões, até 4 itens, com campo de fuso IANA (`<datalist>` de fusos comuns), rótulo opcional (até 30 caracteres), botão "Remover" e botão "Adicionar relógio"; todo controle com alvo de pelo menos 44 px.
 - Um botão primário "Salvar" grava tudo junto ("Salvando…" durante o envio). Sucesso: "Preferências salvas." em `--muted-foreground`, com `role="status"`. Erro: no formato de "Mensagem de erro de formulário".
 
 ## Histórico
 
 - 2026-11-24: primeira versão (issue #6).
 - 2026-11-25: cores de ação, alerta de preferência inválida e tela de configurações (issue #10).
+- 2026-11-26: tamanho do relógio principal do painel Hoje e bloco de relógios em Configurações (issue #12).

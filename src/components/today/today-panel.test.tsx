@@ -59,10 +59,13 @@ describe("TodayPanel", () => {
     const start = new Date("2026-01-15T13:30:45Z");
     vi.setSystemTime(start);
 
-    render(<TodayPanel clocks={[{ timeZone: "UTC", label: "UTC" }]} />);
+    // Fuso secundário com 14 h de diferença do UTC: o horário dele nunca coincide
+    // com o do relógio principal, qualquer que seja o fuso do ambiente de teste.
+    const secondaryZone = "Pacific/Kiritimati";
+    render(<TodayPanel clocks={[{ timeZone: secondaryZone, label: "Kiritimati" }]} />);
 
     expect(screen.getByText(formatClockTime(start))).toBeTruthy();
-    expect(screen.getByText("13:30")).toBeTruthy();
+    expect(screen.getByText(formatClockTime(start, secondaryZone))).toBeTruthy();
 
     // Avança 15 segundos até a virada do minuto (13:31:00Z).
     act(() => {
@@ -71,7 +74,7 @@ describe("TodayPanel", () => {
 
     const next = new Date("2026-01-15T13:31:00Z");
     expect(screen.getByText(formatClockTime(next))).toBeTruthy();
-    expect(screen.getByText("13:31")).toBeTruthy();
+    expect(screen.getByText(formatClockTime(next, secondaryZone))).toBeTruthy();
   });
 
   it("renderiza rótulo com HTML como texto puro", () => {

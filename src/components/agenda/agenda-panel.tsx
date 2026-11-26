@@ -25,16 +25,16 @@ import { UnauthorizedError } from "@/lib/runtime/fetch-json";
 
 const WEEKDAYS = ["D", "S", "T", "Q", "Q", "S", "S"];
 
-type Failure = { message: string | null; action: "login" | "retry" | null };
+export type AgendaFailure = { message: string | null; action: "login" | "retry" | null };
 
-const FETCH_FAILURES: Record<string, Failure> = {
+const FETCH_FAILURES: Record<string, AgendaFailure> = {
   not_configured: { message: "Kairo não configurado.", action: "retry" },
   rate_limited: { message: "Limite do kairo atingido.", action: null },
   unavailable: { message: "O kairo não respondeu.", action: "retry" },
   invalid_response: { message: "Resposta inesperada do kairo.", action: "retry" },
 };
 
-function describeFailure(error: Error): Failure {
+export function describeAgendaFailure(error: Error): AgendaFailure {
   if (error instanceof UnauthorizedError) {
     return error instanceof AgendaUnauthorizedError && error.origin === "integration"
       ? { message: "Token do kairo recusado.", action: "retry" }
@@ -96,7 +96,7 @@ export function AgendaPanel() {
   const monthTitle = formatMonthTitle(view.month);
   const isAtToday = view.month === currentMonth && view.selectedDate === today;
 
-  const failure = error ? describeFailure(error) : null;
+  const failure = error ? describeAgendaFailure(error) : null;
 
   function goToMonth(delta: number) {
     const nextMonth = shiftMonth(view.month, delta);

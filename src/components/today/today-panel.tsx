@@ -9,12 +9,15 @@ import {
   type ClockConfig,
 } from "@/lib/preferences/clocks";
 
+import { DayTasksCard } from "./day-tasks-card";
+import { NextEventCard } from "./next-event-card";
+
 export type TodayPanelProps = {
   clocks: ClockConfig[];
 };
 
-// Painel Hoje (SPEC-12): relógio principal no fuso local do navegador e relógios secundários
-// configurados em /settings. A estrutura deixa espaço livre para #13 e clima (M3).
+// Painel Hoje (SPEC-12 e SPEC-13): relógio principal, relógios secundários, próximo
+// compromisso e tarefas do dia. A estrutura deixa espaço livre para clima (M3).
 export function TodayPanel({ clocks }: TodayPanelProps) {
   const [now, setNow] = useState<Date | null>(null);
 
@@ -43,8 +46,8 @@ export function TodayPanel({ clocks }: TodayPanelProps) {
       className="relative flex h-full flex-col items-center justify-center overflow-hidden pt-[max(0.5rem,env(safe-area-inset-top))] pr-[calc(max(0.5rem,env(safe-area-inset-right))+3rem)] pb-[calc(env(safe-area-inset-bottom)+2.75rem)] pl-[calc(max(0.5rem,env(safe-area-inset-left))+3rem)] portrait:pt-[calc(env(safe-area-inset-top)+4rem)]"
     >
       <h2 className="sr-only">Hoje</h2>
-      <div className="flex w-full max-w-2xl flex-col items-center gap-6">
-        <div className="flex flex-col items-center gap-2 text-center">
+      <div className="flex w-full max-w-2xl flex-col items-center gap-2">
+        <div className="flex flex-col items-center gap-1 text-center">
           <time
             dateTime={now ? mainTime : undefined}
             className="font-mono text-[4rem] leading-none font-semibold tracking-tight text-foreground tabular-nums"
@@ -57,7 +60,7 @@ export function TodayPanel({ clocks }: TodayPanelProps) {
         {clocks.length > 0 && (
           <ul
             aria-label="Relógios de outros fusos"
-            className="flex w-full flex-wrap justify-center gap-3"
+            className="flex w-full flex-wrap justify-center gap-2"
           >
             {clocks.map((clock, index) => {
               const label = clock.label ?? formatTimeZoneShortName(clock.timeZone);
@@ -65,7 +68,7 @@ export function TodayPanel({ clocks }: TodayPanelProps) {
               return (
                 <li
                   key={`${clock.timeZone}-${index}`}
-                  className="flex min-w-32 max-w-40 flex-1 flex-col items-center gap-1 rounded-card border border-border bg-card px-4 py-3 text-center"
+                  className="flex min-w-28 max-w-40 flex-1 flex-col items-center gap-0.5 rounded-card border border-border bg-card px-3 py-1.5 text-center"
                 >
                   <span className="w-full truncate text-xs tracking-[0.08em] text-muted-foreground uppercase">
                     {label}
@@ -81,6 +84,11 @@ export function TodayPanel({ clocks }: TodayPanelProps) {
             })}
           </ul>
         )}
+
+        <div className="grid w-full grid-cols-2 gap-3 portrait:grid-cols-1">
+          <NextEventCard now={now} />
+          <DayTasksCard now={now} />
+        </div>
       </div>
     </section>
   );

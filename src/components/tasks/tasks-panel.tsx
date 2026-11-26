@@ -13,7 +13,14 @@ import { groupTasks, paginate, todayInSaoPaulo } from "@/lib/tasks/group";
 import { tasksSource } from "@/lib/tasks/source";
 import type { TaskItem } from "@/lib/tasks/types";
 
+import { CompleteTaskButton } from "./complete-task-button";
+import { CreateTaskLink } from "./create-task-link";
 import { TaskList } from "./task-list";
+
+// Só a tarefa aberta e real ganha o botão: concluída, ou ocorrência futura `virtual`, não (SPEC-16).
+export function isCompletable(task: TaskItem): boolean {
+  return !task.completedAt && !task.virtual;
+}
 
 type Filter = "upcoming" | "undated" | "completed";
 
@@ -74,10 +81,23 @@ function PageButton({
   );
 }
 
-// Painel Tarefas (SPEC-15): só leitura, uma tela sem rolagem. O recuo deixa livres as setas,
-// os pontos do carrossel e o link "Configurações".
-export function TasksPanel({ renderActions }: { renderActions?: (task: TaskItem) => ReactNode }) {
+// Painel Tarefas (SPEC-15): uma tela sem rolagem. Concluir pela API e o link para criar tarefa
+// são da SPEC-16. O recuo deixa livres as setas, os pontos do carrossel e o link "Configurações".
+// `kairoWebUrl` vem do servidor, nunca o token.
+export function TasksPanel({
+  renderActions,
+  kairoWebUrl = null,
+}: {
+  renderActions?: (task: TaskItem) => ReactNode;
+  kairoWebUrl?: string | null;
+}) {
   const { refresh, ...snapshot } = useSource(tasksSource);
+  const actions =
+    renderActions ??
+    ((task: TaskItem) =>
+      isCompletable(task) ? (
+        <CompleteTaskButton task={task} onCompleted={() => refresh()} />
+      ) : null);
   const { data, error } = snapshot;
   const [view, setView] = useState<{ filter: Filter; page: number }>({
     filter: "upcoming",
@@ -126,7 +146,7 @@ export function TasksPanel({ renderActions }: { renderActions?: (task: TaskItem)
           {groups && page.items.length === 0 ? (
             <p className="text-sm text-muted-foreground">{current.empty}</p>
           ) : (
-            <TaskList tasks={page.items} today={today} renderActions={renderActions} />
+            <TaskList tasks={page.items} today={today} renderActions={actions} />
           )}
         </div>
 
@@ -157,6 +177,7 @@ export function TasksPanel({ renderActions }: { renderActions?: (task: TaskItem)
             </div>
           )}
           <div className="ml-auto flex min-w-0 items-center gap-2 portrait:flex-wrap portrait:justify-end">
+            <CreateTaskLink href={kairoWebUrl} />
             <SourceStatus snapshot={snapshot} />
             {failure?.message && (
               <p role="alert" className="min-w-0 text-sm text-destructive">

@@ -12,6 +12,8 @@ export type TaskItem = {
   repeat: KairoRepeat | null;
   completedAt: string | null;
   createdAt: string;
+  // Ocorrência futura de uma recorrente: só concluível quando não é `virtual` (SPEC-16).
+  virtual?: boolean;
 };
 
 export type TasksResponse = {

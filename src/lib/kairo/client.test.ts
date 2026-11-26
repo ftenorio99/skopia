@@ -351,11 +351,142 @@ describe("abort de quem chamou (CA11)", () => {
   });
 });
 
+describe("conclusão de tarefa (SPEC-16, CA1 a CA5)", () => {
+  const COMPLETION = { data: { ...TASK, completedAt: SYNCED_AT }, next: null, syncedAt: SYNCED_AT };
+
+  it("CA1: faz POST em /tarefas/{id}/concluir com vencimento, sem corpo, com Bearer", async () => {
+    const { client, calls } = setup(() => json(COMPLETION));
+
+    const result = await client.completeTask("t1", { dueDate: "2026-11-25" });
+
+    expect(calls).toHaveLength(1);
+    const { url, init } = calls[0];
+    expect(url).toBe(`${BASE}/api/v1/tarefas/t1/concluir?vencimento=2026-11-25`);
+    expect(init.method).toBe("POST");
+    expect(init.body).toBeUndefined();
+    expect(init.headers).toEqual({
+      Authorization: `Bearer ${TOKEN}`,
+      Accept: "application/json",
+    });
+    expect(init.cache).toBe("no-store");
+    expect(init.redirect).toBe("manual");
+    expect(result.data.id).toBe("t-1");
+  });
+
+  it("CA1: sem data, a URL não tem vencimento; o id vai codificado", async () => {
+    const { client, calls } = setup(() => json(COMPLETION));
+
+    await client.completeTask("a/b c", { dueDate: null });
+
+    expect(calls[0].url).toBe(`${BASE}/api/v1/tarefas/a%2Fb%20c/concluir`);
+    expect(calls[0].url).not.toContain("vencimento");
+  });
+
+  it("CA2: 200 válido devolve data, next e syncedAt; next null é aceito", async () => {
+    const next = { ...TASK, id: "t-2", dueDate: "2026-12-25" };
+    const { client } = setup(() => json({ data: TASK, next, syncedAt: SYNCED_AT }));
+    const result = await client.completeTask("t-1", { dueDate: "2026-11-25" });
+    expect(result).toEqual({ data: TASK, next, syncedAt: SYNCED_AT });
+
+    const withoutNext = setup(() => json(COMPLETION)).client;
+    expect((await withoutNext.completeTask("t-1", { dueDate: null })).next).toBeNull();
+  });
+
+  it("CA2: corpo fora do contrato dá invalid_response", async () => {
+    const bodies = [
+      { next: null, syncedAt: SYNCED_AT },
+      { data: { title: "sem id" }, next: null, syncedAt: SYNCED_AT },
+      { data: TASK, next: "texto", syncedAt: SYNCED_AT },
+      { data: TASK, next: null },
+      { data: TASK, next: null, syncedAt: 42 },
+    ];
+    for (const body of bodies) {
+      const { client, calls } = setup(() => json(body));
+      await expectKairoError(client.completeTask("t-1", { dueDate: null }), "invalid_response", {
+        status: 200,
+      });
+      expect(calls).toHaveLength(1);
+    }
+  });
+
+  it("CA3: 403 e 404 viram forbidden e not_found; as demais falhas mantêm o código da SPEC-11", async () => {
+    const cases: [Response | "network", KairoErrorCode, Partial<KairoError>][] = [
+      [new Response("", { status: 403 }), "forbidden", { status: 403 }],
+      [new Response("", { status: 404 }), "not_found", { status: 404 }],
+      [new Response("", { status: 401 }), "unauthorized", { status: 401 }],
+      [
+        new Response("", { status: 429, headers: { "Retry-After": "30" } }),
+        "rate_limited",
+        { retryAfterSeconds: 30 },
+      ],
+      [
+        json({ message: "vencimento inválido" }, { status: 400 }),
+        "invalid_request",
+        { status: 400 },
+      ],
+      [new Response("", { status: 503 }), "unavailable", { status: 503 }],
+      ["network", "unavailable", {}],
+    ];
+    for (const [outcome, code, fields] of cases) {
+      const { client, fetchMock } = setup(() => {
+        if (outcome === "network") throw new TypeError("queda de rede");
+        return outcome.clone();
+      });
+      await expectKairoError(client.completeTask("t-1", { dueDate: null }), code, fields);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it("CA3: nas leituras, 403 continua unauthorized", async () => {
+    const { client } = setup(() => new Response("", { status: 403 }));
+    await expectKairoError(client.listTasks(), "unauthorized", { status: 403 });
+  });
+
+  it("CA4: valida id e data antes do envio, sem chamar o fetch", async () => {
+    const bad: [string, string | null][] = [
+      ["", null],
+      ["x".repeat(129), null],
+      ["t-1", "2026-02-30"],
+      ["t-1", "25/11/2026"],
+    ];
+    for (const [id, dueDate] of bad) {
+      const { client, fetchMock } = setup(() => json(COMPLETION));
+      await expectKairoError(client.completeTask(id, { dueDate }), "invalid_request", {
+        status: null,
+      });
+      expect(fetchMock).not.toHaveBeenCalled();
+    }
+    const { client } = setup(() => json(COMPLETION));
+    await expect(client.completeTask("x".repeat(128), { dueDate: null })).resolves.toBeDefined();
+  });
+
+  it("CA5: a mensagem dos erros da conclusão não contém o token", async () => {
+    for (const response of [new Response("", { status: 403 }), new Response("", { status: 404 })]) {
+      const { client } = setup(() => response.clone());
+      const error = await expectKairoError(
+        client.completeTask("t-1", { dueDate: null }),
+        response.status === 403 ? "forbidden" : "not_found",
+      );
+      expect(error.message).not.toContain(TOKEN);
+      expect(String(error)).not.toContain(TOKEN);
+      expect(JSON.stringify(error)).not.toContain(TOKEN);
+    }
+  });
+});
+
 describe("token fora das mensagens (CA12)", () => {
   it("nenhum erro produzido acima contém o token", () => {
     const codes = new Set(producedErrors.map((error) => error.code));
     expect([...codes].sort()).toEqual(
-      ["invalid_request", "invalid_response", "rate_limited", "unauthorized", "unavailable"].sort(),
+      [
+        "forbidden",
+        "invalid_request",
+        "invalid_response",
+        "not_found",
+        "rate_limited",
+        "unauthorized",
+        "unavailable",
+      ].sort(),
     );
     for (const error of producedErrors) {
       expect(error.message).not.toContain(TOKEN);

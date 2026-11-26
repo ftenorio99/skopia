@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { KairoError } from "./errors";
-import { type KairoEnv, readKairoConfig } from "./config";
+import { type KairoEnv, getKairoWebUrl, readKairoConfig } from "./config";
 
 const TOKEN = "kairo-token-de-teste";
 
@@ -84,5 +84,30 @@ describe("getKairoClient", () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock.mock.calls[0]).toContain("http://kairo.test/api/v1/listas");
+  });
+});
+
+describe("getKairoWebUrl (SPEC-16, CA12)", () => {
+  it("devolve a URL sem a / final, sem exigir o token", () => {
+    expect(getKairoWebUrl({ KAIRO_API_URL: "http://kairo.test/" })).toBe("http://kairo.test");
+    expect(getKairoWebUrl({ KAIRO_API_URL: " https://kairo.test/app " })).toBe(
+      "https://kairo.test/app",
+    );
+  });
+
+  it("devolve null quando a URL está ausente, vazia ou inválida", () => {
+    for (const env of [
+      {},
+      { KAIRO_API_URL: "" },
+      { KAIRO_API_URL: "   " },
+      { KAIRO_API_URL: "kairo.test" },
+      { KAIRO_API_URL: "ftp://kairo.test" },
+    ]) {
+      expect(getKairoWebUrl(env)).toBeNull();
+    }
+  });
+
+  it("não lança quando o token falta", () => {
+    expect(getKairoWebUrl({ KAIRO_API_URL: "http://kairo.test" })).toBe("http://kairo.test");
   });
 });

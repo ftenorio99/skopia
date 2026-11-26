@@ -3,6 +3,7 @@ import "server-only";
 import { readKairoConfig } from "./config";
 import { KairoError } from "./errors";
 import type {
+  KairoCompletion,
   KairoDateRange,
   KairoEvent,
   KairoList,
@@ -30,6 +31,12 @@ export type KairoClient = {
     options?: KairoCallOptions,
   ): Promise<KairoPage<KairoTaskOccurrence>>;
   listLists(options?: KairoCallOptions): Promise<KairoPage<KairoList>>;
+  /** Conclui a tarefa (SPEC-16). `dueDate` vai como `vencimento`, para não concluir outra ocorrência. */
+  completeTask(
+    id: string,
+    params: { dueDate: string | null },
+    options?: KairoCallOptions,
+  ): Promise<KairoCompletion>;
 };
 
 // Fica abaixo dos 15 s do runtime do navegador (SPEC-9), para o route handler responder
@@ -40,6 +47,8 @@ export const DEFAULT_TIMEOUT_MS = 10_000;
 const MAX_RANGE_DAYS = 366;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
+// Mesmo limite do kairo para o identificador da tarefa.
+const MAX_ID_LENGTH = 128;
 
 // Converte `AAAA-MM-DD` em milissegundos UTC, ou `null` se o formato ou a data não existem.
 function parseDate(value: unknown): number | null {
@@ -76,6 +85,22 @@ function rangeParams(range: KairoDateRange): Record<string, string> {
   return { inicio: range.start, fim: range.end };
 }
 
+// Caminho de `POST /api/v1/tarefas/{id}/concluir`, com o `vencimento` quando há data. Valida
+// antes do envio: um erro de programação não gasta o limite do kairo.
+function completionPath(id: unknown, dueDate: unknown): string {
+  if (typeof id !== "string" || id.length === 0 || id.length > MAX_ID_LENGTH) {
+    throw new KairoError("invalid_request", {
+      detail: `Identificador da tarefa com 1 a ${MAX_ID_LENGTH} caracteres.`,
+    });
+  }
+  if (dueDate !== null && parseDate(dueDate) === null) {
+    throw new KairoError("invalid_request", { detail: "Data no formato AAAA-MM-DD." });
+  }
+  const query =
+    typeof dueDate === "string" ? `?${new URLSearchParams({ vencimento: dueDate })}` : "";
+  return `tarefas/${encodeURIComponent(id)}/concluir${query}`;
+}
+
 function parseRetryAfter(value: string | null): number | null {
   if (value === null || !/^\d+$/.test(value.trim())) return null;
   return Number(value.trim());
@@ -107,8 +132,16 @@ function parsePage<T>(text: string, status: number): KairoPage<T> {
   return { data: body.data as T[], syncedAt: body.syncedAt };
 }
 
-async function errorFromResponse(response: Response): Promise<KairoError> {
+// `mutation`: só na conclusão, onde o `403` quer dizer falta de escopo e o `404` quer dizer
+// tarefa inexistente, de outro usuário, excluída ou com outro vencimento (SPEC-16).
+async function errorFromResponse(response: Response, mutation: boolean): Promise<KairoError> {
   const { status } = response;
+  if (mutation && status === 403) {
+    return new KairoError("forbidden", { status });
+  }
+  if (mutation && status === 404) {
+    return new KairoError("not_found", { status });
+  }
   if (status === 401 || status === 403) {
     return new KairoError("unauthorized", { status });
   }
@@ -129,21 +162,42 @@ async function errorFromResponse(response: Response): Promise<KairoError> {
   return new KairoError("invalid_response", { status });
 }
 
+// Confere o envelope da conclusão: `data` com `id`, `next` objeto ou `null`, `syncedAt` texto.
+function parseCompletion(text: string, status: number): KairoCompletion {
+  const body = parseJson(text);
+  if (
+    !isRecord(body) ||
+    !isRecord(body.data) ||
+    typeof body.data.id !== "string" ||
+    (body.next !== null && !isRecord(body.next)) ||
+    typeof body.syncedAt !== "string"
+  ) {
+    throw new KairoError("invalid_response", { status });
+  }
+  return {
+    data: body.data as KairoTask,
+    next: body.next as KairoTask | null,
+    syncedAt: body.syncedAt,
+  };
+}
+
 export function createKairoClient(options: KairoClientOptions): KairoClient {
   const { baseUrl, token } = options;
   const fetchFn = options.fetch ?? ((input, init) => globalThis.fetch(input, init));
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
 
-  async function get<T>(
-    resource: string,
-    params: Record<string, string> | null,
+  // Uma chamada à API v1: `path` é o caminho depois de `/api/v1/`, com a query.
+  async function send<T>(
+    method: "GET" | "POST",
+    path: string,
+    parse: (text: string, status: number) => T,
+    mutation: boolean,
     callOptions: KairoCallOptions = {},
-  ): Promise<KairoPage<T>> {
+  ): Promise<T> {
     const callerSignal = callOptions.signal;
     callerSignal?.throwIfAborted();
 
-    const query = params ? `?${new URLSearchParams(params)}` : "";
-    const url = `${baseUrl}/api/v1/${resource}${query}`;
+    const url = `${baseUrl}/api/v1/${path}`;
 
     // `setTimeout` com um AbortController próprio (e não `AbortSignal.timeout`), para o
     // tempo limite seguir o relógio falso dos testes.
@@ -166,7 +220,7 @@ export function createKairoClient(options: KairoClientOptions): KairoClient {
       let response: Response;
       try {
         response = await fetchFn(url, {
-          method: "GET",
+          method,
           headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
           cache: "no-store",
           // Não segue redirecionamentos: o token não vai para outro endereço.
@@ -177,12 +231,12 @@ export function createKairoClient(options: KairoClientOptions): KairoClient {
         throw failure();
       }
 
-      let result: KairoPage<T> | KairoError;
+      let result: T | KairoError;
       try {
         result =
           response.status >= 200 && response.status <= 299
-            ? parsePage<T>(await response.text(), response.status)
-            : await errorFromResponse(response);
+            ? parse(await response.text(), response.status)
+            : await errorFromResponse(response, mutation);
       } catch (error) {
         if (error instanceof KairoError) throw error;
         // Corpo interrompido no meio (abort, tempo limite ou queda da conexão).
@@ -198,6 +252,21 @@ export function createKairoClient(options: KairoClientOptions): KairoClient {
     }
   }
 
+  function get<T>(
+    resource: string,
+    params: Record<string, string> | null,
+    callOptions?: KairoCallOptions,
+  ): Promise<KairoPage<T>> {
+    const query = params ? `?${new URLSearchParams(params)}` : "";
+    return send<KairoPage<T>>(
+      "GET",
+      `${resource}${query}`,
+      (text, status) => parsePage<T>(text, status),
+      false,
+      callOptions,
+    );
+  }
+
   // `async` para o intervalo inválido virar promessa rejeitada, e não erro síncrono.
   return {
     listEvents: async (range, callOptions) =>
@@ -206,6 +275,14 @@ export function createKairoClient(options: KairoClientOptions): KairoClient {
     listTaskOccurrences: async (range, callOptions) =>
       get<KairoTaskOccurrence>("tarefas", rangeParams(range), callOptions),
     listLists: (callOptions) => get<KairoList>("listas", null, callOptions),
+    completeTask: async (id, params, callOptions) =>
+      send<KairoCompletion>(
+        "POST",
+        completionPath(id, params?.dueDate),
+        parseCompletion,
+        true,
+        callOptions,
+      ),
   };
 }
 

@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { clearPreferences, closeDb } from "./db";
+import { clearPreferences, closeDb, setPreferences } from "./db";
 import {
   KAIRO_TOKEN,
   kairoCalls,
@@ -236,16 +236,25 @@ test.describe("em retrato, 390 px de largura", () => {
 });
 
 test("só busca no kairo com o painel Tarefas na tela (CA17)", async ({ page }) => {
+  await setPreferences({
+    panels: { order: ["today", "agenda", "tasks"], hidden: [], initial: "agenda" },
+  });
   await setKairoState(SAMPLE);
   await page.goto("/", { waitUntil: "networkidle" });
-  await expect(page.getByRole("region", { name: "Hoje" })).toBeInViewport();
+  await expect(page.locator('[aria-label="2 de 3: Agenda"]')).toBeInViewport();
   await page.clock.fastForward(INTERVAL_MS * 3);
-  expect(await kairoCalls()).toEqual([]);
+  expect(
+    (await kairoCalls()).filter(
+      (call) => call.path === "/api/v1/tarefas" || call.path === "/api/v1/listas",
+    ),
+  ).toEqual([]);
 
   await openTasks(page);
   await expect(items(page)).toHaveCount(3);
 
-  const calls = await kairoCalls();
+  const calls = (await kairoCalls()).filter(
+    (call) => call.path === "/api/v1/tarefas" || call.path === "/api/v1/listas",
+  );
   expect(calls.map((call) => `${call.method} ${call.path}`).sort()).toEqual([
     "GET /api/v1/listas",
     "GET /api/v1/tarefas",

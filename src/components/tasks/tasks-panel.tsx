@@ -31,9 +31,9 @@ const FILTERS: { id: Filter; label: string; empty: string }[] = [
 ];
 
 // Mensagem e ação de cada falha (tabela da barra de baixo, SPEC-15).
-type Failure = { message: string | null; action: "login" | "retry" | null };
+export type TasksFailure = { message: string | null; action: "login" | "retry" | null };
 
-const FETCH_FAILURES: Record<string, Failure> = {
+const FETCH_FAILURES: Record<string, TasksFailure> = {
   not_configured: { message: "Kairo não configurado.", action: "retry" },
   // Sem botão: o runtime tenta de novo no próximo intervalo.
   rate_limited: { message: "Limite do kairo atingido.", action: null },
@@ -41,7 +41,7 @@ const FETCH_FAILURES: Record<string, Failure> = {
   invalid_response: { message: "Resposta inesperada do kairo.", action: "retry" },
 };
 
-function describeFailure(error: Error): Failure {
+export function describeTasksFailure(error: Error): TasksFailure {
   if (error instanceof UnauthorizedError) {
     return error instanceof TasksUnauthorizedError && error.origin === "integration"
       ? { message: "Token do kairo recusado.", action: "retry" }
@@ -113,7 +113,7 @@ export function TasksPanel({
   // A lista encolheu: guarda a última página que existe (ajuste de estado durante o render).
   if (groups && page.page !== view.page) setView({ ...view, page: page.page });
 
-  const failure = error ? describeFailure(error) : null;
+  const failure = error ? describeTasksFailure(error) : null;
 
   function count(filter: Filter) {
     const total = groups![filter].length;

@@ -65,7 +65,9 @@ test("agenda padrao", async ({ page }, testInfo) => {
   });
 
   await openAgenda(page);
-  await expect(page.getByText("Alinhamento com equipe")).toBeVisible();
+  await expect(
+    page.locator('[aria-label="2 de 3: Agenda"]').getByText("Alinhamento com equipe"),
+  ).toBeVisible();
   await shot(page, testInfo, "agenda", "padrao");
 });
 
@@ -81,6 +83,8 @@ test("agenda erro", async ({ page }, testInfo) => {
   await setKairoState({ eventsStatus: 503 });
 
   await openAgenda(page);
-  await expect(page.getByText("O kairo não respondeu.")).toBeVisible();
+  await expect(
+    page.locator('[aria-label="2 de 3: Agenda"]').getByText("O kairo não respondeu."),
+  ).toBeVisible();
   await shot(page, testInfo, "agenda", "erro");
 });

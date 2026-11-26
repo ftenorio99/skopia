@@ -37,7 +37,7 @@ test("sem clocks salvos, / abre o painel Hoje com relógio principal, data em po
   const today = page.getByRole("region", { name: "Hoje" });
   await expect(today).toBeInViewport();
   await expect(today.locator("time").first()).toHaveText(/^\d{2}:\d{2}$/);
-  await expect(today.locator("p")).toContainText("janeiro");
+  await expect(today.locator("p").first()).toContainText("janeiro");
   await expect(page.getByRole("list", { name: "Relógios de outros fusos" })).toHaveCount(0);
 });
 

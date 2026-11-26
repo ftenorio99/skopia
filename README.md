@@ -57,6 +57,6 @@ Agenda e tarefas vêm da API v1 do [kairo](https://github.com/ftenorio99/kairo),
 | Variável | O que é |
 |---|---|
 | `KAIRO_API_URL` | Endereço do kairo, sem `/api/v1` (ex.: `http://127.0.0.1:3001` para um kairo local) |
-| `KAIRO_API_TOKEN` | Token de API gerado no kairo, com o escopo "leitura" |
+| `KAIRO_API_TOKEN` | Token de API gerado no kairo, com o escopo "leitura e conclusão" (com só "leitura", a lista funciona e concluir mostra o erro de permissão) |
 
 O token é gerado no próprio kairo. No desenvolvimento, use um kairo local ou de homologação e coloque as duas variáveis no `.env`; o token de produção fica só nos secrets do deploy, e trocá-lo exige reiniciar o app. Sem as variáveis, o app sobe, o build e os testes passam, e só as chamadas ao kairo falham com o erro `not_configured`. O kairo aceita até 60 requisições por minuto por token, e o cliente não repete chamadas sozinho.

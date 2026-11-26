@@ -1,7 +1,7 @@
 # SPEC-13: Painel Hoje: próximo compromisso e tarefas do dia
 
 **Issue:** #13 · **PRD:** F1 (item 9 do M2), com os estados da F11 · **Fonte do escopo:** — · **Classe:** implementacao-simples · **Tamanho:** M
-**Status:** rascunho · **Atualizada em:** 2026-11-26
+**Status:** aprovada · **Atualizada em:** 2026-11-26
 
 ## Contexto
 O F1 do PRD define o Painel Hoje com "relógio principal e relógios de outros fusos, clima resumido, próximo compromisso e tarefas do dia". A #12 entregou os relógios em `src/components/today/today-panel.tsx` e deixou espaço para os blocos desta issue. Os dados vêm do kairo pelas rotas e fontes já prontas: `GET /api/agenda` com `getAgendaSource` (SPEC-14) e `GET /api/tasks` com `tasksSource` (SPEC-15), ambas com o runtime de atualização da F11 (ADR 0004) e os erros do ADR 0007.
@@ -163,3 +163,4 @@ nenhum
 
 ## Histórico
 - 2026-11-26: criação.
+- 2026-11-26: aprovada.

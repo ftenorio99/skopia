@@ -1,7 +1,7 @@
 # SPEC-16: Tarefas: concluir pela API; criar tarefa abre o kairo
 
 **Issue:** #16 · **PRD:** F4 (item 12 do fatiamento); usa os estados de F11 · **Fonte do escopo:** — · **Classe:** implementacao-complexa · **Tamanho:** M
-**Status:** rascunho · **Atualizada em:** 2026-11-25
+**Status:** aprovada · **Atualizada em:** 2026-11-26
 
 ## Contexto
 A F4 do PRD pede, no painel Tarefas, "Concluir pela API. Criar tarefa abre o kairo", e o "Fora de escopo" limita a escrita pela API a concluir tarefa. O kairo já tem a rota `POST /api/v1/tarefas/{id}/concluir` (ADR 0020 do kairo), que exige um token de escopo "leitura e conclusão" e não reabre tarefa. Esta issue acrescenta a conclusão ao cliente do kairo da #11 (SPEC-11, PR #28) e a ação na lista do painel Tarefas da #15, e responde à pergunta em aberto do PRD sobre o link para criar tarefa.
@@ -147,3 +147,4 @@ O token nunca vai para o navegador: o link usa só o endereço base, e a conclus
 
 ## Histórico
 - 2026-11-25: criação.
+- 2026-11-26: aprovada pelo usuário; a #15 (PR #29) já está na `main`, e a branch foi rebaseada sobre ela.

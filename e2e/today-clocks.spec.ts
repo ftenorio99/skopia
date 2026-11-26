@@ -18,6 +18,10 @@ function preferenceAlert(page: Page) {
   return page.getByRole("alert").filter({ hasText: "A preferência" });
 }
 
+function formErrorAlert(page: Page) {
+  return page.getByRole("alert").filter({ hasText: "Não foi possível salvar:" });
+}
+
 async function expectMinTarget(locator: Locator) {
   const box = await locator.boundingBox();
   expect(box?.width).toBeGreaterThanOrEqual(44);
@@ -148,7 +152,7 @@ test("recusa fuso inválido, rótulo > 30 chars, > 4 relógios e trata XSS como 
 
   // Fuso vazio
   await page.getByRole("button", { name: "Salvar" }).click();
-  await expect(page.getByRole("alert")).toHaveText(
+  await expect(formErrorAlert(page)).toHaveText(
     "Não foi possível salvar: o fuso horário informado é inválido.",
   );
   expect(await getPreferenceRows()).toHaveLength(0);
@@ -156,7 +160,7 @@ test("recusa fuso inválido, rótulo > 30 chars, > 4 relógios e trata XSS como 
   // Fuso inválido
   await page.getByLabel("Fuso horário").fill("Mars/Olympus");
   await page.getByRole("button", { name: "Salvar" }).click();
-  await expect(page.getByRole("alert")).toHaveText(
+  await expect(formErrorAlert(page)).toHaveText(
     "Não foi possível salvar: o fuso horário informado é inválido.",
   );
   expect(await getPreferenceRows()).toHaveLength(0);
@@ -165,7 +169,7 @@ test("recusa fuso inválido, rótulo > 30 chars, > 4 relógios e trata XSS como 
   await page.getByLabel("Fuso horário").fill("UTC");
   await page.getByLabel("Rótulo (opcional)").fill("<script>alert(1)</script>");
   await page.getByRole("button", { name: "Salvar" }).click();
-  await expect(page.getByRole("status")).toHaveText("Preferências salvas.");
+  await expect(page.getByRole("status").filter({ hasText: "Preferências salvas." })).toBeVisible();
 
   await page.goto("/");
   const list = page.getByRole("list", { name: "Relógios de outros fusos" });
@@ -181,7 +185,7 @@ test("recusa fuso inválido, rótulo > 30 chars, > 4 relógios e trata XSS como 
     label.value = "a".repeat(31);
   });
   await page.getByRole("button", { name: "Salvar" }).click();
-  await expect(page.getByRole("alert")).toHaveText(
+  await expect(formErrorAlert(page)).toHaveText(
     "Não foi possível salvar: o rótulo do relógio deve ter no máximo 30 caracteres.",
   );
 
@@ -204,7 +208,7 @@ test("recusa fuso inválido, rótulo > 30 chars, > 4 relógios e trata XSS como 
     }
   });
   await page.getByRole("button", { name: "Salvar" }).click();
-  await expect(page.getByRole("alert")).toHaveText(
+  await expect(formErrorAlert(page)).toHaveText(
     "Não foi possível salvar: escolha no máximo 4 relógios adicionais.",
   );
 });

@@ -105,6 +105,7 @@ test("salvar grava as preferências, aplica tema e cor sem recarregar e / segue 
       theme: "light",
       accent: "blue",
       panels: { order: ["tasks", "today", "agenda"], hidden: ["agenda"], initial: "today" },
+      clocks: [],
     },
   ]);
 
@@ -220,6 +221,7 @@ test("com campos inválidos, /settings vem com o padrão e salvar faz o alerta s
       theme: "light",
       accent: "green",
       panels: { order: ["today", "agenda", "tasks"], hidden: [], initial: "today" },
+      clocks: [],
     },
   ]);
   await page.goto("/");

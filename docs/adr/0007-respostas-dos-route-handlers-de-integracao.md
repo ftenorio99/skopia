@@ -1,6 +1,6 @@
 # ADR 0007: Respostas dos route handlers de integração, com o "sem autorização" separado por origem
 
-**Status:** proposto · **Data:** 2026-11-26 · **Origem:** issue #15
+**Status:** aceito · **Data:** 2026-11-26 · **Origem:** issue #15
 
 ## Contexto
 O ADR 0006 manda o navegador chegar a cada integração por um route handler do skopia, protegido pelo `src/proxy.ts` e pelo `requireSession()`. O cliente do kairo (SPEC-11) traduz as falhas num `KairoError` com código. O runtime do ADR 0004 roda no navegador e trata `401`/`403` como "sem autorização": a fonte para de buscar sozinha até o usuário pedir uma nova busca. Há duas causas bem diferentes para esse estado: a sessão do skopia acabou (o usuário precisa entrar de novo) ou a integração recusou o segredo do servidor (o dono precisa trocar o token e reiniciar o app). O painel Tarefas (#15) é o primeiro a ler uma integração, e a Agenda (#12), o Hoje (#13) e as integrações seguintes vão repetir o mesmo caminho.

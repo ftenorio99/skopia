@@ -1,7 +1,7 @@
 # SPEC-15: Tarefas: lista e filtros (próximas, sem data, concluídas)
 
 **Issue:** #15 · **PRD:** F4 (item 11 do fatiamento); usa os estados de F11 · **Fonte do escopo:** — · **Classe:** implementacao-complexa · **Tamanho:** M
-**Status:** rascunho · **Atualizada em:** 2026-11-26
+**Status:** aprovada · **Atualizada em:** 2026-11-26
 
 ## Contexto
 A F4 do PRD pede, no painel Tarefas, a "lista de tarefas do kairo com filtros (próximas, sem data, concluídas)". Hoje o painel "Tarefas" de `src/app/panels.tsx` é um painel de exemplo ("Em construção."). O cliente da API v1 do kairo já existe no servidor (SPEC-11, `src/lib/kairo/`), e o runtime de atualização já existe no navegador (SPEC-9, `src/lib/runtime/` e `src/components/runtime/`), com a política `tasks` de 1 min e velho em 3 min. Esta issue é o primeiro painel com dado real: liga os dois por um route handler protegido (ADR 0006) e define como as falhas chegam ao painel ([ADR 0007](../docs/adr/0007-respostas-dos-route-handlers-de-integracao.md)). A #16 (SPEC-16) acrescenta depois o botão de concluir e o link de criar tarefa sobre a lista daqui.
@@ -158,7 +158,7 @@ Em toda falha, a última lista (da memória ou do cache) continua visível, com 
 - API v1 do kairo — contrato da SPEC-11 e de `src/lib/kairo/types.ts` e `client.ts`.
 - gh 2.105.0 — nenhum comando do `gh` citado no desenho.
 
-**ADR:** [docs/adr/0007-respostas-dos-route-handlers-de-integracao.md](../docs/adr/0007-respostas-dos-route-handlers-de-integracao.md) (proposto).
+**ADR:** [docs/adr/0007-respostas-dos-route-handlers-de-integracao.md](../docs/adr/0007-respostas-dos-route-handlers-de-integracao.md) (aceito).
 
 ## Testes
 - `src/app/api/tasks/route.test.ts` (`// @vitest-environment node`, CA1 a CA4): `vi.mock` de `@/lib/auth/session` e de `@/lib/kairo/client`, com `KairoError` reais e um token fixo conferido nos corpos.
@@ -179,3 +179,4 @@ Em toda falha, a última lista (da memória ou do cache) continua visível, com 
 
 ## Histórico
 - 2026-11-26: criação.
+- 2026-11-26: aprovada.

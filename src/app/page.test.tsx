@@ -78,8 +78,10 @@ test("a página inicial mostra o carrossel com os painéis e o link Configuraç�
     "/settings",
   );
   expect(screen.queryByRole("button", { name: "Sair" })).toBeNull();
-  // Fora da tela, o painel Tarefas fica pausado e não busca.
-  expect(screen.getByRole("status", { hidden: true }).textContent).toBe("Pausado");
+  // Fora da tela, os painéis Agenda e Tarefas ficam pausados e não buscam.
+  expect(
+    screen.getAllByRole("status", { hidden: true }).map((status) => status.textContent),
+  ).toEqual(["Pausado", "Pausado"]);
   expect(fetchFake).not.toHaveBeenCalled();
   expect(requireSession).toHaveBeenCalledOnce();
 });

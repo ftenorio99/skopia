@@ -5,6 +5,8 @@ import { kairoCalls, kairoEvent, kairoTask, resetKairo, setKairoState } from "./
 
 // Testes de ponta a ponta dos blocos de kairo no painel Hoje (SPEC-13), em 667 x 375 px.
 
+test.use({ timezoneId: "America/Sao_Paulo" });
+
 const NOW = new Date("2026-01-15T10:30:00-03:00");
 
 function todayRegion(page: Page) {

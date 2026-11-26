@@ -89,7 +89,10 @@ test("swipe para a esquerda avança e para a direita volta", async ({ page }) =>
 });
 
 test("as setas do teclado navegam", async ({ page }) => {
-  await page.keyboard.press("ArrowRight");
+  await expect(async () => {
+    await page.keyboard.press("ArrowRight");
+    await expect(panel(page, 0)).not.toBeInViewport({ timeout: 500 });
+  }).toPass();
   await expectCurrent(page, 1);
   await page.keyboard.press("ArrowRight");
   await expectCurrent(page, 2);

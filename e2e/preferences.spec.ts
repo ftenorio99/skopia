@@ -52,7 +52,7 @@ test("sem preferências, / abre em tema escuro, cor verde e painéis padrão, se
     accentVar: "#00c66d",
   });
   expect((await htmlState(page)).classes).toContain("dark");
-  await expect(page.getByRole("heading", { name: "Hoje" })).toBeInViewport();
+  await expect(page.getByRole("region", { name: "Hoje" })).toBeInViewport();
   await expect(page.getByRole("button", { name: /^Ir para o painel/ })).toHaveCount(3);
   await expect(preferenceAlert(page)).toHaveCount(0);
 });
@@ -105,6 +105,7 @@ test("salvar grava as preferências, aplica tema e cor sem recarregar e / segue 
       theme: "light",
       accent: "blue",
       panels: { order: ["tasks", "today", "agenda"], hidden: ["agenda"], initial: "today" },
+      clocks: [],
     },
   ]);
 
@@ -117,7 +118,7 @@ test("salvar grava as preferências, aplica tema e cor sem recarregar e / segue 
       .evaluateAll((dots) => dots.map((dot) => dot.getAttribute("aria-label"))),
   ).toEqual(["Ir para o painel Tarefas", "Ir para o painel Hoje"]);
   await expect.poll(() => currentDot(page)).toBe("Ir para o painel Hoje");
-  await expect(page.getByRole("heading", { name: "Hoje" })).toBeInViewport();
+  await expect(page.getByRole("region", { name: "Hoje" })).toBeInViewport();
 
   // Depois de recarregar, continua valendo: vem do servidor.
   await page.reload();
@@ -220,10 +221,11 @@ test("com campos inválidos, /settings vem com o padrão e salvar faz o alerta s
       theme: "light",
       accent: "green",
       panels: { order: ["today", "agenda", "tasks"], hidden: [], initial: "today" },
+      clocks: [],
     },
   ]);
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Hoje" })).toBeInViewport();
+  await expect(page.getByRole("region", { name: "Hoje" })).toBeInViewport();
   await expect(preferenceAlert(page)).toHaveCount(0);
 });
 

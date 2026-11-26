@@ -7,6 +7,7 @@ const FIELDS: Record<InvalidField, { name: string; fallback: string }> = {
   theme: { name: "Tema", fallback: "Escuro" },
   accent: { name: "Cor de ação", fallback: "Verde" },
   panels: { name: "Painéis", fallback: "ordem original, abrindo no Hoje" },
+  clocks: { name: "Relógios", fallback: "nenhum relógio adicional" },
 };
 
 // Alerta de preferência inválida: uma linha por campo, num único role="alert", fixo no topo

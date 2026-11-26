@@ -1,7 +1,13 @@
 "use client";
 
-import { startTransition, useActionState, useState, type FormEvent } from "react";
+import { startTransition, useActionState, useRef, useState, type FormEvent } from "react";
 
+import {
+  COMMON_TIMEZONES,
+  MAX_CLOCK_LABEL_LENGTH,
+  MAX_CLOCKS,
+  type ClockConfig,
+} from "@/lib/preferences/clocks";
 import { ACCENTS, THEMES, type Accent, type Theme } from "@/lib/preferences/options";
 
 import type { SaveState } from "./actions";
@@ -14,7 +20,14 @@ export type SettingsFormProps = {
   // Todos os painéis do registro, na ordem salva.
   panels: PanelItem[];
   initial: string;
+  clocks: ClockConfig[];
   action: (state: SaveState, formData: FormData) => Promise<SaveState>;
+};
+
+type ClockEntry = {
+  key: number;
+  timeZone: string;
+  label: string;
 };
 
 // Classes dos tokens do docs/design.md.
@@ -24,6 +37,9 @@ const OPTION_CLASS =
 const CONTROL_CLASS = "size-5 accent-accent";
 const SMALL_BUTTON_CLASS =
   "min-h-11 min-w-11 rounded-base border border-border px-3 text-sm text-foreground hover:bg-muted focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50";
+const FIELD_LABEL_CLASS = "text-xs uppercase tracking-[0.08em] text-muted-foreground";
+const INPUT_CLASS =
+  "min-h-11 w-full rounded-base border border-border bg-muted px-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring";
 const BUTTON_CLASS =
   "min-h-11 w-full rounded-base bg-primary px-4 font-semibold text-primary-foreground transition-transform duration-150 hover:opacity-90 hover:shadow-primary-hover active:scale-[0.96] focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none";
 
@@ -35,6 +51,14 @@ export function SettingsForm(props: SettingsFormProps) {
   const [accent, setAccent] = useState(props.accent);
   const [panels, setPanels] = useState(props.panels);
   const [initial, setInitial] = useState(props.initial);
+  const nextClockKey = useRef(props.clocks.length);
+  const [clocks, setClocks] = useState<ClockEntry[]>(() =>
+    props.clocks.map((clock, index) => ({
+      key: index,
+      timeZone: clock.timeZone,
+      label: clock.label ?? "",
+    })),
+  );
   const [state, formAction, pending] = useActionState(props.action, IDLE);
 
   // O FormData sai do DOM no envio, e o React não limpa o formulário depois da action
@@ -59,6 +83,25 @@ export function SettingsForm(props: SettingsFormProps) {
   function toggleVisible(id: string) {
     setPanels((current) =>
       current.map((panel) => (panel.id === id ? { ...panel, visible: !panel.visible } : panel)),
+    );
+  }
+
+  function addClock() {
+    setClocks((current) => {
+      if (current.length >= MAX_CLOCKS) return current;
+      const key = nextClockKey.current;
+      nextClockKey.current += 1;
+      return [...current, { key, timeZone: "", label: "" }];
+    });
+  }
+
+  function removeClock(key: number) {
+    setClocks((current) => current.filter((clock) => clock.key !== key));
+  }
+
+  function updateClock(key: number, field: "timeZone" | "label", value: string) {
+    setClocks((current) =>
+      current.map((clock) => (clock.key === key ? { ...clock, [field]: value } : clock)),
     );
   }
 
@@ -161,6 +204,76 @@ export function SettingsForm(props: SettingsFormProps) {
             </li>
           ))}
         </ol>
+      </fieldset>
+
+      <fieldset>
+        <legend className={LEGEND_CLASS}>Relógios (outros fusos)</legend>
+        <datalist id="common-timezones">
+          {COMMON_TIMEZONES.map((tz) => (
+            <option key={tz} value={tz} />
+          ))}
+        </datalist>
+        <div className="flex flex-col gap-3">
+          {clocks.map((clock, index) => {
+            const tzId = `clock-tz-${clock.key}`;
+            const labelId = `clock-label-${clock.key}`;
+            return (
+              <div
+                key={clock.key}
+                className="flex flex-col gap-3 rounded-card border border-border bg-card p-3"
+              >
+                <div className="flex flex-col gap-2">
+                  <label htmlFor={tzId} className={FIELD_LABEL_CLASS}>
+                    Fuso horário
+                  </label>
+                  <input
+                    id={tzId}
+                    type="text"
+                    name="clockTimeZone"
+                    list="common-timezones"
+                    value={clock.timeZone}
+                    onChange={(event) => updateClock(clock.key, "timeZone", event.target.value)}
+                    placeholder="Ex.: America/New_York"
+                    className={INPUT_CLASS}
+                  />
+                </div>
+                <div className="flex flex-col gap-2">
+                  <label htmlFor={labelId} className={FIELD_LABEL_CLASS}>
+                    Rótulo (opcional)
+                  </label>
+                  <input
+                    id={labelId}
+                    type="text"
+                    name="clockLabel"
+                    maxLength={MAX_CLOCK_LABEL_LENGTH}
+                    value={clock.label}
+                    onChange={(event) => updateClock(clock.key, "label", event.target.value)}
+                    placeholder="Ex.: Nova York"
+                    className={INPUT_CLASS}
+                  />
+                </div>
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => removeClock(clock.key)}
+                    aria-label={`Remover relógio ${index + 1}`}
+                    className={SMALL_BUTTON_CLASS}
+                  >
+                    Remover
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+          <button
+            type="button"
+            onClick={addClock}
+            disabled={clocks.length >= MAX_CLOCKS}
+            className={`${SMALL_BUTTON_CLASS} w-full`}
+          >
+            Adicionar relógio
+          </button>
+        </div>
       </fieldset>
 
       <button type="submit" disabled={pending} className={BUTTON_CLASS}>

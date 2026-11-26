@@ -27,22 +27,36 @@ export async function clearPreferences() {
   await sql()`delete from user_preferences`;
 }
 
-export type StoredPreferences = { theme?: string | null; accent?: string | null; panels?: unknown };
+export type StoredPreferences = {
+  theme?: string | null;
+  accent?: string | null;
+  panels?: unknown;
+  clocks?: unknown;
+};
 
-// Grava a linha como está, sem a validação do app. `panels` vai como JSON.
-export async function setPreferences({ theme = null, accent = null, panels }: StoredPreferences) {
+// Grava a linha como está, sem a validação do app. `panels` e `clocks` vão como JSON.
+export async function setPreferences({
+  theme = null,
+  accent = null,
+  panels,
+  clocks,
+}: StoredPreferences) {
   const id = await userId();
-  const json = panels === undefined ? null : JSON.stringify(panels);
+  const panelsJson = panels === undefined ? null : JSON.stringify(panels);
+  const clocksJson = clocks === undefined ? null : JSON.stringify(clocks);
   await sql()`
-    insert into user_preferences (user_id, theme, accent, panels)
-    values (${id}, ${theme}, ${accent}, ${json}::jsonb)
+    insert into user_preferences (user_id, theme, accent, panels, clocks)
+    values (${id}, ${theme}, ${accent}, ${panelsJson}::jsonb, ${clocksJson}::jsonb)
     on conflict (user_id) do update
-      set theme = excluded.theme, accent = excluded.accent, panels = excluded.panels`;
+      set theme = excluded.theme,
+          accent = excluded.accent,
+          panels = excluded.panels,
+          clocks = excluded.clocks`;
 }
 
 export async function getPreferenceRows() {
-  return sql()<{ theme: string | null; accent: string | null; panels: unknown }[]>`
-    select theme, accent, panels from user_preferences`;
+  return sql()<{ theme: string | null; accent: string | null; panels: unknown; clocks: unknown }[]>`
+    select theme, accent, panels, clocks from user_preferences`;
 }
 
 export async function closeDb() {

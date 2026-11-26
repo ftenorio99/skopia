@@ -64,8 +64,10 @@ test("a página inicial mostra o carrossel com os painéis e o link Configuraç�
     "3 de 3: Tarefas",
   ]);
   expect(
-    groups.filter((group) => !group.hasAttribute("inert")).map((group) => group.textContent),
-  ).toEqual(["HojeEm construção."]);
+    groups
+      .filter((group) => !group.hasAttribute("inert"))
+      .map((group) => group.querySelector("h2")?.textContent),
+  ).toEqual(["Hoje"]);
   expect(
     screen
       .getAllByRole("button", { name: /^Ir para o painel/ })
@@ -87,6 +89,7 @@ test("a página inicial segue a ordem, os ocultos e o painel inicial das prefer�
     theme: "dark",
     accent: "green",
     panels: { order: ["tasks", "today", "agenda"], hidden: ["agenda"], initial: "today" },
+    clocks: [],
     invalid: [],
   });
 

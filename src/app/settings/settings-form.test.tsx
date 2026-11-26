@@ -22,6 +22,7 @@ function renderForm(overrides: Partial<SettingsFormProps> = {}) {
       accent="blue"
       panels={PANELS}
       initial="tasks"
+      clocks={[]}
       action={action}
       {...overrides}
     />,
@@ -133,4 +134,39 @@ test("com erro, mostra a mensagem como texto, sem interpretar HTML (CA11)", asyn
   expect(alert.textContent).toBe("Não foi possível salvar: <b>motivo</b>.");
   expect(alert.querySelector("b")).toBeNull();
   expect(screen.queryByRole("status")).toBeNull();
+});
+
+test("permite adicionar até 4 relógios, remover item e enviar clockTimeZone e clockLabel (CA7)", async () => {
+  const action = renderForm({
+    clocks: [{ timeZone: "America/New_York", label: "Nova York" }],
+  });
+
+  const addButton = screen.getByRole("button", { name: "Adicionar relógio" });
+  expect(addButton).toHaveProperty("disabled", false);
+
+  fireEvent.click(addButton);
+  fireEvent.click(addButton);
+  fireEvent.click(addButton);
+  expect(addButton).toHaveProperty("disabled", true);
+  expect(screen.getAllByLabelText("Fuso horário")).toHaveLength(4);
+
+  const tzInputs = screen.getAllByLabelText("Fuso horário") as HTMLInputElement[];
+  const labelInputs = screen.getAllByLabelText("Rótulo (opcional)") as HTMLInputElement[];
+  fireEvent.change(tzInputs[1], { target: { value: "Europe/London" } });
+  fireEvent.change(labelInputs[1], { target: { value: "" } });
+  fireEvent.change(tzInputs[2], { target: { value: "Asia/Tokyo" } });
+  fireEvent.change(labelInputs[2], { target: { value: "Tóquio" } });
+
+  // Remove o 4º item (vazio) e reabilita o botão de adicionar.
+  fireEvent.click(screen.getByRole("button", { name: "Remover relógio 4" }));
+  expect(addButton).toHaveProperty("disabled", false);
+  expect(screen.getAllByLabelText("Fuso horário")).toHaveLength(3);
+
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+  });
+
+  const data = lastFormData(action);
+  expect(data.getAll("clockTimeZone")).toEqual(["America/New_York", "Europe/London", "Asia/Tokyo"]);
+  expect(data.getAll("clockLabel")).toEqual(["Nova York", "", "Tóquio"]);
 });

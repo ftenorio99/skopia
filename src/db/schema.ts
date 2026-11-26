@@ -89,6 +89,8 @@ export const userPreferences = pgTable("user_preferences", {
   accent: text("accent"),
   // { order: string[], hidden: string[], initial: string }, validado pela forma ao ler.
   panels: jsonb("panels"),
+  // Array<{ timeZone: string; label: string | null }>, validado em src/lib/preferences/.
+  clocks: jsonb("clocks"),
   updatedAt: timestamp("updated_at")
     .defaultNow()
     .$onUpdate(() => /* @__PURE__ */ new Date())

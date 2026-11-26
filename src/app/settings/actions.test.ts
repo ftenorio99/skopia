@@ -40,6 +40,7 @@ test("grava no usuário da sessão e ignora um userId no formulário (CA15)", as
     theme: "light",
     accent: "blue",
     panels: { order: ["tasks", "today", "agenda"], hidden: ["agenda"], initial: "today" },
+    clocks: [],
   });
 });
 

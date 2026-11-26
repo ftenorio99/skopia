@@ -9,7 +9,7 @@ export NODE_VERSION
 
 IMAGE := skopia:local
 
-.PHONY: install dev lint format test e2e build image up down db-up db-down db-migrate db-generate user-create
+.PHONY: install dev lint format test e2e screenshots build image up down db-up db-down db-migrate db-generate user-create
 
 install:
 	pnpm install --frozen-lockfile
@@ -35,6 +35,10 @@ test: db-up
 e2e: db-up
 	pnpm exec playwright install chromium
 	pnpm e2e
+
+screenshots: db-up
+	pnpm exec playwright install chromium
+	pnpm exec playwright test -c playwright.telas.config.ts
 
 build:
 	pnpm build

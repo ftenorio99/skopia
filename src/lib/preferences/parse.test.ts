@@ -17,25 +17,36 @@ describe("parsePreferences", () => {
       theme: "dark",
       accent: "green",
       panels: DEFAULT_PANELS,
+      clocks: [],
       invalid: [],
     });
   });
 
   it("com colunas nulas, vale o padrão sem erro (CA2)", () => {
-    expect(parsePreferences({ theme: null, accent: null, panels: null }, DEFAULT_PANELS)).toEqual({
+    expect(
+      parsePreferences({ theme: null, accent: null, panels: null, clocks: null }, DEFAULT_PANELS),
+    ).toEqual({
       theme: "dark",
       accent: "green",
       panels: DEFAULT_PANELS,
+      clocks: [],
       invalid: [],
     });
   });
 
   it("usa os valores válidos salvos", () => {
     const panels = { order: ["tasks", "today", "agenda"], hidden: ["agenda"], initial: "today" };
-    expect(parsePreferences({ theme: "light", accent: "blue", panels }, DEFAULT_PANELS)).toEqual({
+    const clocks = [
+      { timeZone: "America/New_York", label: "Nova York" },
+      { timeZone: "Europe/London", label: null },
+    ];
+    expect(
+      parsePreferences({ theme: "light", accent: "blue", panels, clocks }, DEFAULT_PANELS),
+    ).toEqual({
       theme: "light",
       accent: "blue",
       panels,
+      clocks,
       invalid: [],
     });
   });
@@ -79,9 +90,63 @@ describe("parsePreferences", () => {
     expect(result.invalid).toEqual([]);
   });
 
-  it("lista todos os campos inválidos, na ordem tema, cor, painéis", () => {
-    const result = parsePreferences({ theme: "x", accent: "y", panels: 3 }, DEFAULT_PANELS);
-    expect(result.invalid).toEqual(["theme", "accent", "panels"]);
+  it("lista todos os campos inválidos, na ordem tema, cor, painéis, relógios", () => {
+    const result = parsePreferences(
+      { theme: "x", accent: "y", panels: 3, clocks: "invalido" },
+      DEFAULT_PANELS,
+    );
+    expect(result.invalid).toEqual(["theme", "accent", "panels", "clocks"]);
+  });
+
+  it("aceita até 4 relógios válidos e normaliza rótulo em branco para null (CA3)", () => {
+    const result = parsePreferences(
+      {
+        theme: null,
+        accent: null,
+        panels: null,
+        clocks: [
+          { timeZone: "America/New_York", label: "Nova York" },
+          { timeZone: "Europe/London", label: "   " },
+          { timeZone: "Asia/Tokyo", label: null },
+          { timeZone: "UTC", label: "a".repeat(30) },
+        ],
+      },
+      DEFAULT_PANELS,
+    );
+    expect(result.clocks).toEqual([
+      { timeZone: "America/New_York", label: "Nova York" },
+      { timeZone: "Europe/London", label: null },
+      { timeZone: "Asia/Tokyo", label: null },
+      { timeZone: "UTC", label: "a".repeat(30) },
+    ]);
+    expect(result.invalid).toEqual([]);
+  });
+
+  it.each([
+    ["texto", "texto"],
+    ["objeto", { timeZone: "UTC", label: null }],
+    [
+      "mais de 4 relógios",
+      [
+        { timeZone: "UTC", label: null },
+        { timeZone: "Europe/London", label: null },
+        { timeZone: "Europe/Paris", label: null },
+        { timeZone: "Asia/Tokyo", label: null },
+        { timeZone: "America/New_York", label: null },
+      ],
+    ],
+    ["fuso inválido", [{ timeZone: "Mars/Olympus", label: null }]],
+    ["fuso vazio", [{ timeZone: "", label: null }]],
+    ["item não objeto", [null]],
+    ["label não string", [{ timeZone: "UTC", label: 123 }]],
+    ["label maior que 30 caracteres", [{ timeZone: "UTC", label: "a".repeat(31) }]],
+  ])("relógios inválidos (%s) caem em [] e entram em invalid (CA3)", (_, clocks) => {
+    const result = parsePreferences(
+      { theme: null, accent: null, panels: null, clocks },
+      DEFAULT_PANELS,
+    );
+    expect(result.clocks).toEqual([]);
+    expect(result.invalid).toEqual(["clocks"]);
   });
 });
 
@@ -91,6 +156,7 @@ type FormFields = {
   order?: string[];
   hidden?: string[];
   initial?: string;
+  clocks?: { timeZone: string; label?: string }[];
 };
 
 function form(fields: FormFields) {
@@ -100,6 +166,10 @@ function form(fields: FormFields) {
   for (const id of fields.order ?? []) data.append("order", id);
   for (const id of fields.hidden ?? []) data.append("hidden", id);
   if (fields.initial !== undefined) data.append("initial", fields.initial);
+  for (const clock of fields.clocks ?? []) {
+    data.append("clockTimeZone", clock.timeZone);
+    data.append("clockLabel", clock.label ?? "");
+  }
   return data;
 }
 
@@ -114,7 +184,15 @@ const VALID: FormFields = {
 describe("parsePreferencesForm", () => {
   it("aceita um envio válido e guarda os ocultos na ordem dos painéis", () => {
     const result = parsePreferencesForm(
-      form({ ...VALID, hidden: ["agenda", "tasks"], initial: "today" }),
+      form({
+        ...VALID,
+        hidden: ["agenda", "tasks"],
+        initial: "today",
+        clocks: [
+          { timeZone: "America/New_York", label: " Nova York " },
+          { timeZone: "Europe/London", label: "   " },
+        ],
+      }),
       PANEL_IDS,
     );
     expect(result).toEqual({
@@ -127,6 +205,10 @@ describe("parsePreferencesForm", () => {
           hidden: ["tasks", "agenda"],
           initial: "today",
         },
+        clocks: [
+          { timeZone: "America/New_York", label: "Nova York" },
+          { timeZone: "Europe/London", label: null },
+        ],
       },
     });
   });
@@ -172,6 +254,35 @@ describe("parsePreferencesForm", () => {
       "inicial desconhecido",
       { ...VALID, initial: "outro" },
       "o painel inicial precisa estar visível",
+    ],
+    [
+      "fuso horário vazio",
+      { ...VALID, clocks: [{ timeZone: "   ", label: "Teste" }] },
+      "o fuso horário informado é inválido",
+    ],
+    [
+      "fuso horário inválido",
+      { ...VALID, clocks: [{ timeZone: "Mars/Olympus", label: "" }] },
+      "o fuso horário informado é inválido",
+    ],
+    [
+      "mais de 4 relógios",
+      {
+        ...VALID,
+        clocks: [
+          { timeZone: "UTC" },
+          { timeZone: "Europe/London" },
+          { timeZone: "Europe/Paris" },
+          { timeZone: "Asia/Tokyo" },
+          { timeZone: "America/New_York" },
+        ],
+      },
+      "escolha no máximo 4 relógios adicionais",
+    ],
+    [
+      "rótulo com mais de 30 caracteres",
+      { ...VALID, clocks: [{ timeZone: "UTC", label: "a".repeat(31) }] },
+      "o rótulo do relógio deve ter no máximo 30 caracteres",
     ],
   ])("recusa %s (CA11, CA12)", (_, fields, reason) => {
     expect(parsePreferencesForm(form(fields), PANEL_IDS)).toEqual({ ok: false, reason });

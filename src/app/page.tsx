@@ -6,14 +6,17 @@ import { getCurrentPreferences } from "@/lib/preferences/current";
 
 import { GHOST_LINK_CLASS } from "./ghost-link";
 import { PanelDeck } from "./panel-deck";
-import { panelRegistry } from "./panels";
+import { buildPanelRegistry } from "./panels";
 
 // Página inicial: o carrossel de painéis (SPEC-7), na ordem, com os ocultos e o painel inicial
 // das preferências (SPEC-10). "Configurações" fica no canto superior direito, fora do trilho.
 export default async function Home() {
   const session = await requireSession();
   const preferences = await getCurrentPreferences();
-  const { panels, initialIndex } = resolvePanels(panelRegistry, preferences.panels);
+  const { panels, initialIndex } = resolvePanels(
+    buildPanelRegistry(preferences.clocks),
+    preferences.panels,
+  );
   return (
     <main className="relative h-dvh w-dvw overflow-hidden">
       <h1 className="sr-only">skopia</h1>

@@ -51,7 +51,7 @@ export function TodayPanel({ clocks }: TodayPanelProps) {
           >
             {mainTime}
           </time>
-          <p className="text-base text-muted-foreground capitalize">{todayDate}</p>
+          <p className="text-base text-muted-foreground">{todayDate}</p>
         </div>
 
         {clocks.length > 0 && (

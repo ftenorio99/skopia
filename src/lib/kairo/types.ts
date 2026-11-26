@@ -54,9 +54,14 @@ export type KairoList = {
   deletedAt: string | null;
 };
 
+/** Resposta de `POST /api/v1/tarefas/{id}/concluir` (SPEC-16). `next` é a próxima ocorrência. */
+export type KairoCompletion = { data: KairoTask; next: KairoTask | null; syncedAt: string };
+
 export type KairoErrorCode =
   | "not_configured"
   | "unauthorized"
+  | "forbidden"
+  | "not_found"
   | "rate_limited"
   | "invalid_request"
   | "unavailable"

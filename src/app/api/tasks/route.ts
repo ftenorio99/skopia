@@ -13,9 +13,12 @@ const MAX_COMPLETED = 50;
 
 const headers = { "Cache-Control": "no-store" };
 
-// `invalid_request` aqui é erro de contrato entre o skopia e o kairo.
+// `invalid_request` aqui é erro de contrato entre o skopia e o kairo. `forbidden` e `not_found`
+// só saem da conclusão (SPEC-16): a leitura nunca os produz.
 const FAILURES: Record<KairoErrorCode, { status: number; error: string }> = {
   unauthorized: { status: 403, error: "kairo_unauthorized" },
+  forbidden: { status: 403, error: "kairo_unauthorized" },
+  not_found: { status: 502, error: "kairo_invalid_response" },
   not_configured: { status: 503, error: "kairo_not_configured" },
   rate_limited: { status: 429, error: "kairo_rate_limited" },
   unavailable: { status: 502, error: "kairo_unavailable" },

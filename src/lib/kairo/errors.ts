@@ -6,6 +6,8 @@ import type { KairoErrorCode } from "./types";
 const MESSAGES: Record<KairoErrorCode, string> = {
   not_configured: "O kairo não está configurado no servidor.",
   unauthorized: "O kairo recusou o token de API.",
+  forbidden: "O token de API não tem a permissão para esta ação.",
+  not_found: "A tarefa não foi encontrada no kairo.",
   rate_limited: "O limite de requisições do kairo foi atingido.",
   invalid_request: "A requisição ao kairo é inválida.",
   unavailable: "O kairo está indisponível.",

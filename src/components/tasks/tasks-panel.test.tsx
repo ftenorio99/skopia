@@ -1,6 +1,7 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { completeTaskAction } from "@/app/tasks/actions";
 import { useSource } from "@/components/runtime/use-source";
 import type { SourceSnapshot, SourceState } from "@/lib/runtime/runtime";
 import { TasksFetchError, TasksUnauthorizedError } from "@/lib/tasks/fetch-tasks";
@@ -10,6 +11,7 @@ import { TaskList } from "./task-list";
 import { TasksPanel } from "./tasks-panel";
 
 vi.mock("@/components/runtime/use-source", () => ({ useSource: vi.fn() }));
+vi.mock("@/app/tasks/actions", () => ({ completeTaskAction: vi.fn() }));
 
 const NOW = new Date("2026-11-26T15:00:00Z");
 const refresh = vi.fn();
@@ -328,5 +330,59 @@ describe("item (CA9, CA14)", () => {
     render(<TasksPanel renderActions={() => <span>ação</span>} />);
 
     expect(actions()).toEqual(["<span>ação</span>"]);
+  });
+});
+
+describe("concluir e criar tarefa no painel (SPEC-16, CA11, CA12)", () => {
+  it("CA11: só a tarefa aberta e real ganha o botão Concluir", () => {
+    renderWith([
+      task("aberta", { dueDate: "2026-11-28" }),
+      task("ocorrencia", { dueDate: "2026-11-29", virtual: true }),
+    ]);
+
+    expect(screen.getByText("aberta")).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "Concluir" })).toHaveLength(1);
+  });
+
+  it("CA11: uma tarefa concluída não ganha o botão", () => {
+    show({ data: response([task("feita", { completedAt: "2026-11-25T12:00:00Z" })]) });
+    render(<TasksPanel />);
+
+    fireEvent.click(screen.getByRole("button", { name: /^Concluídas/ }));
+    expect(screen.getByText("feita")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Concluir" })).toBeNull();
+  });
+
+  it("CA11: concluir uma tarefa chama o refresh da fonte", async () => {
+    vi.mocked(completeTaskAction).mockResolvedValue({ status: "completed" });
+    renderWith([task("aberta", { dueDate: "2026-11-28" })]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Concluir" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar" }));
+
+    // Com relógio falso, o waitFor não avança: as promessas da ação basta esvaziar.
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(completeTaskAction).toHaveBeenCalledWith({ id: "aberta", dueDate: "2026-11-28" });
+  });
+
+  it("CA12: mostra o link para criar tarefa com o endereço do servidor", () => {
+    show({ data: response([]) });
+    render(<TasksPanel kairoWebUrl="http://kairo.test" />);
+
+    const link = screen.getByRole("link", { name: "Nova tarefa no kairo" });
+    expect(link.getAttribute("href")).toBe("http://kairo.test/tarefas");
+    expect(link.getAttribute("target")).toBe("_blank");
+  });
+
+  it("CA12: sem endereço, o link não aparece e o painel segue", () => {
+    show({ data: response(upcoming(1)) });
+    render(<TasksPanel kairoWebUrl={null} />);
+
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(screen.getByText("próxima 01")).toBeTruthy();
   });
 });

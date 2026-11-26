@@ -186,6 +186,55 @@ test("cabe em 667 x 375 px, sem rolagem e sem cobrir o carrossel (CA16)", async 
   }
 });
 
+test.describe("em retrato, 390 px de largura", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("a mensagem e a ação da falha ficam inteiras na tela", async ({ page }) => {
+    const tasks = upcomingTasks(9);
+    await setKairoState({ tasks });
+    await page.goto("/");
+    await openTasks(page);
+    await expect(items(page)).toHaveCount(4);
+
+    // A mensagem mais comprida, junto da paginação e do botão.
+    await setKairoState({ tasks, tasksStatus: 404 });
+    await page.clock.fastForward(INTERVAL_MS);
+    await expect(alert(page)).toHaveText("Resposta inesperada do kairo.");
+
+    const sizes = await tasksPanel(page)
+      .locator(":scope > div")
+      .evaluate((element) => ({
+        scrollHeight: element.scrollHeight,
+        clientHeight: element.clientHeight,
+        scrollWidth: element.scrollWidth,
+        clientWidth: element.clientWidth,
+      }));
+    expect(sizes.scrollWidth).toBe(sizes.clientWidth);
+    expect(sizes.scrollHeight).toBe(sizes.clientHeight);
+
+    // A mensagem não pode ficar espremida a ponto de o texto vazar.
+    expect(
+      await alert(page).evaluate((element) => element.scrollWidth <= element.clientWidth),
+    ).toBe(true);
+    const controls = [
+      page.getByRole("button", { name: "Painel anterior" }),
+      page.getByRole("button", { name: "Próximo painel" }),
+      ...(await page.getByRole("button", { name: /^Ir para o painel/ }).all()),
+      page.getByRole("link", { name: "Configurações" }),
+    ];
+    for (const element of [status(page), alert(page), retry(page)]) {
+      const bounds = await box(element);
+      expect(bounds.width).toBeGreaterThan(0);
+      expect(bounds.x).toBeGreaterThanOrEqual(0);
+      expect(bounds.x + bounds.width).toBeLessThanOrEqual(390);
+      expect(bounds.y + bounds.height).toBeLessThanOrEqual(844);
+      for (const control of controls) {
+        expect(intersects(bounds, await box(control))).toBe(false);
+      }
+    }
+  });
+});
+
 test("só busca no kairo com o painel Tarefas na tela (CA17)", async ({ page }) => {
   await setKairoState(SAMPLE);
   await page.goto("/", { waitUntil: "networkidle" });

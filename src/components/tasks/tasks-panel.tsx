@@ -130,7 +130,11 @@ export function TasksPanel({ renderActions }: { renderActions?: (task: TaskItem)
           )}
         </div>
 
-        <div data-testid="tasks-footer" className="flex min-h-11 items-center gap-2">
+        {/* Em retrato a barra não cabe numa linha: quebra para a mensagem e a ação aparecerem. */}
+        <div
+          data-testid="tasks-footer"
+          className="flex min-h-11 items-center gap-2 portrait:flex-wrap"
+        >
           {page.pageCount > 1 && (
             <div className="flex shrink-0 items-center">
               <PageButton
@@ -152,7 +156,7 @@ export function TasksPanel({ renderActions }: { renderActions?: (task: TaskItem)
               </PageButton>
             </div>
           )}
-          <div className="ml-auto flex min-w-0 items-center gap-2">
+          <div className="ml-auto flex min-w-0 items-center gap-2 portrait:flex-wrap portrait:justify-end">
             <SourceStatus snapshot={snapshot} />
             {failure?.message && (
               <p role="alert" className="min-w-0 text-sm text-destructive">

@@ -11,6 +11,12 @@ import {
 import { DEFAULT_NIGHT_MODE, type NightModeConfig } from "@/lib/preferences/night-mode";
 import { ACCENTS, THEMES, type Accent, type Theme } from "@/lib/preferences/options";
 import {
+  DEFAULT_POMODORO_DURATIONS,
+  MAX_POMODORO_MINUTES,
+  MIN_POMODORO_MINUTES,
+  type PomodoroDurations,
+} from "@/lib/preferences/pomodoro-durations";
+import {
   MAX_WEATHER_LOCATION_NAME_LENGTH,
   type WeatherLocation,
 } from "@/lib/preferences/weather-location";
@@ -28,6 +34,7 @@ export type SettingsFormProps = {
   clocks: ClockConfig[];
   weatherLocation: WeatherLocation | null;
   nightMode?: NightModeConfig;
+  pomodoroDurations?: PomodoroDurations;
   action: (state: SaveState, formData: FormData) => Promise<SaveState>;
 };
 
@@ -51,6 +58,12 @@ const BUTTON_CLASS =
   "min-h-11 w-full rounded-base bg-primary px-4 font-semibold text-primary-foreground transition-transform duration-150 hover:opacity-90 hover:shadow-primary-hover active:scale-[0.96] focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none";
 
 const IDLE: SaveState = { status: "idle" };
+
+const POMODORO_FIELDS: { key: keyof PomodoroDurations; name: string; label: string }[] = [
+  { key: "focus", name: "pomodoroFocus", label: "Foco" },
+  { key: "shortBreak", name: "pomodoroShortBreak", label: "Pausa curta" },
+  { key: "longBreak", name: "pomodoroLongBreak", label: "Pausa longa" },
+];
 
 // Formulário de /settings (SPEC-10): tema, cor de ação e painéis, gravados juntos em "Salvar".
 export function SettingsForm(props: SettingsFormProps) {
@@ -78,6 +91,15 @@ export function SettingsForm(props: SettingsFormProps) {
   const [nightEnabled, setNightEnabled] = useState(nightMode.enabled);
   const [nightStart, setNightStart] = useState(nightMode.start);
   const [nightEnd, setNightEnd] = useState(nightMode.end);
+  // Texto do campo, não número: o servidor valida e recusa o que não for inteiro de 1 a 180.
+  const [pomodoro, setPomodoro] = useState(() => {
+    const saved = props.pomodoroDurations ?? DEFAULT_POMODORO_DURATIONS;
+    return {
+      focus: String(saved.focus),
+      shortBreak: String(saved.shortBreak),
+      longBreak: String(saved.longBreak),
+    };
+  });
   const [state, formAction, pending] = useActionState(props.action, IDLE);
 
   // O FormData sai do DOM no envio, e o React não limpa o formulário depois da action
@@ -125,7 +147,9 @@ export function SettingsForm(props: SettingsFormProps) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+    // `noValidate`: a validação é do servidor, com a mensagem do campo (SPEC-37, CA24), e não a
+    // bolha do navegador para os limites dos campos numéricos.
+    <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-6">
       <fieldset>
         <legend className={LEGEND_CLASS}>Tema</legend>
         <div className="flex flex-wrap gap-2">
@@ -411,6 +435,44 @@ export function SettingsForm(props: SettingsFormProps) {
           </div>
           <p className="text-xs text-muted-foreground">
             Na janela, o painel mostra o relógio e o clima em tela escura e pausa as atualizações.
+          </p>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend className={LEGEND_CLASS}>Produtividade</legend>
+        <div className="flex flex-col gap-3 rounded-card border border-border bg-card p-3">
+          <div className="grid grid-cols-3 gap-3 portrait:grid-cols-1">
+            {POMODORO_FIELDS.map(({ key, name, label }) => {
+              const id = `pomodoro-${key}`;
+              return (
+                <div key={key} className="flex flex-col gap-2">
+                  <label htmlFor={id} className={FIELD_LABEL_CLASS}>
+                    {label}
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      id={id}
+                      type="number"
+                      name={name}
+                      min={MIN_POMODORO_MINUTES}
+                      max={MAX_POMODORO_MINUTES}
+                      step={1}
+                      inputMode="numeric"
+                      value={pomodoro[key]}
+                      onChange={(event) =>
+                        setPomodoro((current) => ({ ...current, [key]: event.target.value }))
+                      }
+                      className={`${INPUT_CLASS} font-mono tabular-nums`}
+                    />
+                    <span className="text-sm text-muted-foreground">min</span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Uma duração nova vale a partir da próxima fase.
           </p>
         </div>
       </fieldset>

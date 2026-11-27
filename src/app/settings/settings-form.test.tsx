@@ -227,3 +227,60 @@ test("exibe e envia o Modo noturno (CA15)", async () => {
   expect(data.get("nightStart")).toBe("22:30");
   expect(data.get("nightEnd")).toBe("06:30");
 });
+
+test("o bloco Produtividade mostra as durações salvas e as envia (CA22)", async () => {
+  const action = renderForm({ pomodoroDurations: { focus: 50, shortBreak: 10, longBreak: 30 } });
+
+  const group = screen.getByRole("group", { name: "Produtividade" });
+  const focus = within(group).getByLabelText("Foco") as HTMLInputElement;
+  expect(focus.value).toBe("50");
+  expect(focus.type).toBe("number");
+  expect(focus.min).toBe("1");
+  expect(focus.max).toBe("180");
+  expect(focus.step).toBe("1");
+  expect(focus.inputMode).toBe("numeric");
+  expect((within(group).getByLabelText("Pausa curta") as HTMLInputElement).value).toBe("10");
+  expect((within(group).getByLabelText("Pausa longa") as HTMLInputElement).value).toBe("30");
+  expect(within(group).getByText("Uma duração nova vale a partir da próxima fase.")).toBeTruthy();
+
+  fireEvent.change(focus, { target: { value: "45" } });
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+  });
+
+  const data = lastFormData(action);
+  expect(data.get("pomodoroFocus")).toBe("45");
+  expect(data.get("pomodoroShortBreak")).toBe("10");
+  expect(data.get("pomodoroLongBreak")).toBe("30");
+});
+
+test("sem durações salvas, o bloco Produtividade mostra 25 / 5 / 15", () => {
+  renderForm();
+  const group = screen.getByRole("group", { name: "Produtividade" });
+  expect((within(group).getByLabelText("Foco") as HTMLInputElement).value).toBe("25");
+  expect((within(group).getByLabelText("Pausa curta") as HTMLInputElement).value).toBe("5");
+  expect((within(group).getByLabelText("Pausa longa") as HTMLInputElement).value).toBe("15");
+});
+
+test("com o painel Produtividade no registro, ele pode ser ocultado e escolhido como inicial (CA11)", async () => {
+  const action = renderForm({
+    panels: [...PANELS, { id: "productivity", title: "Produtividade", visible: true }],
+  });
+
+  fireEvent.click(screen.getByRole("radio", { name: "Produtividade inicial" }));
+  fireEvent.click(screen.getByRole("button", { name: "Subir Produtividade" }));
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+  });
+  let data = lastFormData(action);
+  expect(data.getAll("order")).toEqual(["today", "agenda", "tasks", "productivity", "weather"]);
+  expect(data.get("initial")).toBe("productivity");
+
+  fireEvent.click(screen.getByRole("radio", { name: "Hoje inicial" }));
+  fireEvent.click(screen.getByRole("checkbox", { name: "Produtividade visível" }));
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+  });
+  data = lastFormData(action);
+  expect(data.getAll("hidden")).toEqual(["agenda", "productivity"]);
+});

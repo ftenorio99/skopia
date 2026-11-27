@@ -15,7 +15,15 @@ test("sem campo inválido, não mostra nada (CA2)", () => {
 test("mostra uma linha por campo inválido num único alerta, com link para Configurações (CA8, CA9)", () => {
   render(
     <PreferencesAlert
-      invalid={["theme", "accent", "panels", "clocks", "weatherLocation", "nightMode"]}
+      invalid={[
+        "theme",
+        "accent",
+        "panels",
+        "clocks",
+        "weatherLocation",
+        "nightMode",
+        "pomodoroDurations",
+      ]}
     />,
   );
 
@@ -27,6 +35,7 @@ test("mostra uma linha por campo inválido num único alerta, com link para Conf
     'A preferência "Relógios" tem um valor que o skopia não reconhece. Está valendo o padrão (nenhum relógio adicional). Para corrigir, salve suas preferências em Configurações.',
     'A preferência "Local do clima" tem um valor que o skopia não reconhece. Está valendo o padrão (nenhum local configurado). Para corrigir, salve suas preferências em Configurações.',
     'A preferência "Modo noturno" tem um valor que o skopia não reconhece. Está valendo o padrão (desligado, das 22:00 às 06:00). Para corrigir, salve suas preferências em Configurações.',
+    'A preferência "Produtividade" tem um valor que o skopia não reconhece. Está valendo o padrão (foco de 25 min, pausa curta de 5 min e pausa longa de 15 min). Para corrigir, salve suas preferências em Configurações.',
   ]);
   for (const link of screen.getAllByRole("link", { name: "Configurações" })) {
     expect(link.getAttribute("href")).toBe("/settings");

@@ -2,6 +2,7 @@ import { afterEach, expect, test, vi } from "vitest";
 
 import { requireSession } from "@/lib/auth/session";
 import { DEFAULT_NIGHT_MODE } from "@/lib/preferences/night-mode";
+import { DEFAULT_POMODORO_DURATIONS } from "@/lib/preferences/pomodoro-durations";
 import { saveUserPreferences } from "@/lib/preferences/store";
 
 import { savePreferences } from "./actions";
@@ -18,11 +19,15 @@ function validForm() {
   const data = new FormData();
   data.append("theme", "light");
   data.append("accent", "blue");
-  for (const id of ["tasks", "today", "agenda", "weather"]) data.append("order", id);
+  for (const id of ["tasks", "today", "agenda", "weather", "productivity"])
+    data.append("order", id);
   data.append("hidden", "agenda");
   data.append("initial", "today");
   data.append("nightStart", "22:00");
   data.append("nightEnd", "06:00");
+  data.append("pomodoroFocus", "25");
+  data.append("pomodoroShortBreak", "5");
+  data.append("pomodoroLongBreak", "15");
   return data;
 }
 
@@ -43,13 +48,14 @@ test("grava no usuário da sessão e ignora um userId no formulário (CA15)", as
     theme: "light",
     accent: "blue",
     panels: {
-      order: ["tasks", "today", "agenda", "weather"],
+      order: ["tasks", "today", "agenda", "weather", "productivity"],
       hidden: ["agenda"],
       initial: "today",
     },
     clocks: [],
     weatherLocation: null,
     nightMode: DEFAULT_NIGHT_MODE,
+    pomodoroDurations: DEFAULT_POMODORO_DURATIONS,
   });
 });
 

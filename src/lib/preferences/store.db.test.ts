@@ -39,6 +39,7 @@ describe("preferências no banco (CA1, CA3)", () => {
       clocks: [{ timeZone: "America/New_York", label: "Nova York" }],
       weatherLocation,
       nightMode: { enabled: true, start: "22:00", end: "06:00" },
+      pomodoroDurations: { focus: 50, shortBreak: 10, longBreak: 30 },
     });
     expect(await getUserPreferences(USER_ID)).toEqual({
       theme: "light",
@@ -47,6 +48,7 @@ describe("preferências no banco (CA1, CA3)", () => {
       clocks: [{ timeZone: "America/New_York", label: "Nova York" }],
       weatherLocation,
       nightMode: { enabled: true, start: "22:00", end: "06:00" },
+      pomodoroDurations: { focus: 50, shortBreak: 10, longBreak: 30 },
     });
 
     const [before] = await getDb().select().from(userPreferences);
@@ -60,6 +62,7 @@ describe("preferências no banco (CA1, CA3)", () => {
       ],
       weatherLocation: null,
       nightMode: { enabled: false, start: "23:00", end: "07:00" },
+      pomodoroDurations: { focus: 1, shortBreak: 180, longBreak: 15 },
     });
 
     const rows = await getDb().select().from(userPreferences);
@@ -75,20 +78,24 @@ describe("preferências no banco (CA1, CA3)", () => {
       ],
       weatherLocation: null,
       nightMode: { enabled: false, start: "23:00", end: "07:00" },
+      pomodoroDurations: { focus: 1, shortBreak: 180, longBreak: 15 },
     });
     expect(rows[0].updatedAt.getTime()).toBeGreaterThanOrEqual(before.updatedAt.getTime());
   });
 
   it("lê de volta valores que o app não reconhece, sem recusar no banco", async () => {
-    await getDb().insert(userPreferences).values({
-      userId: USER_ID,
-      theme: "sepia",
-      accent: "Blue",
-      panels: "texto",
-      clocks: "invalido",
-      weatherLocation: "invalido",
-      nightMode: "invalido",
-    });
+    await getDb()
+      .insert(userPreferences)
+      .values({
+        userId: USER_ID,
+        theme: "sepia",
+        accent: "Blue",
+        panels: "texto",
+        clocks: "invalido",
+        weatherLocation: "invalido",
+        nightMode: "invalido",
+        pomodoroDurations: { focus: "abc" },
+      });
     expect(await getUserPreferences(USER_ID)).toEqual({
       theme: "sepia",
       accent: "Blue",
@@ -96,6 +103,7 @@ describe("preferências no banco (CA1, CA3)", () => {
       clocks: "invalido",
       weatherLocation: "invalido",
       nightMode: "invalido",
+      pomodoroDurations: { focus: "abc" },
     });
   });
 
@@ -107,6 +115,7 @@ describe("preferências no banco (CA1, CA3)", () => {
       clocks: [],
       weatherLocation: null,
       nightMode: { enabled: false, start: "22:00", end: "06:00" },
+      pomodoroDurations: { focus: 25, shortBreak: 5, longBreak: 15 },
     });
     await getDb().delete(user).where(eq(user.id, USER_ID));
     expect(await getDb().select().from(userPreferences)).toHaveLength(0);

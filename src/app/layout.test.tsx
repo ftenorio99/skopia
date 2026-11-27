@@ -3,6 +3,7 @@ import { afterEach, expect, test, vi } from "vitest";
 
 import { getCurrentPreferences } from "@/lib/preferences/current";
 import { DEFAULT_NIGHT_MODE } from "@/lib/preferences/night-mode";
+import { DEFAULT_POMODORO_DURATIONS } from "@/lib/preferences/pomodoro-durations";
 
 import RootLayout from "./layout";
 import { PreferencesAlert } from "./preferences-alert";
@@ -28,6 +29,7 @@ function preferences(overrides: Partial<Awaited<ReturnType<typeof getCurrentPref
     clocks: [],
     weatherLocation: null,
     nightMode: DEFAULT_NIGHT_MODE,
+    pomodoroDurations: DEFAULT_POMODORO_DURATIONS,
     invalid: [],
     ...overrides,
   });

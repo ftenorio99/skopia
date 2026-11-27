@@ -36,3 +36,14 @@ it("recalcula a janela na virada de cada minuto, sem recarregar (CA5)", () => {
   act(() => vi.advanceTimersByTime(30_000));
   expect(screen.getByTestId("state").textContent).toBe("inativo:6");
 });
+
+it("ao remontar, lê a hora nova em vez da do último tick (CA5)", () => {
+  vi.setSystemTime(new Date(2026, 0, 15, 21, 59, 30));
+  const first = render(<Probe />);
+  expect(screen.getByTestId("state").textContent).toBe("inativo:21");
+  first.unmount();
+
+  vi.setSystemTime(new Date(2026, 0, 15, 22, 30, 0));
+  render(<Probe />);
+  expect(screen.getByTestId("state").textContent).toBe("ativo:22");
+});

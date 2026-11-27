@@ -27,6 +27,8 @@ export function subscribe(listener: () => void) {
     if (listeners.size === 0) {
       clearTimeout(timer);
       timer = undefined;
+      // Sem assinantes, o relógio não pode envelhecer: a próxima montagem lê a hora nova.
+      current = null;
     }
   };
 }

@@ -8,17 +8,20 @@ import {
   formatTodayDate,
   type ClockConfig,
 } from "@/lib/preferences/clocks";
+import type { WeatherLocation } from "@/lib/preferences/weather-location";
 
+import { WeatherSummary } from "../weather/weather-summary";
 import { DayTasksCard } from "./day-tasks-card";
 import { NextEventCard } from "./next-event-card";
 
 export type TodayPanelProps = {
   clocks: ClockConfig[];
+  weatherLocation: WeatherLocation | null;
 };
 
-// Painel Hoje (SPEC-12 e SPEC-13): relógio principal, relógios secundários, próximo
-// compromisso e tarefas do dia. A estrutura deixa espaço livre para clima (M3).
-export function TodayPanel({ clocks }: TodayPanelProps) {
+// Painel Hoje (SPEC-12, SPEC-13 e SPEC-24): relógio principal, clima resumido, relógios
+// secundários, próximo compromisso e tarefas do dia.
+export function TodayPanel({ clocks, weatherLocation }: TodayPanelProps) {
   const [now, setNow] = useState<Date | null>(null);
 
   useEffect(() => {
@@ -55,6 +58,7 @@ export function TodayPanel({ clocks }: TodayPanelProps) {
             {mainTime}
           </time>
           <p className="text-base text-muted-foreground">{todayDate}</p>
+          <WeatherSummary location={weatherLocation} />
         </div>
 
         {clocks.length > 0 && (

@@ -14,7 +14,7 @@ export default async function Home() {
   const session = await requireSession();
   const preferences = await getCurrentPreferences();
   const { panels, initialIndex } = resolvePanels(
-    buildPanelRegistry(preferences.clocks),
+    buildPanelRegistry(preferences.clocks, preferences.weatherLocation),
     preferences.panels,
   );
   return (

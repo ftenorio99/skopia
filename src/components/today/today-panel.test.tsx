@@ -37,10 +37,13 @@ function stubFetch({ events = [], tasks = [] }: MockData = {}) {
   return fetchMock;
 }
 
-function renderToday(clocks: Parameters<typeof TodayPanel>[0]["clocks"] = []) {
+function renderToday(
+  clocks: Parameters<typeof TodayPanel>[0]["clocks"] = [],
+  weatherLocation: Parameters<typeof TodayPanel>[0]["weatherLocation"] = null,
+) {
   return render(
     <RefreshRuntimeProvider userId="test-user">
-      <TodayPanel clocks={clocks} />
+      <TodayPanel clocks={clocks} weatherLocation={weatherLocation} />
     </RefreshRuntimeProvider>,
   );
 }

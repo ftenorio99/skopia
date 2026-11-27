@@ -42,6 +42,7 @@ export default async function SettingsPage() {
           panels={panels}
           initial={initial}
           clocks={preferences.clocks}
+          weatherLocation={preferences.weatherLocation}
           action={savePreferences}
         />
         <div className="border-t border-border pt-4">

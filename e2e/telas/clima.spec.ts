@@ -25,7 +25,8 @@ async function shot(page: Page, testInfo: TestInfo, screen: string, state: strin
 async function openWeather(page: Page) {
   await page.goto("/");
   await page.getByRole("button", { name: "Ir para o painel Clima" }).click();
-  await expect(page.getByRole("region", { name: "Clima" })).toBeInViewport();
+  // O trilho anima por 300 ms: espera o painel inteiro na janela antes da captura.
+  await expect(page.getByRole("region", { name: "Clima" })).toBeInViewport({ ratio: 1 });
 }
 
 test.beforeEach(async ({ page }) => {

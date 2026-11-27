@@ -63,7 +63,8 @@ function formError(page: Page) {
 async function openWeather(page: Page) {
   await page.goto("/");
   await page.getByRole("button", { name: "Ir para o painel Clima" }).click();
-  await expect(weatherPanel(page)).toBeInViewport();
+  // O trilho anima por 300 ms: espera o painel inteiro na janela.
+  await expect(weatherPanel(page)).toBeInViewport({ ratio: 1 });
 }
 
 async function expectMinTarget(locator: Locator) {

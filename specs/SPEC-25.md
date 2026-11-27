@@ -1,7 +1,7 @@
 # SPEC-25: Modo noturno: relógio e clima em tela escura, por horário, com baixo consumo
 
 **Issue:** #25 · **PRD:** F6 (item 14 do M3), com F12 (preferências do modo noturno), F1 (relógio e clima resumido), F11 (pausa e estados) e F5 (#24, fonte do clima) · **Fonte do escopo:** — · **Classe:** implementacao-complexa · **Tamanho:** G
-**Status:** rascunho · **Atualizada em:** 2026-11-27
+**Status:** aprovada · **Atualizada em:** 2026-11-27
 
 ## Contexto
 O F6 do PRD pede "relógio e clima em tela escura, por horário configurado" e um "modo de baixo consumo que pausa as atualizações"; o F12 põe as preferências do modo noturno em Configurações e o F11 define os estados e o cache de leitura. O `docs/design.md` já reserva uma "própria escada de baixo brilho, fora destes tokens", e o `docs/levantamento/reaproveitamento.md` manda portar o `components/night-dock.tsx` e o `lib/dock-settings.ts` do Focus Dock com a preferência só no banco (L4). A #24 (clima) entrega o painel, o local em Configurações, a rota `/api/weather` e a fonte `getWeatherSource`, que esta issue reaproveita para o clima da camada noturna.
@@ -233,3 +233,4 @@ Sem dado a migrar: as linhas existentes ficam com `null`, que vale desligado, `2
 
 ## Histórico
 - 2026-11-27: criação.
+- 2026-11-27: aprovada.

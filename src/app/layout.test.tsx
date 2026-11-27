@@ -25,6 +25,7 @@ function preferences(overrides: Partial<Awaited<ReturnType<typeof getCurrentPref
     accent: "green",
     panels: { order: ["today", "agenda", "tasks"], hidden: [], initial: "today" },
     clocks: [],
+    weatherLocation: null,
     invalid: [],
     ...overrides,
   });

@@ -26,17 +26,25 @@ describe("preferências no banco (CA1, CA3)", () => {
   });
 
   it("cria a linha e depois atualiza a mesma, sem duplicar", async () => {
+    const weatherLocation = {
+      name: "Brasília",
+      latitude: -15.79,
+      longitude: -47.88,
+      timeZone: "America/Sao_Paulo",
+    };
     await saveUserPreferences(USER_ID, {
       theme: "light",
       accent: "blue",
       panels: { order: ["tasks", "today", "agenda"], hidden: ["agenda"], initial: "today" },
       clocks: [{ timeZone: "America/New_York", label: "Nova York" }],
+      weatherLocation,
     });
     expect(await getUserPreferences(USER_ID)).toEqual({
       theme: "light",
       accent: "blue",
       panels: { order: ["tasks", "today", "agenda"], hidden: ["agenda"], initial: "today" },
       clocks: [{ timeZone: "America/New_York", label: "Nova York" }],
+      weatherLocation,
     });
 
     const [before] = await getDb().select().from(userPreferences);
@@ -48,6 +56,7 @@ describe("preferências no banco (CA1, CA3)", () => {
         { timeZone: "Europe/London", label: null },
         { timeZone: "Asia/Tokyo", label: "Tóquio" },
       ],
+      weatherLocation: null,
     });
 
     const rows = await getDb().select().from(userPreferences);
@@ -61,6 +70,7 @@ describe("preferências no banco (CA1, CA3)", () => {
         { timeZone: "Europe/London", label: null },
         { timeZone: "Asia/Tokyo", label: "Tóquio" },
       ],
+      weatherLocation: null,
     });
     expect(rows[0].updatedAt.getTime()).toBeGreaterThanOrEqual(before.updatedAt.getTime());
   });
@@ -72,12 +82,14 @@ describe("preferências no banco (CA1, CA3)", () => {
       accent: "Blue",
       panels: "texto",
       clocks: "invalido",
+      weatherLocation: "invalido",
     });
     expect(await getUserPreferences(USER_ID)).toEqual({
       theme: "sepia",
       accent: "Blue",
       panels: "texto",
       clocks: "invalido",
+      weatherLocation: "invalido",
     });
   });
 
@@ -87,6 +99,7 @@ describe("preferências no banco (CA1, CA3)", () => {
       accent: "green",
       panels: { order: ["today", "agenda", "tasks"], hidden: [], initial: "today" },
       clocks: [],
+      weatherLocation: null,
     });
     await getDb().delete(user).where(eq(user.id, USER_ID));
     expect(await getDb().select().from(userPreferences)).toHaveLength(0);

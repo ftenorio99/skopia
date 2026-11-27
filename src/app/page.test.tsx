@@ -92,6 +92,7 @@ test("a p√°gina inicial segue a ordem, os ocultos e o painel inicial das prefer√
     accent: "green",
     panels: { order: ["tasks", "today", "agenda"], hidden: ["agenda"], initial: "today" },
     clocks: [],
+    weatherLocation: null,
     invalid: [],
   });
 

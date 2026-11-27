@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { requireSession } from "@/lib/auth/session";
 import { getCurrentPreferences } from "@/lib/preferences/current";
 import { DEFAULT_NIGHT_MODE } from "@/lib/preferences/night-mode";
+import { DEFAULT_POMODORO_DURATIONS } from "@/lib/preferences/pomodoro-durations";
 import { createFakeStorage } from "@/test/fake-storage";
 
 import Home from "./page";
@@ -19,6 +20,7 @@ vi.mock("@/lib/preferences/current", () => ({
     clocks: [],
     weatherLocation: null,
     nightMode: DEFAULT_NIGHT_MODE,
+    pomodoroDurations: DEFAULT_POMODORO_DURATIONS,
     invalid: [],
   })),
 }));
@@ -63,10 +65,11 @@ test("a página inicial mostra o carrossel com os painéis e o link Configuraç�
   expect(screen.getByRole("region", { name: "Painéis" })).toBeDefined();
   const groups = panelGroups();
   expect(groups.map((group) => group.getAttribute("aria-label"))).toEqual([
-    "1 de 4: Hoje",
-    "2 de 4: Agenda",
-    "3 de 4: Tarefas",
-    "4 de 4: Clima",
+    "1 de 5: Hoje",
+    "2 de 5: Agenda",
+    "3 de 5: Tarefas",
+    "4 de 5: Clima",
+    "5 de 5: Produtividade",
   ]);
   expect(
     groups
@@ -83,10 +86,11 @@ test("a página inicial mostra o carrossel com os painéis e o link Configuraç�
     "/settings",
   );
   expect(screen.queryByRole("button", { name: "Sair" })).toBeNull();
-  // Com Hoje na tela, as fontes dele (compartilhadas com Agenda e Tarefas) iniciam a busca.
+  // Com Hoje na tela, as fontes dele (compartilhadas com Agenda e Tarefas) iniciam a busca; a
+  // da Produtividade, fora da tela e sem outro assinante, fica pausada e não busca (SPEC-37).
   expect(
     screen.getAllByRole("status", { hidden: true }).map((status) => status.textContent),
-  ).toEqual(["Carregando…", "Carregando…", "Carregando…", "Carregando…"]);
+  ).toEqual(["Carregando…", "Carregando…", "Carregando…", "Carregando…", "Pausado"]);
   expect(fetchFake).toHaveBeenCalledTimes(2);
   expect(requireSession).toHaveBeenCalledOnce();
 });
@@ -99,15 +103,17 @@ test("a página inicial segue a ordem, os ocultos e o painel inicial das prefer�
     clocks: [],
     weatherLocation: null,
     nightMode: DEFAULT_NIGHT_MODE,
+    pomodoroDurations: DEFAULT_POMODORO_DURATIONS,
     invalid: [],
   });
 
   render(await Home());
 
   expect(panelGroups().map((group) => group.getAttribute("aria-label"))).toEqual([
-    "1 de 3: Tarefas",
-    "2 de 3: Hoje",
-    "3 de 3: Clima",
+    "1 de 4: Tarefas",
+    "2 de 4: Hoje",
+    "3 de 4: Clima",
+    "4 de 4: Produtividade",
   ]);
   expect(
     screen

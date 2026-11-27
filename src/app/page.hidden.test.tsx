@@ -14,7 +14,11 @@ vi.mock("@/lib/preferences/current", () => ({
   getCurrentPreferences: vi.fn(async () => ({
     theme: "dark",
     accent: "green",
-    panels: { order: [], hidden: ["today", "agenda", "tasks", "weather"], initial: "today" },
+    panels: {
+      order: [],
+      hidden: ["today", "agenda", "tasks", "weather", "productivity"],
+      initial: "today",
+    },
     clocks: [],
     weatherLocation: null,
     nightMode: DEFAULT_NIGHT_MODE,

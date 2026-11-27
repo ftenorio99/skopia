@@ -4,6 +4,7 @@ import { refreshPolicies } from "./refresh-policies";
 
 it("exporta as políticas da tabela do levantamento, em ms", () => {
   expect(refreshPolicies).toEqual({
+    productivity: { intervalMs: 10_000, staleAfterMs: 30_000 },
     spotifyNowPlaying: { intervalMs: 5_000, staleAfterMs: 30_000 },
     homeAssistant: { intervalMs: 30_000, staleAfterMs: 120_000 },
     spotifyDevices: { intervalMs: 30_000, staleAfterMs: 120_000 },

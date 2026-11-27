@@ -132,7 +132,7 @@ test("produtividade erro-acao", async ({ page }, testInfo) => {
       ? route.fulfill({ status: 500, json: { error: "internal" } })
       : route.continue(),
   );
-  await region(page).getByRole("button", { name: "Iniciar" }).click();
+  await region(page).getByRole("button", { name: "Iniciar", exact: true }).click();
   await expect(region(page).getByRole("alert")).toHaveText(
     "Não foi possível salvar a ação. Tente de novo.",
   );

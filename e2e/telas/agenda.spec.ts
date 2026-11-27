@@ -15,7 +15,7 @@ async function shot(page: Page, testInfo: TestInfo, screen: string, state: strin
 async function openAgenda(page: Page) {
   await page.goto("/");
   await page.getByRole("button", { name: "Ir para o painel Agenda" }).click();
-  await expect(page.locator('[aria-label="2 de 4: Agenda"]')).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('[aria-label="2 de 5: Agenda"]')).toBeInViewport({ ratio: 1 });
 }
 
 test.beforeEach(async ({ page }) => {
@@ -66,7 +66,7 @@ test("agenda padrao", async ({ page }, testInfo) => {
 
   await openAgenda(page);
   await expect(
-    page.locator('[aria-label="2 de 4: Agenda"]').getByText("Alinhamento com equipe"),
+    page.locator('[aria-label="2 de 5: Agenda"]').getByText("Alinhamento com equipe"),
   ).toBeVisible();
   await shot(page, testInfo, "agenda", "padrao");
 });
@@ -84,7 +84,7 @@ test("agenda erro", async ({ page }, testInfo) => {
 
   await openAgenda(page);
   await expect(
-    page.locator('[aria-label="2 de 4: Agenda"]').getByText("O kairo não respondeu."),
+    page.locator('[aria-label="2 de 5: Agenda"]').getByText("O kairo não respondeu."),
   ).toBeVisible();
   await shot(page, testInfo, "agenda", "erro");
 });

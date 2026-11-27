@@ -169,7 +169,7 @@ test("cabe em 667 x 375 px, sem rolagem e sem cobrir o carrossel (CA16)", async 
     page.getByRole("link", { name: "Configurações" }),
   ];
   expect(content).toHaveLength(13);
-  expect(controls).toHaveLength(7);
+  expect(controls).toHaveLength(8);
 
   for (const element of content) {
     const bounds = await box(element);

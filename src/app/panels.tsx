@@ -2,16 +2,26 @@ import { AgendaPanel } from "@/components/agenda/agenda-panel";
 import type { Panel } from "@/components/carousel/carousel";
 import { TasksPanelServer } from "@/components/tasks/tasks-panel-server";
 import { TodayPanel } from "@/components/today/today-panel";
+import { WeatherPanel } from "@/components/weather/weather-panel";
 import type { PanelConfig } from "@/lib/panels/resolve-panels";
 import type { ClockConfig } from "@/lib/preferences/clocks";
+import type { WeatherLocation } from "@/lib/preferences/weather-location";
 
 // Registro de painéis da página inicial: id, título e conteúdo de cada um. A ordem, os ocultos
 // e o painel inicial vêm da configuração (SPEC-8).
-export function buildPanelRegistry(clocks: ClockConfig[] = []): Panel[] {
+export function buildPanelRegistry(
+  clocks: ClockConfig[] = [],
+  weatherLocation: WeatherLocation | null = null,
+): Panel[] {
   return [
-    { id: "today", title: "Hoje", content: <TodayPanel clocks={clocks} /> },
+    {
+      id: "today",
+      title: "Hoje",
+      content: <TodayPanel clocks={clocks} weatherLocation={weatherLocation} />,
+    },
     { id: "agenda", title: "Agenda", content: <AgendaPanel /> },
     { id: "tasks", title: "Tarefas", content: <TasksPanelServer /> },
+    { id: "weather", title: "Clima", content: <WeatherPanel location={weatherLocation} /> },
   ];
 }
 

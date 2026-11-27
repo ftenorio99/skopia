@@ -12,7 +12,18 @@ import {
   type Theme,
 } from "./options";
 
-export type InvalidField = "theme" | "accent" | "panels" | "clocks";
+import {
+  isWeatherLocation,
+  MAX_LATITUDE,
+  MAX_LONGITUDE,
+  MAX_WEATHER_LOCATION_NAME_LENGTH,
+  MIN_LATITUDE,
+  MIN_LONGITUDE,
+  parseCoordinate,
+  type WeatherLocation,
+} from "./weather-location";
+
+export type InvalidField = "theme" | "accent" | "panels" | "clocks" | "weatherLocation";
 
 // Colunas da tabela user_preferences que viram preferência.
 export type PreferencesRow = {
@@ -20,6 +31,7 @@ export type PreferencesRow = {
   accent: string | null;
   panels: unknown;
   clocks?: unknown;
+  weatherLocation?: unknown;
 };
 
 export type Preferences = {
@@ -27,6 +39,7 @@ export type Preferences = {
   accent: Accent;
   panels: PanelConfig;
   clocks: ClockConfig[];
+  weatherLocation: WeatherLocation | null;
   // Campos com valor guardado que o app não reconhece: usam o padrão e aparecem no alerta.
   invalid: InvalidField[];
 };
@@ -102,7 +115,16 @@ export function parsePreferences(
     }
   }
 
-  return { theme, accent, panels, clocks, invalid };
+  let weatherLocation: WeatherLocation | null = null;
+  if (row?.weatherLocation != null) {
+    if (isWeatherLocation(row.weatherLocation)) {
+      weatherLocation = row.weatherLocation;
+    } else {
+      invalid.push("weatherLocation");
+    }
+  }
+
+  return { theme, accent, panels, clocks, weatherLocation, invalid };
 }
 
 export type FormResult = { ok: true; value: PreferencesValue } | { ok: false; reason: string };
@@ -170,6 +192,9 @@ export function parsePreferencesForm(formData: FormData, panelIds: readonly stri
     });
   }
 
+  const weatherResult = parseWeatherLocationForm(formData);
+  if (!weatherResult.ok) return weatherResult;
+
   return {
     ok: true,
     value: {
@@ -181,6 +206,64 @@ export function parsePreferencesForm(formData: FormData, panelIds: readonly stri
         initial,
       },
       clocks,
+      weatherLocation: weatherResult.value,
     },
+  };
+}
+
+function readOptionalTextField(formData: FormData, field: string): string | null {
+  const value = formData.get(field);
+  if (value === null) return "";
+  if (typeof value !== "string") return null;
+  return value.trim();
+}
+
+function parseWeatherLocationForm(
+  formData: FormData,
+): { ok: true; value: WeatherLocation | null } | { ok: false; reason: string } {
+  const name = readOptionalTextField(formData, "weatherName");
+  const latRaw = readOptionalTextField(formData, "weatherLatitude");
+  const lonRaw = readOptionalTextField(formData, "weatherLongitude");
+  const timeZone = readOptionalTextField(formData, "weatherTimeZone");
+
+  if (name === null || latRaw === null || lonRaw === null || timeZone === null) {
+    return {
+      ok: false,
+      reason:
+        "preencha nome, latitude, longitude e fuso do local do clima, ou deixe os quatro vazios",
+    };
+  }
+
+  const filledCount = [name, latRaw, lonRaw, timeZone].filter((v) => v.length > 0).length;
+  if (filledCount === 0) return { ok: true, value: null };
+  if (filledCount < 4) {
+    return {
+      ok: false,
+      reason:
+        "preencha nome, latitude, longitude e fuso do local do clima, ou deixe os quatro vazios",
+    };
+  }
+
+  if (name.length > MAX_WEATHER_LOCATION_NAME_LENGTH) {
+    return { ok: false, reason: "o nome do local do clima deve ter no máximo 40 caracteres" };
+  }
+
+  const latitude = parseCoordinate(latRaw, MIN_LATITUDE, MAX_LATITUDE);
+  if (latitude === null) {
+    return { ok: false, reason: "a latitude deve ser um número entre -90 e 90" };
+  }
+
+  const longitude = parseCoordinate(lonRaw, MIN_LONGITUDE, MAX_LONGITUDE);
+  if (longitude === null) {
+    return { ok: false, reason: "a longitude deve ser um número entre -180 e 180" };
+  }
+
+  if (!isValidTimeZone(timeZone)) {
+    return { ok: false, reason: "o fuso horário do local do clima é inválido" };
+  }
+
+  return {
+    ok: true,
+    value: { name, latitude, longitude, timeZone },
   };
 }

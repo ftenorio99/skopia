@@ -18,18 +18,23 @@ describe("parsePreferences", () => {
       accent: "green",
       panels: DEFAULT_PANELS,
       clocks: [],
+      weatherLocation: null,
       invalid: [],
     });
   });
 
   it("com colunas nulas, vale o padrão sem erro (CA2)", () => {
     expect(
-      parsePreferences({ theme: null, accent: null, panels: null, clocks: null }, DEFAULT_PANELS),
+      parsePreferences(
+        { theme: null, accent: null, panels: null, clocks: null, weatherLocation: null },
+        DEFAULT_PANELS,
+      ),
     ).toEqual({
       theme: "dark",
       accent: "green",
       panels: DEFAULT_PANELS,
       clocks: [],
+      weatherLocation: null,
       invalid: [],
     });
   });
@@ -40,13 +45,23 @@ describe("parsePreferences", () => {
       { timeZone: "America/New_York", label: "Nova York" },
       { timeZone: "Europe/London", label: null },
     ];
+    const weatherLocation = {
+      name: "Brasília",
+      latitude: -15.79,
+      longitude: -47.88,
+      timeZone: "America/Sao_Paulo",
+    };
     expect(
-      parsePreferences({ theme: "light", accent: "blue", panels, clocks }, DEFAULT_PANELS),
+      parsePreferences(
+        { theme: "light", accent: "blue", panels, clocks, weatherLocation },
+        DEFAULT_PANELS,
+      ),
     ).toEqual({
       theme: "light",
       accent: "blue",
       panels,
       clocks,
+      weatherLocation,
       invalid: [],
     });
   });
@@ -148,6 +163,35 @@ describe("parsePreferences", () => {
     expect(result.clocks).toEqual([]);
     expect(result.invalid).toEqual(["clocks"]);
   });
+
+  it.each([
+    ["texto", "Brasília"],
+    ["sem fuso", { name: "Brasília", latitude: -15.79, longitude: -47.88 }],
+    [
+      "nome vazio",
+      { name: "", latitude: -15.79, longitude: -47.88, timeZone: "America/Sao_Paulo" },
+    ],
+    [
+      "nome com 41 caracteres",
+      { name: "A".repeat(41), latitude: -15.79, longitude: -47.88, timeZone: "America/Sao_Paulo" },
+    ],
+    [
+      "latitude acima de 90",
+      { name: "Brasília", latitude: 90.0001, longitude: -47.88, timeZone: "America/Sao_Paulo" },
+    ],
+    [
+      "longitude abaixo de -180",
+      { name: "Brasília", latitude: -15.79, longitude: -180.0001, timeZone: "America/Sao_Paulo" },
+    ],
+    ["fuso inválido", { name: "Brasília", latitude: -15.79, longitude: -47.88, timeZone: "Mars" }],
+  ])("local do clima inválido (%s) cai em null e entra em invalid (CA2)", (_, weatherLocation) => {
+    const result = parsePreferences(
+      { theme: null, accent: null, panels: null, weatherLocation },
+      DEFAULT_PANELS,
+    );
+    expect(result.weatherLocation).toBeNull();
+    expect(result.invalid).toEqual(["weatherLocation"]);
+  });
 });
 
 type FormFields = {
@@ -157,6 +201,10 @@ type FormFields = {
   hidden?: string[];
   initial?: string;
   clocks?: { timeZone: string; label?: string }[];
+  weatherName?: string;
+  weatherLatitude?: string;
+  weatherLongitude?: string;
+  weatherTimeZone?: string;
 };
 
 function form(fields: FormFields) {
@@ -170,6 +218,11 @@ function form(fields: FormFields) {
     data.append("clockTimeZone", clock.timeZone);
     data.append("clockLabel", clock.label ?? "");
   }
+  if (fields.weatherName !== undefined) data.append("weatherName", fields.weatherName);
+  if (fields.weatherLatitude !== undefined) data.append("weatherLatitude", fields.weatherLatitude);
+  if (fields.weatherLongitude !== undefined)
+    data.append("weatherLongitude", fields.weatherLongitude);
+  if (fields.weatherTimeZone !== undefined) data.append("weatherTimeZone", fields.weatherTimeZone);
   return data;
 }
 
@@ -209,8 +262,76 @@ describe("parsePreferencesForm", () => {
           { timeZone: "America/New_York", label: "Nova York" },
           { timeZone: "Europe/London", label: null },
         ],
+        weatherLocation: null,
       },
     });
+  });
+
+  it("aceita local do clima válido com vírgula decimal e nos limites exatos (CA3)", () => {
+    const result = parsePreferencesForm(
+      form({
+        ...VALID,
+        weatherName: "  Brasília  ",
+        weatherLatitude: "-15,79",
+        weatherLongitude: "-47.88",
+        weatherTimeZone: "America/Sao_Paulo",
+      }),
+      PANEL_IDS,
+    );
+    expect(result).toEqual({
+      ok: true,
+      value: {
+        theme: "light",
+        accent: "cyan",
+        panels: {
+          order: ["tasks", "today", "agenda"],
+          hidden: ["agenda"],
+          initial: "today",
+        },
+        clocks: [],
+        weatherLocation: {
+          name: "Brasília",
+          latitude: -15.79,
+          longitude: -47.88,
+          timeZone: "America/Sao_Paulo",
+        },
+      },
+    });
+
+    const limits = parsePreferencesForm(
+      form({
+        ...VALID,
+        weatherName: "A".repeat(40),
+        weatherLatitude: "90",
+        weatherLongitude: "-180",
+        weatherTimeZone: "UTC",
+      }),
+      PANEL_IDS,
+    );
+    expect(limits.ok).toBe(true);
+    if (limits.ok) {
+      expect(limits.value.weatherLocation).toEqual({
+        name: "A".repeat(40),
+        latitude: 90,
+        longitude: -180,
+        timeZone: "UTC",
+      });
+    }
+  });
+
+  it("grava weatherLocation null quando os quatro campos estão vazios (CA3)", () => {
+    const result = parsePreferencesForm(
+      form({
+        ...VALID,
+        weatherName: "  ",
+        weatherLatitude: "",
+        weatherLongitude: "   ",
+        weatherTimeZone: "",
+      }),
+      PANEL_IDS,
+    );
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.value.weatherLocation).toBeNull();
   });
 
   it.each<[string, FormFields, string]>([
@@ -283,6 +404,68 @@ describe("parsePreferencesForm", () => {
       "rótulo com mais de 30 caracteres",
       { ...VALID, clocks: [{ timeZone: "UTC", label: "a".repeat(31) }] },
       "o rótulo do relógio deve ter no máximo 30 caracteres",
+    ],
+    [
+      "apenas parte dos campos do clima",
+      { ...VALID, weatherName: "Brasília", weatherLatitude: "-15.79" },
+      "preencha nome, latitude, longitude e fuso do local do clima, ou deixe os quatro vazios",
+    ],
+    [
+      "nome do local com 41 caracteres",
+      {
+        ...VALID,
+        weatherName: "A".repeat(41),
+        weatherLatitude: "-15.79",
+        weatherLongitude: "-47.88",
+        weatherTimeZone: "America/Sao_Paulo",
+      },
+      "o nome do local do clima deve ter no máximo 40 caracteres",
+    ],
+    ...(
+      [
+        ["latitude acima de 90", "90.0001"],
+        ["latitude abaixo de -90", "-90.0001"],
+        ["latitude não numérica", "abc"],
+        ["latitude Infinity", "Infinity"],
+        ["latitude 1e400", "1e400"],
+      ] as const
+    ).map(([label, lat]): [string, FormFields, string] => [
+      label,
+      {
+        ...VALID,
+        weatherName: "Brasília",
+        weatherLatitude: lat,
+        weatherLongitude: "-47.88",
+        weatherTimeZone: "America/Sao_Paulo",
+      },
+      "a latitude deve ser um número entre -90 e 90",
+    ]),
+    ...(
+      [
+        ["longitude acima de 180", "180.0001"],
+        ["longitude abaixo de -180", "-180.0001"],
+      ] as const
+    ).map(([label, lon]): [string, FormFields, string] => [
+      label,
+      {
+        ...VALID,
+        weatherName: "Brasília",
+        weatherLatitude: "-15.79",
+        weatherLongitude: lon,
+        weatherTimeZone: "America/Sao_Paulo",
+      },
+      "a longitude deve ser um número entre -180 e 180",
+    ]),
+    [
+      "fuso do clima inválido",
+      {
+        ...VALID,
+        weatherName: "Brasília",
+        weatherLatitude: "-15.79",
+        weatherLongitude: "-47.88",
+        weatherTimeZone: "Mars/Olympus",
+      },
+      "o fuso horário do local do clima é inválido",
     ],
   ])("recusa %s (CA11, CA12)", (_, fields, reason) => {
     expect(parsePreferencesForm(form(fields), PANEL_IDS)).toEqual({ ok: false, reason });

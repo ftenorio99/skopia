@@ -59,9 +59,10 @@ test("a página inicial mostra o carrossel com os painéis e o link Configuraç�
   expect(screen.getByRole("region", { name: "Painéis" })).toBeDefined();
   const groups = panelGroups();
   expect(groups.map((group) => group.getAttribute("aria-label"))).toEqual([
-    "1 de 3: Hoje",
-    "2 de 3: Agenda",
-    "3 de 3: Tarefas",
+    "1 de 4: Hoje",
+    "2 de 4: Agenda",
+    "3 de 4: Tarefas",
+    "4 de 4: Clima",
   ]);
   expect(
     groups
@@ -92,14 +93,16 @@ test("a página inicial segue a ordem, os ocultos e o painel inicial das prefer�
     accent: "green",
     panels: { order: ["tasks", "today", "agenda"], hidden: ["agenda"], initial: "today" },
     clocks: [],
+    weatherLocation: null,
     invalid: [],
   });
 
   render(await Home());
 
   expect(panelGroups().map((group) => group.getAttribute("aria-label"))).toEqual([
-    "1 de 2: Tarefas",
-    "2 de 2: Hoje",
+    "1 de 3: Tarefas",
+    "2 de 3: Hoje",
+    "3 de 3: Clima",
   ]);
   expect(
     screen

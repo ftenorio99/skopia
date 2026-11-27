@@ -17,7 +17,7 @@ function validForm() {
   const data = new FormData();
   data.append("theme", "light");
   data.append("accent", "blue");
-  for (const id of ["tasks", "today", "agenda"]) data.append("order", id);
+  for (const id of ["tasks", "today", "agenda", "weather"]) data.append("order", id);
   data.append("hidden", "agenda");
   data.append("initial", "today");
   return data;
@@ -39,8 +39,13 @@ test("grava no usuário da sessão e ignora um userId no formulário (CA15)", as
   expect(saveUserPreferences).toHaveBeenCalledWith("user-1", {
     theme: "light",
     accent: "blue",
-    panels: { order: ["tasks", "today", "agenda"], hidden: ["agenda"], initial: "today" },
+    panels: {
+      order: ["tasks", "today", "agenda", "weather"],
+      hidden: ["agenda"],
+      initial: "today",
+    },
     clocks: [],
+    weatherLocation: null,
   });
 });
 

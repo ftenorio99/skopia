@@ -9,6 +9,10 @@ import {
   type ClockConfig,
 } from "@/lib/preferences/clocks";
 import { ACCENTS, THEMES, type Accent, type Theme } from "@/lib/preferences/options";
+import {
+  MAX_WEATHER_LOCATION_NAME_LENGTH,
+  type WeatherLocation,
+} from "@/lib/preferences/weather-location";
 
 import type { SaveState } from "./actions";
 
@@ -21,6 +25,7 @@ export type SettingsFormProps = {
   panels: PanelItem[];
   initial: string;
   clocks: ClockConfig[];
+  weatherLocation: WeatherLocation | null;
   action: (state: SaveState, formData: FormData) => Promise<SaveState>;
 };
 
@@ -59,6 +64,14 @@ export function SettingsForm(props: SettingsFormProps) {
       label: clock.label ?? "",
     })),
   );
+  const [weatherName, setWeatherName] = useState(props.weatherLocation?.name ?? "");
+  const [weatherLatitude, setWeatherLatitude] = useState(
+    props.weatherLocation ? String(props.weatherLocation.latitude) : "",
+  );
+  const [weatherLongitude, setWeatherLongitude] = useState(
+    props.weatherLocation ? String(props.weatherLocation.longitude) : "",
+  );
+  const [weatherTimeZone, setWeatherTimeZone] = useState(props.weatherLocation?.timeZone ?? "");
   const [state, formAction, pending] = useActionState(props.action, IDLE);
 
   // O FormData sai do DOM no envio, e o React não limpa o formulário depois da action
@@ -273,6 +286,77 @@ export function SettingsForm(props: SettingsFormProps) {
           >
             Adicionar relógio
           </button>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend className={LEGEND_CLASS}>Local do clima</legend>
+        <div className="flex flex-col gap-3 rounded-card border border-border bg-card p-3">
+          <div className="flex flex-col gap-2">
+            <label htmlFor="weather-name" className={FIELD_LABEL_CLASS}>
+              Nome do local
+            </label>
+            <input
+              id="weather-name"
+              type="text"
+              name="weatherName"
+              maxLength={MAX_WEATHER_LOCATION_NAME_LENGTH}
+              value={weatherName}
+              onChange={(event) => setWeatherName(event.target.value)}
+              placeholder="Ex.: Brasília"
+              className={INPUT_CLASS}
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-3 portrait:grid-cols-1">
+            <div className="flex flex-col gap-2">
+              <label htmlFor="weather-latitude" className={FIELD_LABEL_CLASS}>
+                Latitude
+              </label>
+              <input
+                id="weather-latitude"
+                type="text"
+                inputMode="decimal"
+                name="weatherLatitude"
+                value={weatherLatitude}
+                onChange={(event) => setWeatherLatitude(event.target.value)}
+                placeholder="Ex.: -15.79"
+                className={INPUT_CLASS}
+              />
+            </div>
+            <div className="flex flex-col gap-2">
+              <label htmlFor="weather-longitude" className={FIELD_LABEL_CLASS}>
+                Longitude
+              </label>
+              <input
+                id="weather-longitude"
+                type="text"
+                inputMode="decimal"
+                name="weatherLongitude"
+                value={weatherLongitude}
+                onChange={(event) => setWeatherLongitude(event.target.value)}
+                placeholder="Ex.: -47.88"
+                className={INPUT_CLASS}
+              />
+            </div>
+          </div>
+          <div className="flex flex-col gap-2">
+            <label htmlFor="weather-timezone" className={FIELD_LABEL_CLASS}>
+              Fuso horário
+            </label>
+            <input
+              id="weather-timezone"
+              type="text"
+              name="weatherTimeZone"
+              list="common-timezones"
+              value={weatherTimeZone}
+              onChange={(event) => setWeatherTimeZone(event.target.value)}
+              placeholder="Ex.: America/Sao_Paulo"
+              className={INPUT_CLASS}
+            />
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Deixe os quatro campos vazios para não mostrar o clima.
+          </p>
         </div>
       </fieldset>
 

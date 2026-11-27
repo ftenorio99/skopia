@@ -12,6 +12,7 @@ const PANELS = [
   { id: "today", title: "Hoje", visible: true },
   { id: "agenda", title: "Agenda", visible: false },
   { id: "tasks", title: "Tarefas", visible: true },
+  { id: "weather", title: "Clima", visible: true },
 ];
 
 function renderForm(overrides: Partial<SettingsFormProps> = {}) {
@@ -23,6 +24,7 @@ function renderForm(overrides: Partial<SettingsFormProps> = {}) {
       panels={PANELS}
       initial="tasks"
       clocks={[]}
+      weatherLocation={null}
       action={action}
       {...overrides}
     />,
@@ -53,7 +55,7 @@ test("mostra o tema, a cor e os painéis atuais", () => {
       screen.getByRole("radio", { name }).getAttribute("value"),
     ),
   ).toEqual(["green", "blue", "amber", "violet", "cyan"]);
-  expect(panelTitles()).toEqual(["Hoje", "Agenda", "Tarefas"]);
+  expect(panelTitles()).toEqual(["Hoje", "Agenda", "Tarefas", "Clima"]);
   expect(screen.getByRole("checkbox", { name: "Agenda visível" })).toHaveProperty("checked", false);
   expect(screen.getByRole("radio", { name: "Tarefas inicial" })).toHaveProperty("checked", true);
 });
@@ -62,16 +64,16 @@ test("Subir e Descer trocam a posição, e ficam desabilitados nas pontas (CA13)
   renderForm();
 
   expect(screen.getByRole("button", { name: "Subir Hoje" })).toHaveProperty("disabled", true);
-  expect(screen.getByRole("button", { name: "Descer Tarefas" })).toHaveProperty("disabled", true);
+  expect(screen.getByRole("button", { name: "Descer Clima" })).toHaveProperty("disabled", true);
   expect(screen.getByRole("button", { name: "Descer Hoje" })).toHaveProperty("disabled", false);
 
   fireEvent.click(screen.getByRole("button", { name: "Subir Tarefas" }));
-  expect(panelTitles()).toEqual(["Hoje", "Tarefas", "Agenda"]);
+  expect(panelTitles()).toEqual(["Hoje", "Tarefas", "Agenda", "Clima"]);
 
   fireEvent.click(screen.getByRole("button", { name: "Descer Hoje" }));
-  expect(panelTitles()).toEqual(["Tarefas", "Hoje", "Agenda"]);
+  expect(panelTitles()).toEqual(["Tarefas", "Hoje", "Agenda", "Clima"]);
   expect(screen.getByRole("button", { name: "Subir Tarefas" })).toHaveProperty("disabled", true);
-  expect(screen.getByRole("button", { name: "Descer Agenda" })).toHaveProperty("disabled", true);
+  expect(screen.getByRole("button", { name: "Descer Clima" })).toHaveProperty("disabled", true);
 });
 
 test("Salvar envia tema, cor, ordem, ocultos e inicial do que está na tela", async () => {
@@ -90,7 +92,7 @@ test("Salvar envia tema, cor, ordem, ocultos e inicial do que está na tela", as
   const data = lastFormData(action);
   expect(data.get("theme")).toBe("dark");
   expect(data.get("accent")).toBe("cyan");
-  expect(data.getAll("order")).toEqual(["today", "tasks", "agenda"]);
+  expect(data.getAll("order")).toEqual(["today", "tasks", "agenda", "weather"]);
   expect(data.getAll("hidden")).toEqual(["today"]);
   expect(data.get("initial")).toBe("tasks");
   expect(await screen.findByRole("status")).toHaveProperty("textContent", "Preferências salvas.");
@@ -141,26 +143,29 @@ test("permite adicionar até 4 relógios, remover item e enviar clockTimeZone e 
     clocks: [{ timeZone: "America/New_York", label: "Nova York" }],
   });
 
-  const addButton = screen.getByRole("button", { name: "Adicionar relógio" });
+  const clocksGroup = screen.getByRole("group", { name: "Relógios (outros fusos)" });
+  const addButton = within(clocksGroup).getByRole("button", { name: "Adicionar relógio" });
   expect(addButton).toHaveProperty("disabled", false);
 
   fireEvent.click(addButton);
   fireEvent.click(addButton);
   fireEvent.click(addButton);
   expect(addButton).toHaveProperty("disabled", true);
-  expect(screen.getAllByLabelText("Fuso horário")).toHaveLength(4);
+  expect(within(clocksGroup).getAllByLabelText("Fuso horário")).toHaveLength(4);
 
-  const tzInputs = screen.getAllByLabelText("Fuso horário") as HTMLInputElement[];
-  const labelInputs = screen.getAllByLabelText("Rótulo (opcional)") as HTMLInputElement[];
+  const tzInputs = within(clocksGroup).getAllByLabelText("Fuso horário") as HTMLInputElement[];
+  const labelInputs = within(clocksGroup).getAllByLabelText(
+    "Rótulo (opcional)",
+  ) as HTMLInputElement[];
   fireEvent.change(tzInputs[1], { target: { value: "Europe/London" } });
   fireEvent.change(labelInputs[1], { target: { value: "" } });
   fireEvent.change(tzInputs[2], { target: { value: "Asia/Tokyo" } });
   fireEvent.change(labelInputs[2], { target: { value: "Tóquio" } });
 
   // Remove o 4º item (vazio) e reabilita o botão de adicionar.
-  fireEvent.click(screen.getByRole("button", { name: "Remover relógio 4" }));
+  fireEvent.click(within(clocksGroup).getByRole("button", { name: "Remover relógio 4" }));
   expect(addButton).toHaveProperty("disabled", false);
-  expect(screen.getAllByLabelText("Fuso horário")).toHaveLength(3);
+  expect(within(clocksGroup).getAllByLabelText("Fuso horário")).toHaveLength(3);
 
   await act(async () => {
     fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
@@ -169,4 +174,35 @@ test("permite adicionar até 4 relógios, remover item e enviar clockTimeZone e 
   const data = lastFormData(action);
   expect(data.getAll("clockTimeZone")).toEqual(["America/New_York", "Europe/London", "Asia/Tokyo"]);
   expect(data.getAll("clockLabel")).toEqual(["Nova York", "", "Tóquio"]);
+});
+
+test("exibe os quatro campos de Local do clima e envia seus valores (CA18)", async () => {
+  const action = renderForm({
+    weatherLocation: {
+      name: "Brasília",
+      latitude: -15.79,
+      longitude: -47.88,
+      timeZone: "America/Sao_Paulo",
+    },
+  });
+
+  const group = screen.getByRole("group", { name: "Local do clima" });
+  expect((within(group).getByLabelText("Nome do local") as HTMLInputElement).value).toBe(
+    "Brasília",
+  );
+  expect((within(group).getByLabelText("Latitude") as HTMLInputElement).value).toBe("-15.79");
+  expect((within(group).getByLabelText("Longitude") as HTMLInputElement).value).toBe("-47.88");
+  expect((within(group).getByLabelText("Fuso horário") as HTMLInputElement).value).toBe(
+    "America/Sao_Paulo",
+  );
+  expect(screen.getByRole("checkbox", { name: "Clima visível" })).toBeTruthy();
+
+  await act(async () => {
+    fireEvent.submit(screen.getByRole("button", { name: "Salvar" }).closest("form")!);
+  });
+  const data = lastFormData(action);
+  expect(data.get("weatherName")).toBe("Brasília");
+  expect(data.get("weatherLatitude")).toBe("-15.79");
+  expect(data.get("weatherLongitude")).toBe("-47.88");
+  expect(data.get("weatherTimeZone")).toBe("America/Sao_Paulo");
 });

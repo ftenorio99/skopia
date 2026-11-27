@@ -13,6 +13,7 @@ export async function getUserPreferences(userId: string): Promise<PreferencesRow
       accent: userPreferences.accent,
       panels: userPreferences.panels,
       clocks: userPreferences.clocks,
+      weatherLocation: userPreferences.weatherLocation,
     })
     .from(userPreferences)
     .where(eq(userPreferences.userId, userId));
@@ -26,6 +27,7 @@ export async function saveUserPreferences(userId: string, value: PreferencesValu
     accent: value.accent,
     panels: value.panels,
     clocks: value.clocks,
+    weatherLocation: value.weatherLocation,
   };
   await getDb()
     .insert(userPreferences)

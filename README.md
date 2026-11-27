@@ -60,3 +60,13 @@ Agenda e tarefas vêm da API v1 do [kairo](https://github.com/ftenorio99/kairo),
 | `KAIRO_API_TOKEN` | Token de API gerado no kairo, com o escopo "leitura e conclusão" (com só "leitura", a lista funciona e concluir mostra o erro de permissão) |
 
 O token é gerado no próprio kairo. No desenvolvimento, use um kairo local ou de homologação e coloque as duas variáveis no `.env`; o token de produção fica só nos secrets do deploy, e trocá-lo exige reiniciar o app. Sem as variáveis, o app sobe, o build e os testes passam, e só as chamadas ao kairo falham com o erro `not_configured`. O kairo aceita até 60 requisições por minuto por token, e o cliente não repete chamadas sozinho.
+
+## Integração com o Open-Meteo
+
+O clima vem do [Open-Meteo](https://open-meteo.com/), lido só pelo servidor, com o cliente de `src/lib/weather/` ([ADR 0006](docs/adr/0006-integracoes-externas-no-servidor.md)) e o local salvo em Configurações. Sem local, os painéis mostram "Local do clima não configurado." e nenhuma chamada é feita.
+
+| Variável | O que é |
+|---|---|
+| `OPEN_METEO_URL` | Endereço base do Open-Meteo, opcional. Vazio, usa `https://api.open-meteo.com`; o e2e aponta para o servidor falso. |
+
+O Open-Meteo não tem segredo; a variável existe para o e2e e para um proxy. O cliente não repete a chamada sozinho: o runtime agenda a próxima no intervalo da política `weather` (15 min), e uma falha aparece no painel com o último dado, quando houver.

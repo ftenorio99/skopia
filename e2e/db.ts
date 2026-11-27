@@ -32,31 +32,43 @@ export type StoredPreferences = {
   accent?: string | null;
   panels?: unknown;
   clocks?: unknown;
+  weatherLocation?: unknown;
 };
 
-// Grava a linha como está, sem a validação do app. `panels` e `clocks` vão como JSON.
+// Grava a linha como está, sem a validação do app. `panels`, `clocks` e `weatherLocation` vão
+// como JSON.
 export async function setPreferences({
   theme = null,
   accent = null,
   panels,
   clocks,
+  weatherLocation,
 }: StoredPreferences) {
   const id = await userId();
   const panelsJson = panels === undefined ? null : JSON.stringify(panels);
   const clocksJson = clocks === undefined ? null : JSON.stringify(clocks);
+  const weatherJson = weatherLocation === undefined ? null : JSON.stringify(weatherLocation);
   await sql()`
-    insert into user_preferences (user_id, theme, accent, panels, clocks)
-    values (${id}, ${theme}, ${accent}, ${panelsJson}::jsonb, ${clocksJson}::jsonb)
+    insert into user_preferences (user_id, theme, accent, panels, clocks, weather_location)
+    values (${id}, ${theme}, ${accent}, ${panelsJson}::jsonb, ${clocksJson}::jsonb, ${weatherJson}::jsonb)
     on conflict (user_id) do update
       set theme = excluded.theme,
           accent = excluded.accent,
           panels = excluded.panels,
-          clocks = excluded.clocks`;
+          clocks = excluded.clocks,
+          weather_location = excluded.weather_location`;
 }
 
 export async function getPreferenceRows() {
   return sql()<{ theme: string | null; accent: string | null; panels: unknown; clocks: unknown }[]>`
     select theme, accent, panels, clocks from user_preferences`;
+}
+
+// Local do clima gravado, ou null se a coluna estiver nula ou a linha não existir.
+export async function getWeatherLocation(): Promise<unknown> {
+  const [row] = await sql()<{ weatherLocation: unknown }[]>`
+    select weather_location as "weatherLocation" from user_preferences limit 1`;
+  return row?.weatherLocation ?? null;
 }
 
 export async function closeDb() {

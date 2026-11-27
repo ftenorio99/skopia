@@ -53,7 +53,7 @@ test("sem preferências, / abre em tema escuro, cor verde e painéis padrão, se
   });
   expect((await htmlState(page)).classes).toContain("dark");
   await expect(page.getByRole("region", { name: "Hoje" })).toBeInViewport();
-  await expect(page.getByRole("button", { name: /^Ir para o painel/ })).toHaveCount(3);
+  await expect(page.getByRole("button", { name: /^Ir para o painel/ })).toHaveCount(4);
   await expect(preferenceAlert(page)).toHaveCount(0);
 });
 
@@ -104,19 +104,23 @@ test("salvar grava as preferências, aplica tema e cor sem recarregar e / segue 
     {
       theme: "light",
       accent: "blue",
-      panels: { order: ["tasks", "today", "agenda"], hidden: ["agenda"], initial: "today" },
+      panels: {
+        order: ["tasks", "today", "agenda", "weather"],
+        hidden: ["agenda"],
+        initial: "today",
+      },
       clocks: [],
     },
   ]);
 
   await page.getByRole("link", { name: "Voltar" }).click();
   await expect(page).toHaveURL("/");
-  await expect(page.getByRole("button", { name: /^Ir para o painel/ })).toHaveCount(2);
+  await expect(page.getByRole("button", { name: /^Ir para o painel/ })).toHaveCount(3);
   expect(
     await page
       .getByRole("button", { name: /^Ir para o painel/ })
       .evaluateAll((dots) => dots.map((dot) => dot.getAttribute("aria-label"))),
-  ).toEqual(["Ir para o painel Tarefas", "Ir para o painel Hoje"]);
+  ).toEqual(["Ir para o painel Tarefas", "Ir para o painel Hoje", "Ir para o painel Clima"]);
   await expect.poll(() => currentDot(page)).toBe("Ir para o painel Hoje");
   await expect(page.getByRole("region", { name: "Hoje" })).toBeInViewport();
 
@@ -220,7 +224,11 @@ test("com campos inválidos, /settings vem com o padrão e salvar faz o alerta s
     {
       theme: "light",
       accent: "green",
-      panels: { order: ["today", "agenda", "tasks"], hidden: [], initial: "today" },
+      panels: {
+        order: ["today", "agenda", "tasks", "weather"],
+        hidden: [],
+        initial: "today",
+      },
       clocks: [],
     },
   ]);
@@ -273,8 +281,8 @@ test("Subir e Descer ficam desabilitados nas pontas e têm alvo de 44 px (CA13)"
   await page.goto("/settings");
 
   await expect(page.getByRole("button", { name: "Subir Hoje" })).toBeDisabled();
-  await expect(page.getByRole("button", { name: "Descer Tarefas" })).toBeDisabled();
-  for (const title of ["Hoje", "Agenda", "Tarefas"]) {
+  await expect(page.getByRole("button", { name: "Descer Clima" })).toBeDisabled();
+  for (const title of ["Hoje", "Agenda", "Tarefas", "Clima"]) {
     await expectMinTarget(page, page.getByRole("button", { name: `Subir ${title}` }));
     await expectMinTarget(page, page.getByRole("button", { name: `Descer ${title}` }));
   }

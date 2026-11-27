@@ -21,6 +21,8 @@ function validForm() {
   for (const id of ["tasks", "today", "agenda", "weather"]) data.append("order", id);
   data.append("hidden", "agenda");
   data.append("initial", "today");
+  data.append("nightStart", "22:00");
+  data.append("nightEnd", "06:00");
   return data;
 }
 

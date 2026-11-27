@@ -242,15 +242,11 @@ function parseNightModeForm(
   }
   const enabled = enabledRaw === "on";
 
-  // O formulário sempre manda os dois; campos ausentes (uma submissão antiga) valem o padrão.
-  const startRaw = formData.get("nightStart");
-  const endRaw = formData.get("nightEnd");
-  const start = startRaw === null ? DEFAULT_NIGHT_MODE.start : startRaw;
-  const end = endRaw === null ? DEFAULT_NIGHT_MODE.end : endRaw;
-
+  const start = formData.get("nightStart");
   if (!isValidTimeOfDay(start)) {
     return { ok: false, reason: "o horário de início do modo noturno é inválido" };
   }
+  const end = formData.get("nightEnd");
   if (!isValidTimeOfDay(end)) {
     return { ok: false, reason: "o horário de fim do modo noturno é inválido" };
   }

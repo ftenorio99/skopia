@@ -266,6 +266,8 @@ const VALID: FormFields = {
   order: ["tasks", "today", "agenda"],
   hidden: ["agenda"],
   initial: "today",
+  nightStart: "22:00",
+  nightEnd: "06:00",
 };
 
 describe("parsePreferencesForm", () => {
@@ -544,6 +546,16 @@ describe("parsePreferencesForm", () => {
       "início igual ao fim do modo noturno",
       { ...VALID, nightStart: "22:00", nightEnd: "22:00" },
       "o início e o fim do modo noturno precisam ser diferentes",
+    ],
+    [
+      "início do modo noturno com script",
+      { ...VALID, nightStart: "<script>alert(1)</script>" },
+      "o horário de início do modo noturno é inválido",
+    ],
+    [
+      "modo noturno sem os horários",
+      { theme: "light", accent: "cyan", order: ["tasks", "today", "agenda"], initial: "today" },
+      "o horário de início do modo noturno é inválido",
     ],
   ])("recusa %s (CA11, CA12)", (_, fields, reason) => {
     expect(parsePreferencesForm(form(fields), PANEL_IDS)).toEqual({ ok: false, reason });

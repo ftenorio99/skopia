@@ -22,6 +22,10 @@ function formErrorAlert(page: Page) {
   return page.getByRole("alert").filter({ hasText: "Não foi possível salvar:" });
 }
 
+function clocksGroup(page: Page) {
+  return page.getByRole("group", { name: "Relógios (outros fusos)" });
+}
+
 async function expectMinTarget(locator: Locator) {
   const box = await locator.boundingBox();
   expect(box?.width).toBeGreaterThanOrEqual(44);
@@ -89,7 +93,7 @@ test("clocks inválido no banco exibe alerta de Relógios e mantém painel Hoje 
 
   await page.goto("/settings");
   await expect(preferenceAlert(page)).toBeVisible();
-  await expect(page.getByLabel("Fuso horário")).toHaveCount(0);
+  await expect(clocksGroup(page).getByLabel("Fuso horário")).toHaveCount(0);
 });
 
 test("em /settings, adiciona até 4 relógios, remove item, valida alvos de 44 px e salva no banco (CA7, CA8)", async ({
@@ -105,8 +109,8 @@ test("em /settings, adiciona até 4 relógios, remove item, valida alvos de 44 p
   }
   await expect(addButton).toBeDisabled();
 
-  const tzInputs = page.getByLabel("Fuso horário");
-  const labelInputs = page.getByLabel("Rótulo (opcional)");
+  const tzInputs = clocksGroup(page).getByLabel("Fuso horário");
+  const labelInputs = clocksGroup(page).getByLabel("Rótulo (opcional)");
   await expect(tzInputs).toHaveCount(4);
 
   await expectMinTarget(tzInputs.nth(0));
@@ -158,7 +162,7 @@ test("recusa fuso inválido, rótulo > 30 chars, > 4 relógios e trata XSS como 
   expect(await getPreferenceRows()).toHaveLength(0);
 
   // Fuso inválido
-  await page.getByLabel("Fuso horário").fill("Mars/Olympus");
+  await clocksGroup(page).getByLabel("Fuso horário").fill("Mars/Olympus");
   await page.getByRole("button", { name: "Salvar" }).click();
   await expect(formErrorAlert(page)).toHaveText(
     "Não foi possível salvar: o fuso horário informado é inválido.",
@@ -166,7 +170,7 @@ test("recusa fuso inválido, rótulo > 30 chars, > 4 relógios e trata XSS como 
   expect(await getPreferenceRows()).toHaveLength(0);
 
   // Rótulo com texto malicioso (<= 30 chars) é salvo como texto puro
-  await page.getByLabel("Fuso horário").fill("UTC");
+  await clocksGroup(page).getByLabel("Fuso horário").fill("UTC");
   await page.getByLabel("Rótulo (opcional)").fill("<script>alert(1)</script>");
   await page.getByRole("button", { name: "Salvar" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Preferências salvas." })).toBeVisible();
@@ -218,7 +222,7 @@ test("duplo envio em Salvar processa um envio por vez e grava estado único (CA1
 }) => {
   await page.goto("/settings");
   await page.getByRole("button", { name: "Adicionar relógio" }).click();
-  await page.getByLabel("Fuso horário").fill("Europe/Lisbon");
+  await clocksGroup(page).getByLabel("Fuso horário").fill("Europe/Lisbon");
   await page.getByLabel("Rótulo (opcional)").fill("Lisboa");
 
   const saveButton = page.getByRole("button", { name: "Salvar" });
@@ -252,7 +256,7 @@ test("limpar cookies antes de salvar em /settings não grava no banco e recarreg
   try {
     await page.goto("/settings");
     await page.getByRole("button", { name: "Adicionar relógio" }).click();
-    await page.getByLabel("Fuso horário").fill("Europe/Paris");
+    await clocksGroup(page).getByLabel("Fuso horário").fill("Europe/Paris");
     await context.clearCookies();
 
     await page.getByRole("button", { name: "Salvar" }).click();

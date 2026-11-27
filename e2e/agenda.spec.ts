@@ -10,7 +10,7 @@ const NOW = new Date("2026-11-26T12:00:00-03:00");
 const INTERVAL_MS = 5 * 60_000;
 
 function agendaPanel(page: Page) {
-  return page.locator('[aria-label="2 de 3: Agenda"]');
+  return page.locator('[aria-label="2 de 4: Agenda"]');
 }
 
 async function openAgenda(page: Page) {

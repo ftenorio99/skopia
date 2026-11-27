@@ -1,6 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
 import { KAIRO_PORT, KAIRO_TOKEN, KAIRO_URL } from "./e2e/kairo";
+import { OPEN_METEO_PORT, OPEN_METEO_URL } from "./e2e/open-meteo";
 import { AUTH_FILE } from "./e2e/test-user";
 
 // Porta própria, para não conflitar com o `make dev` na 3000 (ADR 0003).
@@ -54,6 +55,16 @@ export default defineConfig({
         FAKE_KAIRO_TOKEN: KAIRO_TOKEN,
       },
     },
+    // Open-Meteo falso, no lugar da API real (SPEC-24).
+    {
+      command: "node e2e/fake-open-meteo.ts",
+      port: OPEN_METEO_PORT,
+      reuseExistingServer: false,
+      timeout: 30_000,
+      env: {
+        FAKE_OPEN_METEO_PORT: String(OPEN_METEO_PORT),
+      },
+    },
     // Build de produção, como recomenda a doc do Next. Nunca reaproveita um servidor já de pé:
     // ele poderia estar ligado ao banco de desenvolvimento.
     {
@@ -69,6 +80,8 @@ export default defineConfig({
         // Sempre o kairo falso, mesmo com um kairo configurado no .env.
         KAIRO_API_URL: KAIRO_URL,
         KAIRO_API_TOKEN: KAIRO_TOKEN,
+        // Sempre o Open-Meteo falso, mesmo com a API pública configurada no .env.
+        OPEN_METEO_URL,
       },
     },
   ],

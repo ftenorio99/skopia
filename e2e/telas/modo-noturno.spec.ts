@@ -81,7 +81,8 @@ test("modo-noturno desatualizado", async ({ page }, testInfo) => {
   await expect(region.getByText("28°")).toBeVisible();
 
   await setOpenMeteoState({ status: 500 });
-  await page.clock.fastForward(31 * 60_000);
+  // O relógio avança 2 h, além da idade de 1 h da política noturna, como o roteiro da spec.
+  await page.clock.fastForward(2 * 60 * 60_000);
   await expect(region.getByText("Desatualizado · 22:30")).toBeVisible();
   await shot(page, testInfo, "modo-noturno", "desatualizado");
 });

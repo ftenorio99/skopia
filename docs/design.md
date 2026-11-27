@@ -124,6 +124,15 @@ O skopia é um instrumento de mesa: um celular deitado em paisagem, lido de rela
 
 - Fundo `--card`, fio de 1 px em `--border`, raio 16 px, sem sombra.
 
+### Painel Clima
+
+- Em paisagem, duas áreas lado a lado separadas por um fio em `--border`; em retrato, uma sobre a outra.
+- Área "agora": nome do local em 12 px maiúsculas com 0,08em (`--muted-foreground`), ícone da condição de 40 px em `currentColor`, temperatura atual em `Atkinson Hyperlegible Mono` `tabular-nums` 64 px peso 600 e `↓ <mín>` / `↑ <máx>` de hoje em 16 px (`--muted-foreground` / `--foreground`).
+- Área "5 dias": cinco colunas iguais, com o rótulo do dia em 12 px maiúsculas, o dia do mês em 12 px `tabular-nums`, o ícone de 24 px, a máxima em 14 px `--foreground` e a mínima em 14 px `--muted-foreground`.
+- Rodapé de uma linha com o `SourceStatus` e `· HH:mm` da última atualização; em falha, a mensagem em `--destructive` e a ação (`Tentar de novo`, `Entrar` ou `Configurar`) em botão ou link fantasma, com alvo de 44 px.
+- Sem local: "Local do clima não configurado." e o link "Configurar", centrados.
+- No painel Hoje, uma linha de clima resumido logo abaixo da data, em até 28 px de altura: ícone de 20 px, temperatura atual em 16 px, `↓ <mín>` / `↑ <máx>` em 14 px e o nome do local em 12 px maiúsculas; sem local, a mensagem e o link "Configurar"; sem dado por falha, "Clima indisponível." em `--destructive`.
+
 ### Alerta de preferência inválida
 
 - Quando uma preferência guardada tem um valor que o app não reconhece, o campo usa o padrão e um alerta explica isso: texto 14 px em `--destructive` sobre `--card`, fio de 1 px em `--border`, raio 16 px, com `role="alert"`.
@@ -137,6 +146,7 @@ O skopia é um instrumento de mesa: um celular deitado em paisagem, lido de rela
 - Tema e cor de ação em grupos de rádios com rótulo de grupo de 12 px em maiúsculas; a opção marcada ganha fundo `--muted`, e cada cor mostra uma amostra redonda no próprio destaque.
 - Painéis em cartões, um por painel, com "Visível", "Inicial", "Subir" e "Descer" (os dois últimos desabilitados nas pontas); todo controle com alvo de pelo menos 44 px.
 - Relógios (outros fusos) em cartões, até 4 itens, com campo de fuso IANA (`<datalist>` de fusos comuns), rótulo opcional (até 30 caracteres), botão "Remover" e botão "Adicionar relógio"; todo controle com alvo de pelo menos 44 px.
+- Local do clima em quatro campos (nome, latitude, longitude e fuso IANA) num cartão, com o nome até 40 caracteres e a ajuda de que os quatro vazios escondem o clima; todo campo com alvo de pelo menos 44 px.
 - Um botão primário "Salvar" grava tudo junto ("Salvando…" durante o envio). Sucesso: "Preferências salvas." em `--muted-foreground`, com `role="status"`. Erro: no formato de "Mensagem de erro de formulário".
 
 ## Histórico
@@ -144,3 +154,4 @@ O skopia é um instrumento de mesa: um celular deitado em paisagem, lido de rela
 - 2026-11-24: primeira versão (issue #6).
 - 2026-11-25: cores de ação, alerta de preferência inválida e tela de configurações (issue #10).
 - 2026-11-26: tamanho do relógio principal do painel Hoje e bloco de relógios em Configurações (issue #12).
+- 2026-11-26: painel Clima, clima resumido no painel Hoje e local do clima em Configurações (issue #24).

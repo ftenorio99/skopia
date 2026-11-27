@@ -52,6 +52,8 @@ services:
       # Integração com o kairo (ADR 0006): vazias, só a chamada ao kairo falha.
       KAIRO_API_URL: ${KAIRO_API_URL:-}
       KAIRO_API_TOKEN: ${KAIRO_API_TOKEN:-}
+      # Open-Meteo (ADR 0006): vazia, o app usa a API pública.
+      OPEN_METEO_URL: ${OPEN_METEO_URL:-}
     ports:
       - "127.0.0.1:3000:3000"
     depends_on:

@@ -206,3 +206,24 @@ test("exibe os quatro campos de Local do clima e envia seus valores (CA18)", asy
   expect(data.get("weatherLongitude")).toBe("-47.88");
   expect(data.get("weatherTimeZone")).toBe("America/Sao_Paulo");
 });
+
+test("exibe e envia o Modo noturno (CA15)", async () => {
+  const action = renderForm({
+    nightMode: { enabled: true, start: "22:30", end: "06:30" },
+  });
+
+  const group = screen.getByRole("group", { name: "Modo noturno" });
+  const enabled = within(group).getByRole("checkbox", { name: "Ativar modo noturno" });
+  expect(enabled).toHaveProperty("checked", true);
+  expect((within(group).getByLabelText("Início") as HTMLInputElement).value).toBe("22:30");
+  expect((within(group).getByLabelText("Fim") as HTMLInputElement).value).toBe("06:30");
+
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+  });
+
+  const data = lastFormData(action);
+  expect(data.get("nightEnabled")).toBe("on");
+  expect(data.get("nightStart")).toBe("22:30");
+  expect(data.get("nightEnd")).toBe("06:30");
+});

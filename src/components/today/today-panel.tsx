@@ -49,7 +49,7 @@ export function TodayPanel({ clocks, weatherLocation }: TodayPanelProps) {
       className="relative flex h-full flex-col items-center justify-center overflow-hidden pt-[max(0.5rem,env(safe-area-inset-top))] pr-[calc(max(0.5rem,env(safe-area-inset-right))+3rem)] pb-[calc(env(safe-area-inset-bottom)+2.75rem)] pl-[calc(max(0.5rem,env(safe-area-inset-left))+3rem)] portrait:pt-[calc(env(safe-area-inset-top)+4rem)]"
     >
       <h2 className="sr-only">Hoje</h2>
-      <div className="flex w-full max-w-2xl flex-col items-center gap-2">
+      <div className="flex w-full max-w-2xl flex-col items-center gap-0">
         <div className="flex flex-col items-center gap-1 text-center">
           <time
             dateTime={now ? mainTime : undefined}
@@ -89,7 +89,7 @@ export function TodayPanel({ clocks, weatherLocation }: TodayPanelProps) {
           </ul>
         )}
 
-        <div className="grid w-full grid-cols-2 gap-3 portrait:grid-cols-1">
+        <div className="grid w-full grid-cols-2 gap-1 portrait:grid-cols-1">
           <NextEventCard now={now} />
           <DayTasksCard now={now} />
         </div>

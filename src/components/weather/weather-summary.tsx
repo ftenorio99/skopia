@@ -15,18 +15,18 @@ function ConfiguredWeatherSummary({ location }: { location: WeatherLocation }) {
 
   if (!data && error) {
     return (
-      <div className="flex h-7 items-center justify-center">
+      <div className="flex h-5 items-center justify-center">
         <p className="text-xs text-destructive">Clima indisponível.</p>
       </div>
     );
   }
 
   if (!data) {
-    return <div className="h-7" aria-hidden="true" />;
+    return <div className="h-5" aria-hidden="true" />;
   }
 
   return (
-    <div className="flex h-7 items-center justify-center gap-2 whitespace-nowrap">
+    <div className="flex h-6 items-center justify-center gap-2 whitespace-nowrap">
       <WeatherIcon condition={data.current.condition} className="size-5 shrink-0 text-foreground" />
       <span className="text-base font-medium text-foreground tabular-nums">
         {data.current.temperature}°
@@ -46,7 +46,7 @@ function ConfiguredWeatherSummary({ location }: { location: WeatherLocation }) {
 export function WeatherSummary({ location }: { location: WeatherLocation | null }) {
   if (!location) {
     return (
-      <div className="flex h-7 items-center justify-center gap-2 whitespace-nowrap text-xs text-muted-foreground">
+      <div className="flex h-4 items-center justify-center gap-2 whitespace-nowrap text-xs text-muted-foreground">
         <span>Local do clima não configurado.</span>
         <Link
           href="/settings"

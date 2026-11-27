@@ -41,7 +41,16 @@ export function ProductivityPanel() {
   const { refresh, ...snapshot } = useSource(productivitySource);
   const [actionResult, setActionResult] = useState<ProductivitySnapshot | null>(null);
   const [tab, setTab] = useState<TimerKind>("pomodoro");
-  const { send, pending, failed } = useProductivityAction(setActionResult);
+  // A resposta aparece na hora; a busca logo depois deixa o cache do runtime com o estado novo,
+  // para recarregar a página não mostrar a leitura de antes da ação.
+  const onActionResult = useCallback(
+    (result: ProductivitySnapshot) => {
+      setActionResult(result);
+      refresh();
+    },
+    [refresh],
+  );
+  const { send, pending, failed } = useProductivityAction(onActionResult);
   const data = newest(snapshot.data, actionResult);
   const offset = data?.clockOffsetMs ?? 0;
 

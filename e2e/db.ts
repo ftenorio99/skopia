@@ -33,6 +33,7 @@ export type StoredPreferences = {
   panels?: unknown;
   clocks?: unknown;
   weatherLocation?: unknown;
+  nightMode?: unknown;
 };
 
 // Grava a linha como está, sem a validação do app. `panels`, `clocks` e `weatherLocation` vão
@@ -43,20 +44,23 @@ export async function setPreferences({
   panels,
   clocks,
   weatherLocation,
+  nightMode,
 }: StoredPreferences) {
   const id = await userId();
   const panelsJson = panels === undefined ? null : JSON.stringify(panels);
   const clocksJson = clocks === undefined ? null : JSON.stringify(clocks);
   const weatherJson = weatherLocation === undefined ? null : JSON.stringify(weatherLocation);
+  const nightJson = nightMode === undefined ? null : JSON.stringify(nightMode);
   await sql()`
-    insert into user_preferences (user_id, theme, accent, panels, clocks, weather_location)
-    values (${id}, ${theme}, ${accent}, ${panelsJson}::jsonb, ${clocksJson}::jsonb, ${weatherJson}::jsonb)
+    insert into user_preferences (user_id, theme, accent, panels, clocks, weather_location, night_mode)
+    values (${id}, ${theme}, ${accent}, ${panelsJson}::jsonb, ${clocksJson}::jsonb, ${weatherJson}::jsonb, ${nightJson}::jsonb)
     on conflict (user_id) do update
       set theme = excluded.theme,
           accent = excluded.accent,
           panels = excluded.panels,
           clocks = excluded.clocks,
-          weather_location = excluded.weather_location`;
+          weather_location = excluded.weather_location,
+          night_mode = excluded.night_mode`;
 }
 
 export async function getPreferenceRows() {
@@ -69,6 +73,13 @@ export async function getWeatherLocation(): Promise<unknown> {
   const [row] = await sql()<{ weatherLocation: unknown }[]>`
     select weather_location as "weatherLocation" from user_preferences limit 1`;
   return row?.weatherLocation ?? null;
+}
+
+// Modo noturno gravado, ou null se a coluna estiver nula ou a linha não existir.
+export async function getNightMode(): Promise<unknown> {
+  const [row] = await sql()<{ nightMode: unknown }[]>`
+    select night_mode as "nightMode" from user_preferences limit 1`;
+  return row?.nightMode ?? null;
 }
 
 export async function closeDb() {

@@ -228,7 +228,7 @@ test("só busca as fontes do painel Hoje quando ele está visível (CA13)", asyn
     panels: { order: ["today", "agenda", "tasks"], hidden: [], initial: "agenda" },
   });
   await page.goto("/");
-  await expect(page.locator('[aria-label="2 de 4: Agenda"]')).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('[aria-label="2 de 5: Agenda"]')).toBeInViewport({ ratio: 1 });
   expect((await kairoCalls()).filter((c) => c.path === "/api/v1/tarefas")).toHaveLength(0);
 
   await page.getByRole("button", { name: "Ir para o painel Hoje" }).click();
@@ -244,7 +244,7 @@ test("só busca as fontes do painel Hoje quando ele está visível (CA13)", asyn
     panels: { order: ["today", "agenda", "tasks"], hidden: [], initial: "tasks" },
   });
   await page.goto("/");
-  await expect(page.locator('[aria-label="3 de 4: Tarefas"]')).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('[aria-label="3 de 5: Tarefas"]')).toBeInViewport({ ratio: 1 });
   expect((await kairoCalls()).filter((c) => c.path === "/api/v1/eventos")).toHaveLength(0);
 
   await page.getByRole("button", { name: "Ir para o painel Hoje" }).click();

@@ -352,7 +352,7 @@ test("com a camada ativa, as setas não trocam o painel escondido; ao sair, volt
   await page.goto("/");
   await expect(nightRegion(page)).toBeVisible();
 
-  const today = page.locator('[aria-label="1 de 4: Hoje"]');
+  const today = page.locator('[aria-label="1 de 5: Hoje"]');
   expect(await today.getAttribute("inert")).toBeNull();
   await page.keyboard.press("ArrowRight");
   expect(await today.getAttribute("inert")).toBeNull();

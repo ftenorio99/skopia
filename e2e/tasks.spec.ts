@@ -47,7 +47,7 @@ const upcomingTasks = (total: number) =>
   );
 
 function tasksPanel(page: Page) {
-  return page.locator('[aria-label="3 de 4: Tarefas"]');
+  return page.locator('[aria-label="3 de 5: Tarefas"]');
 }
 
 async function openTasks(page: Page) {
@@ -241,7 +241,7 @@ test("só busca no kairo com o painel Tarefas na tela (CA17)", async ({ page }) 
   });
   await setKairoState(SAMPLE);
   await page.goto("/", { waitUntil: "networkidle" });
-  await expect(page.locator('[aria-label="2 de 4: Agenda"]')).toBeInViewport();
+  await expect(page.locator('[aria-label="2 de 5: Agenda"]')).toBeInViewport();
   await page.clock.fastForward(INTERVAL_MS * 3);
   expect(
     (await kairoCalls()).filter(

@@ -31,6 +31,7 @@ test("configuracoes padrao", async ({ page }, testInfo) => {
       { timeZone: "America/New_York", label: "Nova York" },
       { timeZone: "Europe/London", label: null },
     ],
+    pomodoroDurations: { focus: 50, shortBreak: 10, longBreak: 30 },
   });
   await page.goto("/settings");
   await expect(
@@ -43,6 +44,10 @@ test("configuracoes padrao", async ({ page }, testInfo) => {
   await expect(night.getByRole("checkbox", { name: "Ativar modo noturno" })).toBeChecked();
   await expect(night.getByLabel("Início")).toHaveValue("22:00");
   await expect(night.getByLabel("Fim")).toHaveValue("06:00");
+  const productivity = page.getByRole("group", { name: "Produtividade" });
+  await expect(productivity.getByLabel("Foco")).toHaveValue("50");
+  await expect(productivity.getByLabel("Pausa curta")).toHaveValue("10");
+  await expect(productivity.getByLabel("Pausa longa")).toHaveValue("30");
   await shot(page, testInfo, "configuracoes", "padrao");
 });
 
@@ -56,5 +61,9 @@ test("configuracoes vazio", async ({ page }, testInfo) => {
   await expect(night.getByRole("checkbox", { name: "Ativar modo noturno" })).not.toBeChecked();
   await expect(night.getByLabel("Início")).toHaveValue("22:00");
   await expect(night.getByLabel("Fim")).toHaveValue("06:00");
+  const productivity = page.getByRole("group", { name: "Produtividade" });
+  await expect(productivity.getByLabel("Foco")).toHaveValue("25");
+  await expect(productivity.getByLabel("Pausa curta")).toHaveValue("5");
+  await expect(productivity.getByLabel("Pausa longa")).toHaveValue("15");
   await shot(page, testInfo, "configuracoes", "vazio");
 });

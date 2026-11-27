@@ -42,10 +42,7 @@ function parseNullableWmo(value: unknown): number | null {
 }
 
 // Valida à mão a resposta do /v1/forecast sem expor o corpo do Open-Meteo (ADR 0007).
-function parseOpenMeteoBody(
-  body: unknown,
-  location: WeatherLocation,
-): WeatherResponse {
+function parseOpenMeteoBody(body: unknown, location: WeatherLocation): WeatherResponse {
   if (!isRecord(body)) throw new WeatherError("invalid_response");
 
   const current = body.current;

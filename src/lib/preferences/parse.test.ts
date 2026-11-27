@@ -429,37 +429,33 @@ describe("parsePreferencesForm", () => {
         ["latitude Infinity", "Infinity"],
         ["latitude 1e400", "1e400"],
       ] as const
-    ).map(
-      ([label, lat]): [string, FormFields, string] => [
-        label,
-        {
-          ...VALID,
-          weatherName: "Brasília",
-          weatherLatitude: lat,
-          weatherLongitude: "-47.88",
-          weatherTimeZone: "America/Sao_Paulo",
-        },
-        "a latitude deve ser um número entre -90 e 90",
-      ],
-    ),
+    ).map(([label, lat]): [string, FormFields, string] => [
+      label,
+      {
+        ...VALID,
+        weatherName: "Brasília",
+        weatherLatitude: lat,
+        weatherLongitude: "-47.88",
+        weatherTimeZone: "America/Sao_Paulo",
+      },
+      "a latitude deve ser um número entre -90 e 90",
+    ]),
     ...(
       [
         ["longitude acima de 180", "180.0001"],
         ["longitude abaixo de -180", "-180.0001"],
       ] as const
-    ).map(
-      ([label, lon]): [string, FormFields, string] => [
-        label,
-        {
-          ...VALID,
-          weatherName: "Brasília",
-          weatherLatitude: "-15.79",
-          weatherLongitude: lon,
-          weatherTimeZone: "America/Sao_Paulo",
-        },
-        "a longitude deve ser um número entre -180 e 180",
-      ],
-    ),
+    ).map(([label, lon]): [string, FormFields, string] => [
+      label,
+      {
+        ...VALID,
+        weatherName: "Brasília",
+        weatherLatitude: "-15.79",
+        weatherLongitude: lon,
+        weatherTimeZone: "America/Sao_Paulo",
+      },
+      "a longitude deve ser um número entre -180 e 180",
+    ]),
     [
       "fuso do clima inválido",
       {

@@ -83,14 +83,7 @@ describe("getForecast (CA5, CA7, CA8)", () => {
   it("limita a resposta a no máximo 5 dias", async () => {
     const body = validBody({
       daily: {
-        time: [
-          "2026-01-15",
-          "2026-01-16",
-          "2026-01-17",
-          "2026-01-18",
-          "2026-01-19",
-          "2026-01-20",
-        ],
+        time: ["2026-01-15", "2026-01-16", "2026-01-17", "2026-01-18", "2026-01-19", "2026-01-20"],
         weather_code: [0, 0, 0, 0, 0, 0],
         temperature_2m_max: [30, 30, 30, 30, 30, 30],
         temperature_2m_min: [20, 20, 20, 20, 20, 20],
@@ -125,7 +118,14 @@ describe("getForecast (CA5, CA7, CA8)", () => {
   it.each([
     ["400 da API", new Response(JSON.stringify({ error: true, reason: "bad" }), { status: 400 })],
     ["JSON inválido", new Response("{nao-json", { status: 200 })],
-    ["zero dias", Response.json(validBody({ daily: { time: [], weather_code: [], temperature_2m_max: [], temperature_2m_min: [] } }))],
+    [
+      "zero dias",
+      Response.json(
+        validBody({
+          daily: { time: [], weather_code: [], temperature_2m_max: [], temperature_2m_min: [] },
+        }),
+      ),
+    ],
     [
       "arrays de tamanhos diferentes",
       Response.json(

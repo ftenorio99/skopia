@@ -229,7 +229,8 @@ function parseWeatherLocationForm(
   if (name === null || latRaw === null || lonRaw === null || timeZone === null) {
     return {
       ok: false,
-      reason: "preencha nome, latitude, longitude e fuso do local do clima, ou deixe os quatro vazios",
+      reason:
+        "preencha nome, latitude, longitude e fuso do local do clima, ou deixe os quatro vazios",
     };
   }
 
@@ -238,7 +239,8 @@ function parseWeatherLocationForm(
   if (filledCount < 4) {
     return {
       ok: false,
-      reason: "preencha nome, latitude, longitude e fuso do local do clima, ou deixe os quatro vazios",
+      reason:
+        "preencha nome, latitude, longitude e fuso do local do clima, ou deixe os quatro vazios",
     };
   }
 

@@ -33,15 +33,13 @@ beforeEach(() => {
   vi.mocked(requireSession)
     .mockReset()
     .mockResolvedValue({ user: { id: "user-1" } } as Session);
-  vi.mocked(getUserPreferences)
-    .mockReset()
-    .mockResolvedValue({
-      theme: null,
-      accent: null,
-      panels: null,
-      clocks: null,
-      weatherLocation: LOCATION,
-    });
+  vi.mocked(getUserPreferences).mockReset().mockResolvedValue({
+    theme: null,
+    accent: null,
+    panels: null,
+    clocks: null,
+    weatherLocation: LOCATION,
+  });
   vi.mocked(getForecast).mockReset().mockResolvedValue(FORECAST);
 });
 

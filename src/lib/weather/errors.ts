@@ -1,10 +1,7 @@
 import "server-only";
 
 export type WeatherErrorCode =
-  | "not_configured"
-  | "rate_limited"
-  | "unavailable"
-  | "invalid_response";
+  "not_configured" | "rate_limited" | "unavailable" | "invalid_response";
 
 const MESSAGES: Record<WeatherErrorCode, string> = {
   not_configured: "O clima não está configurado.",

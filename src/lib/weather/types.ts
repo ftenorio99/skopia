@@ -1,12 +1,5 @@
 export type WeatherCondition =
-  | "clear"
-  | "partly-cloudy"
-  | "clouds"
-  | "fog"
-  | "rain"
-  | "snow"
-  | "thunderstorm"
-  | "unknown";
+  "clear" | "partly-cloudy" | "clouds" | "fog" | "rain" | "snow" | "thunderstorm" | "unknown";
 
 export type WeatherDay = {
   date: string;

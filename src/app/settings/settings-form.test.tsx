@@ -154,7 +154,9 @@ test("permite adicionar até 4 relógios, remover item e enviar clockTimeZone e 
   expect(within(clocksGroup).getAllByLabelText("Fuso horário")).toHaveLength(4);
 
   const tzInputs = within(clocksGroup).getAllByLabelText("Fuso horário") as HTMLInputElement[];
-  const labelInputs = within(clocksGroup).getAllByLabelText("Rótulo (opcional)") as HTMLInputElement[];
+  const labelInputs = within(clocksGroup).getAllByLabelText(
+    "Rótulo (opcional)",
+  ) as HTMLInputElement[];
   fireEvent.change(tzInputs[1], { target: { value: "Europe/London" } });
   fireEvent.change(labelInputs[1], { target: { value: "" } });
   fireEvent.change(tzInputs[2], { target: { value: "Asia/Tokyo" } });
@@ -185,7 +187,9 @@ test("exibe os quatro campos de Local do clima e envia seus valores (CA18)", asy
   });
 
   const group = screen.getByRole("group", { name: "Local do clima" });
-  expect((within(group).getByLabelText("Nome do local") as HTMLInputElement).value).toBe("Brasília");
+  expect((within(group).getByLabelText("Nome do local") as HTMLInputElement).value).toBe(
+    "Brasília",
+  );
   expect((within(group).getByLabelText("Latitude") as HTMLInputElement).value).toBe("-15.79");
   expect((within(group).getByLabelText("Longitude") as HTMLInputElement).value).toBe("-47.88");
   expect((within(group).getByLabelText("Fuso horário") as HTMLInputElement).value).toBe(

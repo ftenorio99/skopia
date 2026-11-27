@@ -161,10 +161,7 @@ function ConfiguredWeatherPanel({ location }: { location: WeatherLocation }) {
                 {data.days.map((day, index) => {
                   const { label, dayNumber } = formatDayHeader(day.date, index);
                   return (
-                    <li
-                      key={day.date}
-                      className="flex flex-col items-center gap-1.5 text-center"
-                    >
+                    <li key={day.date} className="flex flex-col items-center gap-1.5 text-center">
                       <span className="text-xs text-muted-foreground uppercase">{label}</span>
                       <span className="text-xs text-muted-foreground tabular-nums">
                         {dayNumber}

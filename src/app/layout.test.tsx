@@ -2,6 +2,7 @@ import { isValidElement, type ReactElement, type ReactNode } from "react";
 import { afterEach, expect, test, vi } from "vitest";
 
 import { getCurrentPreferences } from "@/lib/preferences/current";
+import { DEFAULT_NIGHT_MODE } from "@/lib/preferences/night-mode";
 
 import RootLayout from "./layout";
 import { PreferencesAlert } from "./preferences-alert";
@@ -26,6 +27,7 @@ function preferences(overrides: Partial<Awaited<ReturnType<typeof getCurrentPref
     panels: { order: ["today", "agenda", "tasks"], hidden: [], initial: "today" },
     clocks: [],
     weatherLocation: null,
+    nightMode: DEFAULT_NIGHT_MODE,
     invalid: [],
     ...overrides,
   });

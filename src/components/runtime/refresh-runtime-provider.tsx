@@ -18,18 +18,22 @@ function isPageVisible() {
   return document.visibilityState === "visible";
 }
 
-// Um runtime por montagem, para o usuário da sessão.
+// Um runtime por montagem, para o usuário da sessão. `paused` é aplicado já na criação, antes
+// de os filhos assinarem (modo noturno da SPEC-25); mudanças depois disso ficam com o chamador.
 export function RefreshRuntimeProvider({
   userId,
+  paused = false,
   children,
 }: {
   userId: string;
+  paused?: boolean;
   children: ReactNode;
 }) {
   const [runtime] = useState(() => {
     const created = createRefreshRuntime({ userId, storage: getLocalStorage() });
-    // Antes dos efeitos dos filhos: com a aba oculta, nenhuma fonte busca ao montar.
+    // Antes dos efeitos dos filhos: com a aba oculta ou o modo noturno, nenhuma fonte busca.
     if (typeof document !== "undefined") created.setPageVisible(isPageVisible());
+    created.setPaused(paused);
     return created;
   });
 

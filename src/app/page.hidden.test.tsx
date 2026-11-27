@@ -1,6 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 
+import { DEFAULT_NIGHT_MODE } from "@/lib/preferences/night-mode";
+
 import Home from "./page";
 
 vi.mock("@/lib/auth/session", () => ({
@@ -15,6 +17,7 @@ vi.mock("@/lib/preferences/current", () => ({
     panels: { order: [], hidden: ["today", "agenda", "tasks", "weather"], initial: "today" },
     clocks: [],
     weatherLocation: null,
+    nightMode: DEFAULT_NIGHT_MODE,
     invalid: [],
   })),
 }));

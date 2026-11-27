@@ -20,6 +20,10 @@
   --radius: 14px;
   --radius-card: 16px;
   --shadow-primary-hover: 0 1px 4px rgba(0, 0, 0, 0.6);
+  /* Escada de baixo brilho do modo noturno (SPEC-25), fora dos tokens do tema. */
+  --night-background: #000000;
+  --night-foreground: #8f8f8f;
+  --night-muted: #767676;
 }
 
 /* Tema escuro, o padrão (classe `dark` no <html>, posta por src/app/layout.tsx). */
@@ -99,6 +103,9 @@
   --color-destructive: var(--destructive);
   --color-border: var(--border);
   --color-ring: var(--ring);
+  --color-night-background: var(--night-background);
+  --color-night-foreground: var(--night-foreground);
+  --color-night-muted: var(--night-muted);
   --radius-base: var(--radius);
   --radius-card: var(--radius-card);
   --shadow-primary-hover: var(--shadow-primary-hover);

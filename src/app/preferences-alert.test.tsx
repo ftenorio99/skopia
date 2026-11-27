@@ -13,7 +13,11 @@ test("sem campo inválido, não mostra nada (CA2)", () => {
 });
 
 test("mostra uma linha por campo inválido num único alerta, com link para Configurações (CA8, CA9)", () => {
-  render(<PreferencesAlert invalid={["theme", "accent", "panels", "clocks", "weatherLocation"]} />);
+  render(
+    <PreferencesAlert
+      invalid={["theme", "accent", "panels", "clocks", "weatherLocation", "nightMode"]}
+    />,
+  );
 
   const alert = screen.getByRole("alert");
   expect([...alert.querySelectorAll("p")].map((line) => line.textContent)).toEqual([
@@ -22,6 +26,7 @@ test("mostra uma linha por campo inválido num único alerta, com link para Conf
     'A preferência "Painéis" tem um valor que o skopia não reconhece. Está valendo o padrão (ordem original, abrindo no Hoje). Para corrigir, salve suas preferências em Configurações.',
     'A preferência "Relógios" tem um valor que o skopia não reconhece. Está valendo o padrão (nenhum relógio adicional). Para corrigir, salve suas preferências em Configurações.',
     'A preferência "Local do clima" tem um valor que o skopia não reconhece. Está valendo o padrão (nenhum local configurado). Para corrigir, salve suas preferências em Configurações.',
+    'A preferência "Modo noturno" tem um valor que o skopia não reconhece. Está valendo o padrão (desligado, das 22:00 às 06:00). Para corrigir, salve suas preferências em Configurações.',
   ]);
   for (const link of screen.getAllByRole("link", { name: "Configurações" })) {
     expect(link.getAttribute("href")).toBe("/settings");

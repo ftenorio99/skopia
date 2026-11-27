@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { PanelConfig } from "@/lib/panels/resolve-panels";
 
+import { DEFAULT_NIGHT_MODE } from "./night-mode";
 import { parsePreferences, parsePreferencesForm } from "./parse";
 
 const DEFAULT_PANELS: PanelConfig = {
@@ -19,6 +20,7 @@ describe("parsePreferences", () => {
       panels: DEFAULT_PANELS,
       clocks: [],
       weatherLocation: null,
+      nightMode: DEFAULT_NIGHT_MODE,
       invalid: [],
     });
   });
@@ -35,6 +37,7 @@ describe("parsePreferences", () => {
       panels: DEFAULT_PANELS,
       clocks: [],
       weatherLocation: null,
+      nightMode: DEFAULT_NIGHT_MODE,
       invalid: [],
     });
   });
@@ -62,8 +65,33 @@ describe("parsePreferences", () => {
       panels,
       clocks,
       weatherLocation,
+      nightMode: DEFAULT_NIGHT_MODE,
       invalid: [],
     });
+  });
+
+  it("usa o modo noturno válido salvo (CA2)", () => {
+    const nightMode = { enabled: true, start: "23:59", end: "00:00" };
+    expect(
+      parsePreferences({ theme: null, accent: null, panels: null, nightMode }, DEFAULT_PANELS)
+        .nightMode,
+    ).toEqual(nightMode);
+  });
+
+  it.each([
+    ["texto", "texto"],
+    ["objeto sem enabled", { start: "22:00", end: "06:00" }],
+    ["enabled não booleano", { enabled: "sim", start: "22:00", end: "06:00" }],
+    ["início fora do formato", { enabled: true, start: "24:00", end: "06:00" }],
+    ["fim fora do formato", { enabled: true, start: "22:00", end: "22:60" }],
+    ["início igual ao fim", { enabled: true, start: "22:00", end: "22:00" }],
+  ])("modo noturno inválido (%s) cai no padrão e entra em invalid (CA2)", (_, nightMode) => {
+    const result = parsePreferences(
+      { theme: null, accent: null, panels: null, nightMode },
+      DEFAULT_PANELS,
+    );
+    expect(result.nightMode).toEqual(DEFAULT_NIGHT_MODE);
+    expect(result.invalid).toEqual(["nightMode"]);
   });
 
   it.each(["sepia", "Dark", " dark", ""])(
@@ -205,6 +233,9 @@ type FormFields = {
   weatherLatitude?: string;
   weatherLongitude?: string;
   weatherTimeZone?: string;
+  nightEnabled?: string;
+  nightStart?: string;
+  nightEnd?: string;
 };
 
 function form(fields: FormFields) {
@@ -223,6 +254,9 @@ function form(fields: FormFields) {
   if (fields.weatherLongitude !== undefined)
     data.append("weatherLongitude", fields.weatherLongitude);
   if (fields.weatherTimeZone !== undefined) data.append("weatherTimeZone", fields.weatherTimeZone);
+  if (fields.nightEnabled !== undefined) data.append("nightEnabled", fields.nightEnabled);
+  if (fields.nightStart !== undefined) data.append("nightStart", fields.nightStart);
+  if (fields.nightEnd !== undefined) data.append("nightEnd", fields.nightEnd);
   return data;
 }
 
@@ -263,6 +297,7 @@ describe("parsePreferencesForm", () => {
           { timeZone: "Europe/London", label: null },
         ],
         weatherLocation: null,
+        nightMode: DEFAULT_NIGHT_MODE,
       },
     });
   });
@@ -295,6 +330,7 @@ describe("parsePreferencesForm", () => {
           longitude: -47.88,
           timeZone: "America/Sao_Paulo",
         },
+        nightMode: DEFAULT_NIGHT_MODE,
       },
     });
 
@@ -317,6 +353,28 @@ describe("parsePreferencesForm", () => {
         timeZone: "UTC",
       });
     }
+  });
+
+  it("aceita o modo noturno desligado e ligado, inclusive atravessando a meia-noite (CA3)", () => {
+    const off = parsePreferencesForm(
+      form({ ...VALID, nightStart: "22:00", nightEnd: "06:00" }),
+      PANEL_IDS,
+    );
+    expect(off.ok && off.value.nightMode).toEqual({
+      enabled: false,
+      start: "22:00",
+      end: "06:00",
+    });
+
+    const on = parsePreferencesForm(
+      form({ ...VALID, nightEnabled: "on", nightStart: "23:59", nightEnd: "00:00" }),
+      PANEL_IDS,
+    );
+    expect(on.ok && on.value.nightMode).toEqual({
+      enabled: true,
+      start: "23:59",
+      end: "00:00",
+    });
   });
 
   it("grava weatherLocation null quando os quatro campos estão vazios (CA3)", () => {
@@ -466,6 +524,26 @@ describe("parsePreferencesForm", () => {
         weatherTimeZone: "Mars/Olympus",
       },
       "o fuso horário do local do clima é inválido",
+    ],
+    [
+      "modo noturno com valor adulterado",
+      { ...VALID, nightEnabled: "talvez" },
+      "o modo noturno é inválido",
+    ],
+    [
+      "início do modo noturno vazio",
+      { ...VALID, nightStart: "", nightEnd: "06:00" },
+      "o horário de início do modo noturno é inválido",
+    ],
+    [
+      "fim do modo noturno inválido",
+      { ...VALID, nightStart: "22:00", nightEnd: "22:60" },
+      "o horário de fim do modo noturno é inválido",
+    ],
+    [
+      "início igual ao fim do modo noturno",
+      { ...VALID, nightStart: "22:00", nightEnd: "22:00" },
+      "o início e o fim do modo noturno precisam ser diferentes",
     ],
   ])("recusa %s (CA11, CA12)", (_, fields, reason) => {
     expect(parsePreferencesForm(form(fields), PANEL_IDS)).toEqual({ ok: false, reason });

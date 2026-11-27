@@ -9,6 +9,7 @@ const FIELDS: Record<InvalidField, { name: string; fallback: string }> = {
   panels: { name: "Painéis", fallback: "ordem original, abrindo no Hoje" },
   clocks: { name: "Relógios", fallback: "nenhum relógio adicional" },
   weatherLocation: { name: "Local do clima", fallback: "nenhum local configurado" },
+  nightMode: { name: "Modo noturno", fallback: "desligado, das 22:00 às 06:00" },
 };
 
 // Alerta de preferência inválida: uma linha por campo, num único role="alert", fixo no topo

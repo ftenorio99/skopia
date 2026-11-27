@@ -93,6 +93,8 @@ export const userPreferences = pgTable("user_preferences", {
   clocks: jsonb("clocks"),
   // { name: string; latitude: number; longitude: number; timeZone: string }, validado em src/lib/preferences/.
   weatherLocation: jsonb("weather_location"),
+  // { enabled: boolean; start: "HH:MM"; end: "HH:MM" }, validado em src/lib/preferences/.
+  nightMode: jsonb("night_mode"),
   updatedAt: timestamp("updated_at")
     .defaultNow()
     .$onUpdate(() => /* @__PURE__ */ new Date())

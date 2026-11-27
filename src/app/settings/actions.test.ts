@@ -1,6 +1,7 @@
 import { afterEach, expect, test, vi } from "vitest";
 
 import { requireSession } from "@/lib/auth/session";
+import { DEFAULT_NIGHT_MODE } from "@/lib/preferences/night-mode";
 import { saveUserPreferences } from "@/lib/preferences/store";
 
 import { savePreferences } from "./actions";
@@ -46,6 +47,7 @@ test("grava no usuário da sessão e ignora um userId no formulário (CA15)", as
     },
     clocks: [],
     weatherLocation: null,
+    nightMode: DEFAULT_NIGHT_MODE,
   });
 });
 

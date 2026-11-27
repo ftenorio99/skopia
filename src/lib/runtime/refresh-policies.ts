@@ -19,4 +19,6 @@ export const refreshPolicies = {
   finance: policy(5 * MINUTE, 15 * MINUTE),
   jellyfin: policy(5 * MINUTE, 15 * MINUTE),
   weather: policy(15 * MINUTE, 30 * MINUTE),
+  // Clima do modo noturno, que é o modo de baixo consumo da SPEC-25.
+  nightWeather: policy(30 * MINUTE, 60 * MINUTE),
 };

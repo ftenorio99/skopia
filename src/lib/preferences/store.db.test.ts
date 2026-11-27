@@ -38,6 +38,7 @@ describe("preferências no banco (CA1, CA3)", () => {
       panels: { order: ["tasks", "today", "agenda"], hidden: ["agenda"], initial: "today" },
       clocks: [{ timeZone: "America/New_York", label: "Nova York" }],
       weatherLocation,
+      nightMode: { enabled: true, start: "22:00", end: "06:00" },
     });
     expect(await getUserPreferences(USER_ID)).toEqual({
       theme: "light",
@@ -45,6 +46,7 @@ describe("preferências no banco (CA1, CA3)", () => {
       panels: { order: ["tasks", "today", "agenda"], hidden: ["agenda"], initial: "today" },
       clocks: [{ timeZone: "America/New_York", label: "Nova York" }],
       weatherLocation,
+      nightMode: { enabled: true, start: "22:00", end: "06:00" },
     });
 
     const [before] = await getDb().select().from(userPreferences);
@@ -57,6 +59,7 @@ describe("preferências no banco (CA1, CA3)", () => {
         { timeZone: "Asia/Tokyo", label: "Tóquio" },
       ],
       weatherLocation: null,
+      nightMode: { enabled: false, start: "23:00", end: "07:00" },
     });
 
     const rows = await getDb().select().from(userPreferences);
@@ -71,6 +74,7 @@ describe("preferências no banco (CA1, CA3)", () => {
         { timeZone: "Asia/Tokyo", label: "Tóquio" },
       ],
       weatherLocation: null,
+      nightMode: { enabled: false, start: "23:00", end: "07:00" },
     });
     expect(rows[0].updatedAt.getTime()).toBeGreaterThanOrEqual(before.updatedAt.getTime());
   });
@@ -83,6 +87,7 @@ describe("preferências no banco (CA1, CA3)", () => {
       panels: "texto",
       clocks: "invalido",
       weatherLocation: "invalido",
+      nightMode: "invalido",
     });
     expect(await getUserPreferences(USER_ID)).toEqual({
       theme: "sepia",
@@ -90,6 +95,7 @@ describe("preferências no banco (CA1, CA3)", () => {
       panels: "texto",
       clocks: "invalido",
       weatherLocation: "invalido",
+      nightMode: "invalido",
     });
   });
 
@@ -100,6 +106,7 @@ describe("preferências no banco (CA1, CA3)", () => {
       panels: { order: ["today", "agenda", "tasks"], hidden: [], initial: "today" },
       clocks: [],
       weatherLocation: null,
+      nightMode: { enabled: false, start: "22:00", end: "06:00" },
     });
     await getDb().delete(user).where(eq(user.id, USER_ID));
     expect(await getDb().select().from(userPreferences)).toHaveLength(0);

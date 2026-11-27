@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { requireSession } from "@/lib/auth/session";
 import { getCurrentPreferences } from "@/lib/preferences/current";
+import { DEFAULT_NIGHT_MODE } from "@/lib/preferences/night-mode";
 import { createFakeStorage } from "@/test/fake-storage";
 
 import Home from "./page";
@@ -15,6 +16,9 @@ vi.mock("@/lib/preferences/current", () => ({
     theme: "dark",
     accent: "green",
     panels: { order: ["today", "agenda", "tasks"], hidden: [], initial: "today" },
+    clocks: [],
+    weatherLocation: null,
+    nightMode: DEFAULT_NIGHT_MODE,
     invalid: [],
   })),
 }));
@@ -94,6 +98,7 @@ test("a p√°gina inicial segue a ordem, os ocultos e o painel inicial das prefer√
     panels: { order: ["tasks", "today", "agenda"], hidden: ["agenda"], initial: "today" },
     clocks: [],
     weatherLocation: null,
+    nightMode: DEFAULT_NIGHT_MODE,
     invalid: [],
   });
 

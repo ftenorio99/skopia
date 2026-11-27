@@ -263,6 +263,14 @@ describe("Carousel", () => {
     });
   });
 
+  it("com keyboardEnabled false, as setas não trocam o painel (CA21)", () => {
+    render(<Carousel panels={panels} keyboardEnabled={false} />);
+
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    fireEvent.keyDown(window, { key: "ArrowLeft" });
+    expect(currentPanel()).toBe("1 de 3: Um");
+  });
+
   it("chama onIndexChange só nas trocas efetivas", () => {
     const onIndexChange = vi.fn();
     render(<Carousel panels={panels} onIndexChange={onIndexChange} />);

@@ -12,5 +12,6 @@ it("exporta as políticas da tabela do levantamento, em ms", () => {
     finance: { intervalMs: 300_000, staleAfterMs: 900_000 },
     jellyfin: { intervalMs: 300_000, staleAfterMs: 900_000 },
     weather: { intervalMs: 900_000, staleAfterMs: 1_800_000 },
+    nightWeather: { intervalMs: 1_800_000, staleAfterMs: 3_600_000 },
   });
 });

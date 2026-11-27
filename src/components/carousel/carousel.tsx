@@ -17,6 +17,10 @@ type CarouselProps = {
   initialIndex?: number;
   // Chamado a cada troca efetiva de painel (não nas pontas), para a #9 pausar as fontes.
   onIndexChange?: (index: number) => void;
+  // Falso com a camada noturna por cima, para as setas não trocarem o painel escondido.
+  keyboardEnabled?: boolean;
+  // Com a camada noturna por cima, o carrossel inteiro sai do foco e da árvore de acessibilidade.
+  inactive?: boolean;
 };
 
 type Point = { x: number; y: number };
@@ -57,7 +61,13 @@ function Chevron({ direction }: { direction: "left" | "right" }) {
 
 // Carrossel horizontal, um painel por tela (SPEC-7). O índice no estado é a fonte da verdade
 // para o trilho, as setas, os pontos, o teclado e o swipe; o carrossel para nas pontas.
-export function Carousel({ panels, initialIndex = 0, onIndexChange }: CarouselProps) {
+export function Carousel({
+  panels,
+  initialIndex = 0,
+  onIndexChange,
+  keyboardEnabled = true,
+  inactive = false,
+}: CarouselProps) {
   const count = panels.length;
   const [index, setIndex] = useState(() => clampIndex(initialIndex, count));
   const indexRef = useRef(index);
@@ -76,6 +86,8 @@ export function Carousel({ panels, initialIndex = 0, onIndexChange }: CarouselPr
   );
 
   useEffect(() => {
+    if (!keyboardEnabled) return;
+
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
       if (event.altKey || event.ctrlKey || event.metaKey) return;
@@ -85,7 +97,7 @@ export function Carousel({ panels, initialIndex = 0, onIndexChange }: CarouselPr
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [goTo]);
+  }, [goTo, keyboardEnabled]);
 
   function handleTouchStart(event: TouchEvent) {
     // Um segundo dedo cancela o gesto em andamento.
@@ -145,6 +157,8 @@ export function Carousel({ panels, initialIndex = 0, onIndexChange }: CarouselPr
     <section
       aria-roledescription="carrossel"
       aria-label="Painéis"
+      aria-hidden={inactive || undefined}
+      inert={inactive}
       className="relative h-dvh w-dvw overflow-hidden"
     >
       <div

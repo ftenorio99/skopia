@@ -13,6 +13,12 @@ import {
 } from "./options";
 
 import {
+  DEFAULT_NIGHT_MODE,
+  isNightModeConfig,
+  isValidTimeOfDay,
+  type NightModeConfig,
+} from "./night-mode";
+import {
   isWeatherLocation,
   MAX_LATITUDE,
   MAX_LONGITUDE,
@@ -23,7 +29,8 @@ import {
   type WeatherLocation,
 } from "./weather-location";
 
-export type InvalidField = "theme" | "accent" | "panels" | "clocks" | "weatherLocation";
+export type InvalidField =
+  "theme" | "accent" | "panels" | "clocks" | "weatherLocation" | "nightMode";
 
 // Colunas da tabela user_preferences que viram preferência.
 export type PreferencesRow = {
@@ -32,6 +39,7 @@ export type PreferencesRow = {
   panels: unknown;
   clocks?: unknown;
   weatherLocation?: unknown;
+  nightMode?: unknown;
 };
 
 export type Preferences = {
@@ -40,6 +48,7 @@ export type Preferences = {
   panels: PanelConfig;
   clocks: ClockConfig[];
   weatherLocation: WeatherLocation | null;
+  nightMode: NightModeConfig;
   // Campos com valor guardado que o app não reconhece: usam o padrão e aparecem no alerta.
   invalid: InvalidField[];
 };
@@ -124,7 +133,16 @@ export function parsePreferences(
     }
   }
 
-  return { theme, accent, panels, clocks, weatherLocation, invalid };
+  let nightMode = DEFAULT_NIGHT_MODE;
+  if (row?.nightMode != null) {
+    if (isNightModeConfig(row.nightMode)) {
+      nightMode = { ...row.nightMode };
+    } else {
+      invalid.push("nightMode");
+    }
+  }
+
+  return { theme, accent, panels, clocks, weatherLocation, nightMode, invalid };
 }
 
 export type FormResult = { ok: true; value: PreferencesValue } | { ok: false; reason: string };
@@ -195,6 +213,9 @@ export function parsePreferencesForm(formData: FormData, panelIds: readonly stri
   const weatherResult = parseWeatherLocationForm(formData);
   if (!weatherResult.ok) return weatherResult;
 
+  const nightResult = parseNightModeForm(formData);
+  if (!nightResult.ok) return nightResult;
+
   return {
     ok: true,
     value: {
@@ -207,8 +228,33 @@ export function parsePreferencesForm(formData: FormData, panelIds: readonly stri
       },
       clocks,
       weatherLocation: weatherResult.value,
+      nightMode: nightResult.value,
     },
   };
+}
+
+function parseNightModeForm(
+  formData: FormData,
+): { ok: true; value: NightModeConfig } | { ok: false; reason: string } {
+  const enabledRaw = formData.get("nightEnabled");
+  if (enabledRaw !== null && enabledRaw !== "on") {
+    return { ok: false, reason: "o modo noturno é inválido" };
+  }
+  const enabled = enabledRaw === "on";
+
+  const start = formData.get("nightStart");
+  if (!isValidTimeOfDay(start)) {
+    return { ok: false, reason: "o horário de início do modo noturno é inválido" };
+  }
+  const end = formData.get("nightEnd");
+  if (!isValidTimeOfDay(end)) {
+    return { ok: false, reason: "o horário de fim do modo noturno é inválido" };
+  }
+  if (start === end) {
+    return { ok: false, reason: "o início e o fim do modo noturno precisam ser diferentes" };
+  }
+
+  return { ok: true, value: { enabled, start, end } };
 }
 
 function readOptionalTextField(formData: FormData, field: string): string | null {

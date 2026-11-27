@@ -43,6 +43,7 @@ export default async function SettingsPage() {
           initial={initial}
           clocks={preferences.clocks}
           weatherLocation={preferences.weatherLocation}
+          nightMode={preferences.nightMode}
           action={savePreferences}
         />
         <div className="border-t border-border pt-4">

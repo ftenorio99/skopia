@@ -3,6 +3,7 @@ import { StrictMode } from "react";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { resetNightModeClock } from "@/components/night-mode/clock-store";
 import { SourceStatus } from "@/components/runtime/source-status";
 import { useSource } from "@/components/runtime/use-source";
 import { defineSource } from "@/lib/runtime/define-source";
@@ -42,6 +43,7 @@ let visibility: DocumentVisibilityState;
 let storage: Storage;
 
 beforeEach(() => {
+  resetNightModeClock();
   vi.useFakeTimers();
   vi.setSystemTime(1_000_000);
   fetcher.mockReset().mockResolvedValue("dado");
@@ -53,6 +55,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  resetNightModeClock();
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
@@ -187,5 +190,41 @@ describe("PanelDeck", () => {
 
     expect(html).toContain("Carregando…");
     expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it("com o modo noturno ativo, cobre o carrossel e pausa o painel atual (CA6, CA9, CA21)", async () => {
+    vi.setSystemTime(new Date(2026, 0, 15, 22, 30, 0));
+    resetNightModeClock();
+    const sourcePanels = [
+      { id: "a", title: "Um", content: <SourcePanel /> },
+      { id: "b", title: "Dois", content: <p>sem fonte</p> },
+    ];
+
+    render(
+      <PanelDeck
+        userId="A"
+        panels={sourcePanels}
+        nightMode={{ enabled: true, start: "22:00", end: "06:00" }}
+      />,
+    );
+    await advance(0);
+
+    expect(screen.getByRole("region", { name: "Modo noturno" })).toBeDefined();
+    expect(screen.getByText("22:30")).toBeDefined();
+    expect(screen.getByRole("link", { name: "Configurações" })).toBeDefined();
+    expect(fetcher).not.toHaveBeenCalled();
+
+    const current = () =>
+      screen
+        .getAllByRole("group", { hidden: true })
+        .filter(
+          (group) =>
+            group.getAttribute("aria-roledescription") === "painel" && !group.hasAttribute("inert"),
+        )
+        .map((group) => group.getAttribute("aria-label"));
+    expect(current()).toEqual(["1 de 2: Um"]);
+
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    expect(current()).toEqual(["1 de 2: Um"]);
   });
 });

@@ -8,6 +8,7 @@ import {
   MAX_CLOCKS,
   type ClockConfig,
 } from "@/lib/preferences/clocks";
+import { DEFAULT_NIGHT_MODE, type NightModeConfig } from "@/lib/preferences/night-mode";
 import { ACCENTS, THEMES, type Accent, type Theme } from "@/lib/preferences/options";
 import {
   MAX_WEATHER_LOCATION_NAME_LENGTH,
@@ -26,6 +27,7 @@ export type SettingsFormProps = {
   initial: string;
   clocks: ClockConfig[];
   weatherLocation: WeatherLocation | null;
+  nightMode?: NightModeConfig;
   action: (state: SaveState, formData: FormData) => Promise<SaveState>;
 };
 
@@ -72,6 +74,10 @@ export function SettingsForm(props: SettingsFormProps) {
     props.weatherLocation ? String(props.weatherLocation.longitude) : "",
   );
   const [weatherTimeZone, setWeatherTimeZone] = useState(props.weatherLocation?.timeZone ?? "");
+  const nightMode = props.nightMode ?? DEFAULT_NIGHT_MODE;
+  const [nightEnabled, setNightEnabled] = useState(nightMode.enabled);
+  const [nightStart, setNightStart] = useState(nightMode.start);
+  const [nightEnd, setNightEnd] = useState(nightMode.end);
   const [state, formAction, pending] = useActionState(props.action, IDLE);
 
   // O FormData sai do DOM no envio, e o React não limpa o formulário depois da action
@@ -356,6 +362,55 @@ export function SettingsForm(props: SettingsFormProps) {
           </div>
           <p className="text-xs text-muted-foreground">
             Deixe os quatro campos vazios para não mostrar o clima.
+          </p>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend className={LEGEND_CLASS}>Modo noturno</legend>
+        <div className="flex flex-col gap-3 rounded-card border border-border bg-card p-3">
+          <label className={OPTION_CLASS}>
+            <input
+              type="checkbox"
+              name="nightEnabled"
+              checked={nightEnabled}
+              onChange={(event) => setNightEnabled(event.target.checked)}
+              className={CONTROL_CLASS}
+            />
+            Ativar modo noturno
+          </label>
+          <div className="grid grid-cols-2 gap-3 portrait:grid-cols-1">
+            <div className="flex flex-col gap-2">
+              <label htmlFor="night-start" className={FIELD_LABEL_CLASS}>
+                Início
+              </label>
+              <input
+                id="night-start"
+                type="time"
+                name="nightStart"
+                step={60}
+                value={nightStart}
+                onChange={(event) => setNightStart(event.target.value)}
+                className={INPUT_CLASS}
+              />
+            </div>
+            <div className="flex flex-col gap-2">
+              <label htmlFor="night-end" className={FIELD_LABEL_CLASS}>
+                Fim
+              </label>
+              <input
+                id="night-end"
+                type="time"
+                name="nightEnd"
+                step={60}
+                value={nightEnd}
+                onChange={(event) => setNightEnd(event.target.value)}
+                className={INPUT_CLASS}
+              />
+            </div>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Na janela, o painel mostra o relógio e o clima em tela escura e pausa as atualizações.
           </p>
         </div>
       </fieldset>

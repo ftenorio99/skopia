@@ -1,6 +1,7 @@
 import { afterEach, expect, test, vi } from "vitest";
 
 import { requireSession } from "@/lib/auth/session";
+import { DEFAULT_NIGHT_MODE } from "@/lib/preferences/night-mode";
 import { saveUserPreferences } from "@/lib/preferences/store";
 
 import { savePreferences } from "./actions";
@@ -20,6 +21,8 @@ function validForm() {
   for (const id of ["tasks", "today", "agenda", "weather"]) data.append("order", id);
   data.append("hidden", "agenda");
   data.append("initial", "today");
+  data.append("nightStart", "22:00");
+  data.append("nightEnd", "06:00");
   return data;
 }
 
@@ -46,6 +49,7 @@ test("grava no usuário da sessão e ignora um userId no formulário (CA15)", as
     },
     clocks: [],
     weatherLocation: null,
+    nightMode: DEFAULT_NIGHT_MODE,
   });
 });
 

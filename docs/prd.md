@@ -99,11 +99,11 @@ Itens de 1 a 2 dias de trabalho humano, agrupados por marco e em ordem de depend
 - **14.** Modo noturno: relógio e clima em tela escura, por horário, com baixo consumo (F6) · depende de 13, 6 · #25
 
 ### M4 · Produtividade, Spotify e mapa (F7, F8, F9)
-- **15.** Pomodoro e timer sincronizados no servidor (F7) · depende de 2, 3
-- **16.** Alertas do pomodoro: visual, som, vibração e notificação (F7) · depende de 15
-- **17.** Spotify: OAuth do usuário, tocando agora e controles (F8) · depende de 2, 5
-- **18.** Spotify: playlists e dispositivos (F8) · depende de 17
-- **19.** Mapa Windy embutido (F9) · depende de 3
+- **15.** Pomodoro e timer sincronizados no servidor (F7) · depende de 2, 3 · #37
+- **16.** Alertas do pomodoro: visual, som, vibração e notificação (F7) · depende de 15 · #38
+- **17.** Spotify: OAuth do usuário, tocando agora e controles (F8) · depende de 2, 5 · #39
+- **18.** Spotify: playlists e dispositivos (F8) · depende de 17 · #40
+- **19.** Mapa Windy embutido (F9) · depende de 3 · #41
 
 ## Histórico
 - 2026-11-23: criação, a partir do levantamento do Focus Dock em `docs/levantamento/` e das decisões D1 a D5.

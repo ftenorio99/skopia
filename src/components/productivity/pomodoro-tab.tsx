@@ -150,7 +150,9 @@ export function PomodoroTab({
                 className={OPTION_BUTTON_CLASS}
               >
                 <span>{label}</span>
-                <span className="font-mono text-xs tabular-nums">{durations[key]} min</span>
+                <span className="font-mono text-xs whitespace-nowrap tabular-nums">
+                  {durations[key]} min
+                </span>
               </button>
             ))}
           </div>

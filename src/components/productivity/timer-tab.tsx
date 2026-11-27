@@ -51,7 +51,7 @@ export function TimerTab({
               onClick={() => send({ kind: "timer", action: "select-duration", minutes })}
               className={OPTION_BUTTON_CLASS}
             >
-              <span className="font-mono tabular-nums">{minutes} min</span>
+              <span className="font-mono whitespace-nowrap tabular-nums">{minutes} min</span>
             </button>
           ))}
         </div>

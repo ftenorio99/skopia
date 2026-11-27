@@ -74,7 +74,7 @@ O skopia é um instrumento de mesa: um celular deitado em paisagem, lido de rela
   | Violeta (`violet`) | `#6b3fc4` | 6,06 / 6,60 | `#a98bff` | 7,78 / 7,51 |
   | Ciano (`cyan`) | `#006d80` | 5,42 / 5,91 | `#1fbfd6` | 9,42 / 9,10 |
 
-- **Modo escuro:** o mesmo papel de cada token, com a escada invertida. O modo noturno (F6) terá a própria escada de baixo brilho, fora destes tokens.
+- **Modo escuro:** o mesmo papel de cada token, com a escada invertida. O modo noturno (F6) tem a própria escada de baixo brilho, fora destes tokens, na seção "Modo noturno".
 
 ## Tipografia
 
@@ -133,6 +133,13 @@ O skopia é um instrumento de mesa: um celular deitado em paisagem, lido de rela
 - Sem local: "Local do clima não configurado." e o link "Configurar", centrados.
 - No painel Hoje, uma linha de clima resumido logo abaixo da data, em até 28 px de altura: ícone de 20 px, temperatura atual em 16 px, `↓ <mín>` / `↑ <máx>` em 14 px e o nome do local em 12 px maiúsculas; sem local, a mensagem e o link "Configurar"; sem dado por falha, "Clima indisponível." em `--destructive`.
 
+### Modo noturno
+
+- A camada da SPEC-25 usa a própria escada de baixo brilho, fora dos tokens do tema: fundo `#000000` (`--night-background`), texto `#8f8f8f` (`--night-foreground`) e texto secundário `#767676` (`--night-muted`).
+- Relógio principal `HH:MM` em `Atkinson Hyperlegible Mono` `tabular-nums` 80 px peso 600, seguido da data por extenso em 12 px maiúsculas com 0,08em em `--night-muted`; sem cartões, fios nem destaque.
+- Clima resumido em uma linha (ícone de 20 px, temperatura de 16 px, mínima e máxima de 14 px) e a hora da última atualização em 12 px; sem local, "Local do clima não configurado."; sem dado por falha, "Clima indisponível.".
+- O link "Configurações" fica no canto superior direito, em `--night-muted`, com alvo de 44 px; a camada cobre o carrossel e respeita `env(safe-area-inset-*)`.
+
 ### Alerta de preferência inválida
 
 - Quando uma preferência guardada tem um valor que o app não reconhece, o campo usa o padrão e um alerta explica isso: texto 14 px em `--destructive` sobre `--card`, fio de 1 px em `--border`, raio 16 px, com `role="alert"`.
@@ -147,6 +154,7 @@ O skopia é um instrumento de mesa: um celular deitado em paisagem, lido de rela
 - Painéis em cartões, um por painel, com "Visível", "Inicial", "Subir" e "Descer" (os dois últimos desabilitados nas pontas); todo controle com alvo de pelo menos 44 px.
 - Relógios (outros fusos) em cartões, até 4 itens, com campo de fuso IANA (`<datalist>` de fusos comuns), rótulo opcional (até 30 caracteres), botão "Remover" e botão "Adicionar relógio"; todo controle com alvo de pelo menos 44 px.
 - Local do clima em quatro campos (nome, latitude, longitude e fuso IANA) num cartão, com o nome até 40 caracteres e a ajuda de que os quatro vazios escondem o clima; todo campo com alvo de pelo menos 44 px.
+- Modo noturno em um cartão, com a caixa "Ativar modo noturno", os horários "Início" e "Fim" (`type="time"`, passo de 1 min) e a ajuda de que a janela mostra o relógio e o clima em tela escura e pausa as atualizações; todo controle com alvo de pelo menos 44 px.
 - Um botão primário "Salvar" grava tudo junto ("Salvando…" durante o envio). Sucesso: "Preferências salvas." em `--muted-foreground`, com `role="status"`. Erro: no formato de "Mensagem de erro de formulário".
 
 ## Histórico
@@ -155,3 +163,4 @@ O skopia é um instrumento de mesa: um celular deitado em paisagem, lido de rela
 - 2026-11-25: cores de ação, alerta de preferência inválida e tela de configurações (issue #10).
 - 2026-11-26: tamanho do relógio principal do painel Hoje e bloco de relógios em Configurações (issue #12).
 - 2026-11-26: painel Clima, clima resumido no painel Hoje e local do clima em Configurações (issue #24).
+- 2026-11-27: modo noturno, com a escada de baixo brilho e o bloco em Configurações (issue #25).

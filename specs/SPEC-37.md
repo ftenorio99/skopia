@@ -1,7 +1,7 @@
 # SPEC-37: Pomodoro e timer sincronizados no servidor
 
 **Issue:** #37 · **PRD:** F7 (item 15 do M4), com F12 (preferências da produtividade) e F11 (atualização e estados) · **Fonte do escopo:** — · **Classe:** implementacao-complexa · **Tamanho:** G
-**Status:** rascunho · **Atualizada em:** 2026-11-27
+**Status:** aprovada · **Atualizada em:** 2026-11-27
 
 ## Contexto
 O F7 do PRD pede pomodoro (foco, pausa curta e pausa longa) e timer "sincronizados no servidor"; o F12 põe as preferências da produtividade em Configurações, guardadas só no servidor; o F11 define a atualização por fonte, só com o painel visível. O `docs/levantamento/reaproveitamento.md` (L10) manda trazer o `productivity-hub.tsx`, o `lib/pomodoro-session.ts`, os `lib/productivity-*.ts` e a rota `app/api/productivity/session` do Focus Dock, quebrando o componente de 878 linhas e tirando a cópia no `localStorage`. Os alertas (som, vibração, notificação e destaque) são o item 16 do fatiamento (#38) e ficam fora.
@@ -250,3 +250,4 @@ user_preferences (coluna nova)
 
 ## Histórico
 - 2026-11-27: criação.
+- 2026-11-27: aprovada.

@@ -54,6 +54,7 @@ export function PanelDeck({
         initialIndex={initialIndex}
         onIndexChange={setIndex}
         keyboardEnabled={!active}
+        inactive={active}
       />
       {active && now ? (
         <NightModeLayer now={now} weatherLocation={weatherLocation} userId={userId} />

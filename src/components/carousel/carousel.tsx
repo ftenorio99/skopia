@@ -19,6 +19,8 @@ type CarouselProps = {
   onIndexChange?: (index: number) => void;
   // Falso com a camada noturna por cima, para as setas não trocarem o painel escondido.
   keyboardEnabled?: boolean;
+  // Com a camada noturna por cima, o carrossel inteiro sai do foco e da árvore de acessibilidade.
+  inactive?: boolean;
 };
 
 type Point = { x: number; y: number };
@@ -64,6 +66,7 @@ export function Carousel({
   initialIndex = 0,
   onIndexChange,
   keyboardEnabled = true,
+  inactive = false,
 }: CarouselProps) {
   const count = panels.length;
   const [index, setIndex] = useState(() => clampIndex(initialIndex, count));
@@ -154,6 +157,8 @@ export function Carousel({
     <section
       aria-roledescription="carrossel"
       aria-label="Painéis"
+      aria-hidden={inactive || undefined}
+      inert={inactive}
       className="relative h-dvh w-dvw overflow-hidden"
     >
       <div

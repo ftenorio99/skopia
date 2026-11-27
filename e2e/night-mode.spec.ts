@@ -357,6 +357,12 @@ test("com a camada ativa, as setas não trocam o painel escondido; ao sair, volt
   await page.keyboard.press("ArrowRight");
   expect(await today.getAttribute("inert")).toBeNull();
 
+  const next = page.locator('button[aria-label="Próximo painel"]');
+  await next.focus();
+  expect(await next.evaluate((element) => document.activeElement === element)).toBe(false);
+  await page.keyboard.press("Enter");
+  await expect(currentDot(page)).toHaveAttribute("aria-label", "Ir para o painel Hoje");
+
   await page.clock.fastForward(27_000_000);
   await expect(nightRegion(page)).toHaveCount(0);
   await expect(currentDot(page)).toHaveAttribute("aria-label", "Ir para o painel Hoje");

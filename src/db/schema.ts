@@ -4,7 +4,16 @@
 // Better Auth (ADR 0002): mude só junto com uma versão nova dele. A `user_preferences`
 // é do skopia.
 import { relations } from "drizzle-orm";
-import { pgTable, text, timestamp, boolean, index, jsonb } from "drizzle-orm/pg-core";
+import {
+  pgTable,
+  text,
+  timestamp,
+  boolean,
+  index,
+  jsonb,
+  integer,
+  primaryKey,
+} from "drizzle-orm/pg-core";
 
 export const user = pgTable("user", {
   id: text("id").primaryKey(),
@@ -95,11 +104,42 @@ export const userPreferences = pgTable("user_preferences", {
   weatherLocation: jsonb("weather_location"),
   // { enabled: boolean; start: "HH:MM"; end: "HH:MM" }, validado em src/lib/preferences/.
   nightMode: jsonb("night_mode"),
+  // { focus: number; shortBreak: number; longBreak: number } em minutos (1 a 180), validado em
+  // src/lib/preferences/.
+  pomodoroDurations: jsonb("pomodoro_durations"),
   updatedAt: timestamp("updated_at")
     .defaultNow()
     .$onUpdate(() => /* @__PURE__ */ new Date())
     .notNull(),
 });
+
+// Estado do pomodoro e do timer (SPEC-37): uma linha por usuário e por `kind`, bloqueada na
+// transação de cada leitura e ação. Colunas em text sem enum, validadas em
+// src/lib/productivity/parse-row.ts, como as preferências (ADR 0005).
+export const productivityTimers = pgTable(
+  "productivity_timers",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    // "pomodoro" | "timer"
+    kind: text("kind").notNull(),
+    // Pomodoro: "focus" | "short-break" | "long-break"; timer: nulo.
+    mode: text("mode"),
+    // "idle" | "running" | "paused" | "completed"
+    status: text("status").notNull(),
+    // Duração da contagem atual (no timer, a escolhida).
+    durationMs: integer("duration_ms").notNull(),
+    // Instante de término no relógio do servidor; só em `running`.
+    endsAt: timestamp("ends_at", { withTimezone: true }),
+    // Tempo restante; só em `paused`.
+    remainingMs: integer("remaining_ms"),
+    // Contador de sessões de foco concluídas (pomodoro).
+    completedFocus: integer("completed_focus").notNull().default(0),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.kind] })],
+);
 
 export const userRelations = relations(user, ({ many, one }) => ({
   sessions: many(session),

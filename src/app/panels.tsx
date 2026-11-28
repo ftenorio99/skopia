@@ -1,5 +1,6 @@
 import { AgendaPanel } from "@/components/agenda/agenda-panel";
 import type { Panel } from "@/components/carousel/carousel";
+import { ProductivityPanel } from "@/components/productivity/productivity-panel";
 import { TasksPanelServer } from "@/components/tasks/tasks-panel-server";
 import { TodayPanel } from "@/components/today/today-panel";
 import { WeatherPanel } from "@/components/weather/weather-panel";
@@ -22,6 +23,7 @@ export function buildPanelRegistry(
     { id: "agenda", title: "Agenda", content: <AgendaPanel /> },
     { id: "tasks", title: "Tarefas", content: <TasksPanelServer /> },
     { id: "weather", title: "Clima", content: <WeatherPanel location={weatherLocation} /> },
+    { id: "productivity", title: "Produtividade", content: <ProductivityPanel /> },
   ];
 }
 

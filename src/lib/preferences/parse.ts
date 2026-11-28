@@ -19,6 +19,12 @@ import {
   type NightModeConfig,
 } from "./night-mode";
 import {
+  DEFAULT_POMODORO_DURATIONS,
+  isPomodoroDurations,
+  parsePomodoroMinutes,
+  type PomodoroDurations,
+} from "./pomodoro-durations";
+import {
   isWeatherLocation,
   MAX_LATITUDE,
   MAX_LONGITUDE,
@@ -30,7 +36,7 @@ import {
 } from "./weather-location";
 
 export type InvalidField =
-  "theme" | "accent" | "panels" | "clocks" | "weatherLocation" | "nightMode";
+  "theme" | "accent" | "panels" | "clocks" | "weatherLocation" | "nightMode" | "pomodoroDurations";
 
 // Colunas da tabela user_preferences que viram preferência.
 export type PreferencesRow = {
@@ -40,6 +46,7 @@ export type PreferencesRow = {
   clocks?: unknown;
   weatherLocation?: unknown;
   nightMode?: unknown;
+  pomodoroDurations?: unknown;
 };
 
 export type Preferences = {
@@ -49,6 +56,7 @@ export type Preferences = {
   clocks: ClockConfig[];
   weatherLocation: WeatherLocation | null;
   nightMode: NightModeConfig;
+  pomodoroDurations: PomodoroDurations;
   // Campos com valor guardado que o app não reconhece: usam o padrão e aparecem no alerta.
   invalid: InvalidField[];
 };
@@ -142,7 +150,17 @@ export function parsePreferences(
     }
   }
 
-  return { theme, accent, panels, clocks, weatherLocation, nightMode, invalid };
+  let pomodoroDurations = DEFAULT_POMODORO_DURATIONS;
+  if (row?.pomodoroDurations != null) {
+    if (isPomodoroDurations(row.pomodoroDurations)) {
+      const { focus, shortBreak, longBreak } = row.pomodoroDurations;
+      pomodoroDurations = { focus, shortBreak, longBreak };
+    } else {
+      invalid.push("pomodoroDurations");
+    }
+  }
+
+  return { theme, accent, panels, clocks, weatherLocation, nightMode, pomodoroDurations, invalid };
 }
 
 export type FormResult = { ok: true; value: PreferencesValue } | { ok: false; reason: string };
@@ -216,6 +234,9 @@ export function parsePreferencesForm(formData: FormData, panelIds: readonly stri
   const nightResult = parseNightModeForm(formData);
   if (!nightResult.ok) return nightResult;
 
+  const pomodoroResult = parsePomodoroForm(formData);
+  if (!pomodoroResult.ok) return pomodoroResult;
+
   return {
     ok: true,
     value: {
@@ -229,8 +250,33 @@ export function parsePreferencesForm(formData: FormData, panelIds: readonly stri
       clocks,
       weatherLocation: weatherResult.value,
       nightMode: nightResult.value,
+      pomodoroDurations: pomodoroResult.value,
     },
   };
+}
+
+const POMODORO_FIELDS: { field: string; key: keyof PomodoroDurations; name: string }[] = [
+  { field: "pomodoroFocus", key: "focus", name: "do foco" },
+  { field: "pomodoroShortBreak", key: "shortBreak", name: "da pausa curta" },
+  { field: "pomodoroLongBreak", key: "longBreak", name: "da pausa longa" },
+];
+
+// Durações do pomodoro (SPEC-37): minutos inteiros de 1 a 180, os dois limites aceitos.
+function parsePomodoroForm(
+  formData: FormData,
+): { ok: true; value: PomodoroDurations } | { ok: false; reason: string } {
+  const value = { ...DEFAULT_POMODORO_DURATIONS };
+  for (const { field, key, name } of POMODORO_FIELDS) {
+    const minutes = parsePomodoroMinutes(formData.get(field));
+    if (minutes === null) {
+      return {
+        ok: false,
+        reason: `a duração ${name} deve ser um número inteiro de 1 a 180 minutos`,
+      };
+    }
+    value[key] = minutes;
+  }
+  return { ok: true, value };
 }
 
 function parseNightModeForm(

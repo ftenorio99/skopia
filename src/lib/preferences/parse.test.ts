@@ -4,6 +4,7 @@ import type { PanelConfig } from "@/lib/panels/resolve-panels";
 
 import { DEFAULT_NIGHT_MODE } from "./night-mode";
 import { parsePreferences, parsePreferencesForm } from "./parse";
+import { DEFAULT_POMODORO_DURATIONS } from "./pomodoro-durations";
 
 const DEFAULT_PANELS: PanelConfig = {
   order: ["today", "agenda", "tasks"],
@@ -21,6 +22,7 @@ describe("parsePreferences", () => {
       clocks: [],
       weatherLocation: null,
       nightMode: DEFAULT_NIGHT_MODE,
+      pomodoroDurations: DEFAULT_POMODORO_DURATIONS,
       invalid: [],
     });
   });
@@ -38,6 +40,7 @@ describe("parsePreferences", () => {
       clocks: [],
       weatherLocation: null,
       nightMode: DEFAULT_NIGHT_MODE,
+      pomodoroDurations: DEFAULT_POMODORO_DURATIONS,
       invalid: [],
     });
   });
@@ -66,6 +69,7 @@ describe("parsePreferences", () => {
       clocks,
       weatherLocation,
       nightMode: DEFAULT_NIGHT_MODE,
+      pomodoroDurations: DEFAULT_POMODORO_DURATIONS,
       invalid: [],
     });
   });
@@ -236,6 +240,9 @@ type FormFields = {
   nightEnabled?: string;
   nightStart?: string;
   nightEnd?: string;
+  pomodoroFocus?: string;
+  pomodoroShortBreak?: string;
+  pomodoroLongBreak?: string;
 };
 
 function form(fields: FormFields) {
@@ -257,6 +264,11 @@ function form(fields: FormFields) {
   if (fields.nightEnabled !== undefined) data.append("nightEnabled", fields.nightEnabled);
   if (fields.nightStart !== undefined) data.append("nightStart", fields.nightStart);
   if (fields.nightEnd !== undefined) data.append("nightEnd", fields.nightEnd);
+  if (fields.pomodoroFocus !== undefined) data.append("pomodoroFocus", fields.pomodoroFocus);
+  if (fields.pomodoroShortBreak !== undefined)
+    data.append("pomodoroShortBreak", fields.pomodoroShortBreak);
+  if (fields.pomodoroLongBreak !== undefined)
+    data.append("pomodoroLongBreak", fields.pomodoroLongBreak);
   return data;
 }
 
@@ -268,7 +280,47 @@ const VALID: FormFields = {
   initial: "today",
   nightStart: "22:00",
   nightEnd: "06:00",
+  pomodoroFocus: "25",
+  pomodoroShortBreak: "5",
+  pomodoroLongBreak: "15",
 };
+
+describe("durações do pomodoro guardadas (CA23)", () => {
+  const row = (pomodoroDurations: unknown) => ({
+    theme: null,
+    accent: null,
+    panels: null,
+    pomodoroDurations,
+  });
+
+  it("coluna nula vale 25 / 5 / 15 sem alerta", () => {
+    const result = parsePreferences(row(null), DEFAULT_PANELS);
+    expect(result.pomodoroDurations).toEqual({ focus: 25, shortBreak: 5, longBreak: 15 });
+    expect(result.invalid).toEqual([]);
+  });
+
+  it("devolve o valor salvo nos limites", () => {
+    const saved = { focus: 1, shortBreak: 180, longBreak: 15 };
+    expect(parsePreferences(row(saved), DEFAULT_PANELS)).toMatchObject({
+      pomodoroDurations: saved,
+      invalid: [],
+    });
+  });
+
+  it.each([
+    ["campo faltando", { focus: 25, shortBreak: 5 }],
+    ["zero", { focus: 0, shortBreak: 5, longBreak: 15 }],
+    ["181", { focus: 25, shortBreak: 181, longBreak: 15 }],
+    ["decimal", { focus: 25, shortBreak: 5, longBreak: 2.5 }],
+    ["texto", { focus: "25", shortBreak: 5, longBreak: 15 }],
+    ["não objeto", "25/5/15"],
+    ["array", [25, 5, 15]],
+  ])("%s vale o padrão e entra em invalid", (_, value) => {
+    const result = parsePreferences(row(value), DEFAULT_PANELS);
+    expect(result.pomodoroDurations).toEqual(DEFAULT_POMODORO_DURATIONS);
+    expect(result.invalid).toEqual(["pomodoroDurations"]);
+  });
+});
 
 describe("parsePreferencesForm", () => {
   it("aceita um envio válido e guarda os ocultos na ordem dos painéis", () => {
@@ -300,6 +352,7 @@ describe("parsePreferencesForm", () => {
         ],
         weatherLocation: null,
         nightMode: DEFAULT_NIGHT_MODE,
+        pomodoroDurations: DEFAULT_POMODORO_DURATIONS,
       },
     });
   });
@@ -333,6 +386,7 @@ describe("parsePreferencesForm", () => {
           timeZone: "America/Sao_Paulo",
         },
         nightMode: DEFAULT_NIGHT_MODE,
+        pomodoroDurations: DEFAULT_POMODORO_DURATIONS,
       },
     });
 
@@ -559,6 +613,46 @@ describe("parsePreferencesForm", () => {
     ],
   ])("recusa %s (CA11, CA12)", (_, fields, reason) => {
     expect(parsePreferencesForm(form(fields), PANEL_IDS)).toEqual({ ok: false, reason });
+  });
+
+  it("aceita as durações do pomodoro nos limites, com espaços em volta (CA24)", () => {
+    const result = parsePreferencesForm(
+      form({ ...VALID, pomodoroFocus: " 1 ", pomodoroShortBreak: "180", pomodoroLongBreak: "15" }),
+      PANEL_IDS,
+    );
+    expect(result.ok && result.value.pomodoroDurations).toEqual({
+      focus: 1,
+      shortBreak: 180,
+      longBreak: 15,
+    });
+  });
+
+  const POMODORO_FIELDS = [
+    ["pomodoroFocus", "a duração do foco deve ser um número inteiro de 1 a 180 minutos"],
+    [
+      "pomodoroShortBreak",
+      "a duração da pausa curta deve ser um número inteiro de 1 a 180 minutos",
+    ],
+    ["pomodoroLongBreak", "a duração da pausa longa deve ser um número inteiro de 1 a 180 minutos"],
+  ] as const;
+  const BAD_MINUTES = ["", "0", "181", "-5", "2.5", "abc", "<script>alert(1)</script>", "1e2"];
+
+  it.each(
+    POMODORO_FIELDS.flatMap(([field, reason]) =>
+      BAD_MINUTES.map((value) => [field, value, reason]),
+    ),
+  )("recusa %s = %j (CA24)", (field, value, reason) => {
+    expect(parsePreferencesForm(form({ ...VALID, [field]: value }), PANEL_IDS)).toEqual({
+      ok: false,
+      reason,
+    });
+  });
+
+  it("recusa as durações do pomodoro ausentes (CA24)", () => {
+    expect(parsePreferencesForm(form({ ...VALID, pomodoroFocus: undefined }), PANEL_IDS)).toEqual({
+      ok: false,
+      reason: POMODORO_FIELDS[0][1],
+    });
   });
 
   it("recusa arquivo no lugar de texto", () => {

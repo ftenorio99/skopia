@@ -44,6 +44,7 @@ export default async function SettingsPage() {
           clocks={preferences.clocks}
           weatherLocation={preferences.weatherLocation}
           nightMode={preferences.nightMode}
+          pomodoroDurations={preferences.pomodoroDurations}
           action={savePreferences}
         />
         <div className="border-t border-border pt-4">

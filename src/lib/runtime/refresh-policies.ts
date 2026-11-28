@@ -11,6 +11,9 @@ function policy(intervalMs: number, staleAfterMs: number): RefreshPolicy {
 }
 
 export const refreshPolicies = {
+  // Pomodoro e timer (SPEC-37): a contagem roda no aparelho a partir do `endsAt`; a busca só
+  // traz o que outro aparelho mudou.
+  productivity: policy(10 * SECOND, 30 * SECOND),
   spotifyNowPlaying: policy(5 * SECOND, 30 * SECOND),
   homeAssistant: policy(30 * SECOND, 2 * MINUTE),
   spotifyDevices: policy(30 * SECOND, 2 * MINUTE),

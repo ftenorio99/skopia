@@ -34,6 +34,7 @@ export type StoredPreferences = {
   clocks?: unknown;
   weatherLocation?: unknown;
   nightMode?: unknown;
+  pomodoroDurations?: unknown;
 };
 
 // Grava a linha como está, sem a validação do app. `panels`, `clocks` e `weatherLocation` vão
@@ -45,22 +46,25 @@ export async function setPreferences({
   clocks,
   weatherLocation,
   nightMode,
+  pomodoroDurations,
 }: StoredPreferences) {
   const id = await userId();
   const panelsJson = panels === undefined ? null : JSON.stringify(panels);
   const clocksJson = clocks === undefined ? null : JSON.stringify(clocks);
   const weatherJson = weatherLocation === undefined ? null : JSON.stringify(weatherLocation);
   const nightJson = nightMode === undefined ? null : JSON.stringify(nightMode);
+  const pomodoroJson = pomodoroDurations === undefined ? null : JSON.stringify(pomodoroDurations);
   await sql()`
-    insert into user_preferences (user_id, theme, accent, panels, clocks, weather_location, night_mode)
-    values (${id}, ${theme}, ${accent}, ${panelsJson}::jsonb, ${clocksJson}::jsonb, ${weatherJson}::jsonb, ${nightJson}::jsonb)
+    insert into user_preferences (user_id, theme, accent, panels, clocks, weather_location, night_mode, pomodoro_durations)
+    values (${id}, ${theme}, ${accent}, ${panelsJson}::jsonb, ${clocksJson}::jsonb, ${weatherJson}::jsonb, ${nightJson}::jsonb, ${pomodoroJson}::jsonb)
     on conflict (user_id) do update
       set theme = excluded.theme,
           accent = excluded.accent,
           panels = excluded.panels,
           clocks = excluded.clocks,
           weather_location = excluded.weather_location,
-          night_mode = excluded.night_mode`;
+          night_mode = excluded.night_mode,
+          pomodoro_durations = excluded.pomodoro_durations`;
 }
 
 export async function getPreferenceRows() {
@@ -80,6 +84,74 @@ export async function getNightMode(): Promise<unknown> {
   const [row] = await sql()<{ nightMode: unknown }[]>`
     select night_mode as "nightMode" from user_preferences limit 1`;
   return row?.nightMode ?? null;
+}
+
+// Durações do pomodoro gravadas, ou null se a coluna estiver nula ou a linha não existir.
+export async function getPomodoroDurations(): Promise<unknown> {
+  const [row] = await sql()<{ value: unknown }[]>`
+    select pomodoro_durations as "value" from user_preferences limit 1`;
+  return row?.value ?? null;
+}
+
+// Pomodoro e timer (SPEC-37): linhas de productivity_timers, gravadas sem a validação do app.
+export type TimerRow = {
+  kind: string;
+  mode?: string | null;
+  status: string;
+  durationMs: number;
+  endsAt?: Date | null;
+  remainingMs?: number | null;
+  completedFocus?: number;
+};
+
+export async function clearProductivity() {
+  await sql()`delete from productivity_timers`;
+  await sql()`delete from "user" where email = ${OTHER_USER_EMAIL}`;
+}
+
+export async function setTimerRow(row: TimerRow, owner?: string) {
+  const id = owner ?? (await userId());
+  await sql()`
+    insert into productivity_timers
+      (user_id, kind, mode, status, duration_ms, ends_at, remaining_ms, completed_focus)
+    values (${id}, ${row.kind}, ${row.mode ?? null}, ${row.status}, ${row.durationMs},
+      ${row.endsAt ?? null}, ${row.remainingMs ?? null}, ${row.completedFocus ?? 0})
+    on conflict (user_id, kind) do update
+      set mode = excluded.mode,
+          status = excluded.status,
+          duration_ms = excluded.duration_ms,
+          ends_at = excluded.ends_at,
+          remaining_ms = excluded.remaining_ms,
+          completed_focus = excluded.completed_focus`;
+}
+
+export type StoredTimer = {
+  mode: string | null;
+  status: string;
+  durationMs: number;
+  endsAt: Date | null;
+  remainingMs: number | null;
+  completedFocus: number;
+};
+
+export async function getTimerRow(kind: string, owner?: string): Promise<StoredTimer | null> {
+  const id = owner ?? (await userId());
+  const [row] = await sql()<StoredTimer[]>`
+    select mode, status, duration_ms as "durationMs", ends_at as "endsAt",
+      remaining_ms as "remainingMs", completed_focus as "completedFocus"
+    from productivity_timers where user_id = ${id} and kind = ${kind}`;
+  return row ?? null;
+}
+
+const OTHER_USER_EMAIL = "outro@skopia.test";
+
+// Segundo usuário, só no banco, para conferir que a API não alcança a linha dele (CA26).
+export async function createOtherUser(): Promise<string> {
+  const id = "e2e-outro-usuario";
+  await sql()`
+    insert into "user" (id, name, email) values (${id}, 'Outro', ${OTHER_USER_EMAIL})
+    on conflict (id) do nothing`;
+  return id;
 }
 
 export async function closeDb() {

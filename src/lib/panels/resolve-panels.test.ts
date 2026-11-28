@@ -62,6 +62,23 @@ describe("resolvePanels", () => {
     ).toEqual({ ids: ["tasks", "today", "agenda"], initialIndex: 0 });
   });
 
+  it("um painel novo no fim do registro aparece no fim para quem salvou a ordem sem ele (SPEC-37, CA11)", () => {
+    const withProductivity = [...registry, { id: "weather" }, { id: "productivity" }];
+    const saved = { order: ["tasks", "today", "agenda", "weather"], hidden: [], initial: "today" };
+    const { panels, initialIndex } = resolvePanels(withProductivity, saved);
+    expect(panels.map((panel) => panel.id)).toEqual([
+      "tasks",
+      "today",
+      "agenda",
+      "weather",
+      "productivity",
+    ]);
+    expect(initialIndex).toBe(1);
+    expect(
+      resolvePanels(withProductivity, { ...saved, initial: "productivity" }).initialIndex,
+    ).toBe(4);
+  });
+
   it("com todos os painéis ocultos devolve a lista vazia e índice 0", () => {
     expect(ids({ order: [], hidden: ["today", "agenda", "tasks"], initial: "today" })).toEqual({
       ids: [],

@@ -198,12 +198,12 @@ test("com o Open-Meteo em 500 e sem cache, o Clima mostra o erro e o Hoje mostra
 
   await page.getByRole("button", { name: "Ir para o painel Agenda" }).click();
   await expect(
-    page.locator('[aria-label="2 de 4: Agenda"]').getByText("Reunião de teste"),
+    page.locator('[aria-label="2 de 5: Agenda"]').getByText("Reunião de teste"),
   ).toBeVisible();
 
   await page.getByRole("button", { name: "Ir para o painel Tarefas" }).click();
   await expect(
-    page.locator('[aria-label="3 de 4: Tarefas"]').getByText("Tarefa de teste"),
+    page.locator('[aria-label="3 de 5: Tarefas"]').getByText("Tarefa de teste"),
   ).toBeVisible();
 });
 
@@ -317,7 +317,7 @@ test("o painel Clima aparece no bloco Painéis e some do carrossel quando oculto
 
   await page.goto("/");
   await expect(page.getByRole("button", { name: "Ir para o painel Clima" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: /^Ir para o painel/ })).toHaveCount(3);
+  await expect(page.getByRole("button", { name: /^Ir para o painel/ })).toHaveCount(4);
 });
 
 test("os campos do local, Configurar e Tentar de novo têm alvo de 44 px (CA19)", async ({

@@ -310,7 +310,7 @@ test("conclusão com todas as abas fechadas não dispara alertas antigos (CA12)"
 
   await page.goto("/");
   await page.waitForTimeout(500);
-  expect(page.getByText("Pomodoro concluído")).toBeHidden();
+  await expect(page.getByText("Pomodoro concluído")).toBeHidden();
 
   await page.getByRole("button", { name: "Ir para o painel Produtividade" }).click();
   await expect(

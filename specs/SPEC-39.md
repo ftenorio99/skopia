@@ -1,7 +1,7 @@
 # SPEC-39: Spotify: OAuth do usuário, tocando agora e controles
 
 **Issue:** #39 · **PRD:** F8, F11 · **Fonte do escopo:** — · **Classe:** implementacao-complexa · **Tamanho:** G
-**Status:** rascunho · **Atualizada em:** 2026-12-02
+**Status:** aprovada · **Atualizada em:** 2026-12-02
 
 ## Contexto
 O painel Spotify (F8 do PRD) permite acompanhar a faixa em reprodução e controlar a música com um ou dois toques no painel de mesa (667 × 375 px em paisagem), operando remotamente via Spotify Connect sem reproduzir áudio no navegador. Seguindo o [ADR 0006](docs/adr/0006-integracoes-externas-no-servidor.md), o [ADR 0007](docs/adr/0007-respostas-dos-route-handlers-de-integracao.md) e o [ADR 0004](docs/adr/0004-runtime-de-atualizacao-no-navegador.md), toda a comunicação OAuth e de Web API ocorre no servidor com tokens cifrados no PostgreSQL, enquanto o painel no navegador reutiliza o runtime de atualização por fonte a cada 5 s apenas quando visível.
@@ -231,3 +231,4 @@ Adota-se a **Opção 1 (Authorization Code Flow para cliente confidencial no ser
 - 2026-12-02: criação.
 - 2026-12-02: revisão pré-aprovação (A1–A9).
 - 2026-12-02: fechamento da revisão técnica (decisão OAuth Opção 1 sem PKCE, geração persistente `spotify_connections`, single-flight de processo único, `GREATEST` em `rate_limited_until`, escopos mínimos `user-read-playback-state` e `user-modify-playback-state`, contratos B1–B4).
+- 2026-12-02: aprovada.

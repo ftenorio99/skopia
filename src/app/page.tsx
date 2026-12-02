@@ -23,6 +23,7 @@ export default async function Home() {
         initialIndex={initialIndex}
         nightMode={preferences.nightMode}
         weatherLocation={preferences.weatherLocation}
+        productivityAlerts={preferences.productivityAlerts}
       />
     </main>
   );

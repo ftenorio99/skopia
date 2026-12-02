@@ -93,7 +93,8 @@ test("a página inicial mostra o carrossel com os painéis e o link Configuraç�
   expect(
     screen.getAllByRole("status", { hidden: true }).map((status) => status.textContent),
   ).toEqual(["Carregando…", "Carregando…", "Carregando…", "Carregando…", "Pausado"]);
-  expect(fetchFake).toHaveBeenCalledTimes(2);
+  // 2 buscas do painel Hoje + 1 leitura inicial do observador de produtividade sem cache.
+  expect(fetchFake).toHaveBeenCalledTimes(3);
   expect(requireSession).toHaveBeenCalledOnce();
 });
 

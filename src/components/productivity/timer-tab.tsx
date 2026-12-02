@@ -1,5 +1,6 @@
 "use client";
 
+import { unlockAudio } from "@/lib/productivity/alerts";
 import { MINUTE_MS, TIMER_PRESETS } from "@/lib/productivity/state";
 import type { CountdownView, TimerAction } from "@/lib/productivity/types";
 
@@ -37,7 +38,15 @@ export function TimerTab({
     <div className="grid gap-4 landscape:grid-cols-2 landscape:items-center">
       <div className="flex flex-col items-center gap-2">
         <CountdownDisplay view={view} clockOffsetMs={clockOffsetMs} expired={expired} />
-        <p className={LABEL_CLASS}>{label}</p>
+        <p
+          className={
+            status === "completed"
+              ? "text-xs font-semibold tracking-[0.08em] text-accent uppercase"
+              : LABEL_CLASS
+          }
+        >
+          {label}
+        </p>
       </div>
 
       <div className="flex flex-col gap-3">
@@ -80,7 +89,10 @@ export function TimerTab({
                 <button
                   type="button"
                   disabled={pending}
-                  onClick={() => send({ kind: "timer", action: "start" })}
+                  onClick={() => {
+                    void unlockAudio();
+                    send({ kind: "timer", action: "start" });
+                  }}
                   className={PRIMARY_BUTTON_CLASS}
                 >
                   {status === "paused" ? "Continuar" : "Iniciar"}

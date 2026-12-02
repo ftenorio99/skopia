@@ -8,9 +8,14 @@ import { clampIndex } from "@/components/carousel/carousel-state";
 import { NightModeLayer } from "@/components/night-mode/night-mode-layer";
 import { NightModePause } from "@/components/night-mode/night-mode-pause";
 import { useNightModeActive } from "@/components/night-mode/use-night-mode";
+import { ProductivityAlertObserver } from "@/components/productivity/productivity-alert-observer";
 import { PanelScope } from "@/components/runtime/panel-scope";
 import { RefreshRuntimeProvider } from "@/components/runtime/refresh-runtime-provider";
 import { DEFAULT_NIGHT_MODE, type NightModeConfig } from "@/lib/preferences/night-mode";
+import {
+  DEFAULT_PRODUCTIVITY_ALERTS,
+  type ProductivityAlertsConfig,
+} from "@/lib/preferences/productivity-alerts";
 import type { WeatherLocation } from "@/lib/preferences/weather-location";
 
 import { GHOST_LINK_CLASS } from "./ghost-link";
@@ -23,6 +28,7 @@ type PanelDeckProps = {
   // Preferências do modo noturno (SPEC-25); sem elas, o modo fica desligado.
   nightMode?: NightModeConfig;
   weatherLocation?: WeatherLocation | null;
+  productivityAlerts?: ProductivityAlertsConfig;
 };
 
 // Carrossel ligado ao runtime de atualização: só as fontes do painel atual atualizam. Com o
@@ -33,9 +39,12 @@ export function PanelDeck({
   initialIndex = 0,
   nightMode = DEFAULT_NIGHT_MODE,
   weatherLocation = null,
+  productivityAlerts = DEFAULT_PRODUCTIVITY_ALERTS,
 }: PanelDeckProps) {
   const [index, setIndex] = useState(() => clampIndex(initialIndex, panels.length));
   const { active, now } = useNightModeActive(nightMode);
+  const productivityIndex = panels.findIndex((panel) => panel.id === "productivity");
+  const isProductivityActive = panels[index]?.id === "productivity";
 
   const scoped = panels.map((panel, position) => ({
     ...panel,
@@ -52,9 +61,17 @@ export function PanelDeck({
       <Carousel
         panels={scoped}
         initialIndex={initialIndex}
+        activeIndex={index}
         onIndexChange={setIndex}
         keyboardEnabled={!active}
         inactive={active}
+      />
+      <ProductivityAlertObserver
+        userId={userId}
+        alertsConfig={productivityAlerts}
+        isProductivityActive={isProductivityActive}
+        nightModeActive={active}
+        onOpenProductivity={productivityIndex >= 0 ? () => setIndex(productivityIndex) : undefined}
       />
       {active && now ? (
         <NightModeLayer now={now} weatherLocation={weatherLocation} userId={userId} />

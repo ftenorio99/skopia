@@ -1,7 +1,7 @@
 # SPEC-38: Alertas do pomodoro: visual, som, vibração e notificação
 
 **Issue:** #38 · **PRD:** F7 (item 16 do M4), com F12 (preferências no servidor) e F11 (política de atualização) · **Fonte do escopo:** — · **Classe:** implementacao-complexa · **Tamanho:** M
-**Status:** rascunho · **Atualizada em:** 2026-12-01
+**Status:** aprovada · **Atualizada em:** 2026-12-01
 
 ## Contexto
 A `SPEC-37` entregou o painel Produtividade (Pomodoro e Timer sincronizados no servidor) com o estado visual "Concluído", deixando de fora os alertas e as preferências de alerta. O F7 do PRD pede alerta visual, som, vibração e notificação ao concluir uma contagem, e o F12 determina que as preferências do usuário fiquem guardadas só no servidor. Esta entrega adiciona os alertas multi-canal (inclusive aviso discreto quando outro painel do carrossel está ativo), a deduplicação entre abas do mesmo navegador e a configuração em `/settings` com degradação graciosa conforme o suporte do navegador.
@@ -227,3 +227,4 @@ user_preferences (coluna nova)
 ## Histórico
 - 2026-12-01: criação.
 - 2026-12-01: ajuste após revisão do mantenedor — deduplicação atômica com Web Locks API (`A1`), confirmação obrigatória e recuperação limitada no observador global (`A2`), limites entre dispositivos (`A3`), modo noturno silencioso sem alertas tardios (`A4`) e verificação das Web APIs no MDN (`A5`).
+- 2026-12-01: aprovada.

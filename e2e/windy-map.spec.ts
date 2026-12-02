@@ -159,3 +159,61 @@ test("acessibilidade: alvos >= 44px, foco por teclado sem aprisionamento e contr
   await page.keyboard.press("ArrowLeft");
   await expect(page.getByRole("region", { name: "Produtividade" })).toBeInViewport({ ratio: 1 });
 });
+
+type Box = { x: number; y: number; width: number; height: number };
+
+function boxesOverlap(a: Box, b: Box): boolean {
+  return a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
+}
+
+for (const viewport of [
+  { name: "celular-retrato", width: 390, height: 844 },
+  { name: "celular-paisagem", width: 667, height: 375 },
+  { name: "computador", width: 1440, height: 900 },
+]) {
+  test(`sem sobreposição física entre controles externos e ações do Windy em ${viewport.width}x${viewport.height} (CA7)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    await setPreferences({ weatherLocation: RECIFE });
+    await openWindy(page);
+
+    const region = page.getByRole("region", { name: "Mapa Windy" });
+    const retry = region.getByRole("button", { name: "Tentar novamente" });
+    const openExternal = region.getByRole("link", { name: "Abrir no Windy" });
+    const settings = page.getByRole("link", { name: "Configurações" });
+    const prev = page.getByRole("button", { name: "Painel anterior" });
+    const iframe = region.getByTitle("Mapa meteorológico Windy");
+
+    const retryBox = await retry.boundingBox();
+    const openBox = await openExternal.boundingBox();
+    const settingsBox = await settings.boundingBox();
+    const prevBox = await prev.boundingBox();
+    const iframeBox = await iframe.boundingBox();
+
+    expect(retryBox).not.toBeNull();
+    expect(openBox).not.toBeNull();
+    expect(settingsBox).not.toBeNull();
+    expect(prevBox).not.toBeNull();
+    expect(iframeBox).not.toBeNull();
+
+    for (const box of [retryBox!, openBox!, settingsBox!, prevBox!]) {
+      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+    }
+
+    expect(boxesOverlap(retryBox!, settingsBox!)).toBe(false);
+    expect(boxesOverlap(openBox!, settingsBox!)).toBe(false);
+    expect(boxesOverlap(retryBox!, openBox!)).toBe(false);
+    expect(boxesOverlap(retryBox!, iframeBox!)).toBe(false);
+    expect(boxesOverlap(openBox!, iframeBox!)).toBe(false);
+
+    // Verifica que nenhum elemento cobre o centro dos controles e que o clique funciona
+    await retry.click();
+    await expect(region.getByTitle("Mapa meteorológico Windy")).toBeVisible();
+    await retry.focus();
+    await expect(retry).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(openExternal).toBeFocused();
+  });
+}

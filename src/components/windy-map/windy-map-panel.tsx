@@ -124,7 +124,7 @@ export function WindyMapPanel({
     <section aria-label="Mapa Windy" className={`${PANEL_SECTION_CLASS} gap-2`}>
       <h2 className="sr-only">Mapa Windy</h2>
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 pr-28 portrait:pr-0">
         <div className="min-h-6 text-xs text-muted-foreground">
           {isTimedOut ? (
             <p role="alert" className="text-sm text-destructive">

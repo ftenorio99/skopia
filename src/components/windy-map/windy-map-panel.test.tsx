@@ -116,6 +116,9 @@ describe("WindyMapPanel", () => {
     expect(externalLink.getAttribute("rel")).toBe("noopener noreferrer");
     expect(externalLink.className).toContain("min-h-11");
     expect(externalLink.className).toContain("focus-visible:outline-[3px]");
+    const actionBar = retryButton.parentElement?.parentElement;
+    expect(actionBar?.className).toContain("pr-28");
+    expect(actionBar?.className).toContain("portrait:pr-0");
 
     expect(screen.getByText("Carregando mapa do Windy…")).toBeDefined();
 

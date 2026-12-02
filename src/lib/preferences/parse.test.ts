@@ -5,6 +5,7 @@ import type { PanelConfig } from "@/lib/panels/resolve-panels";
 import { DEFAULT_NIGHT_MODE } from "./night-mode";
 import { parsePreferences, parsePreferencesForm } from "./parse";
 import { DEFAULT_POMODORO_DURATIONS } from "./pomodoro-durations";
+import { DEFAULT_PRODUCTIVITY_ALERTS } from "./productivity-alerts";
 
 const DEFAULT_PANELS: PanelConfig = {
   order: ["today", "agenda", "tasks"],
@@ -23,6 +24,7 @@ describe("parsePreferences", () => {
       weatherLocation: null,
       nightMode: DEFAULT_NIGHT_MODE,
       pomodoroDurations: DEFAULT_POMODORO_DURATIONS,
+      productivityAlerts: DEFAULT_PRODUCTIVITY_ALERTS,
       invalid: [],
     });
   });
@@ -41,6 +43,7 @@ describe("parsePreferences", () => {
       weatherLocation: null,
       nightMode: DEFAULT_NIGHT_MODE,
       pomodoroDurations: DEFAULT_POMODORO_DURATIONS,
+      productivityAlerts: DEFAULT_PRODUCTIVITY_ALERTS,
       invalid: [],
     });
   });
@@ -70,6 +73,7 @@ describe("parsePreferences", () => {
       weatherLocation,
       nightMode: DEFAULT_NIGHT_MODE,
       pomodoroDurations: DEFAULT_POMODORO_DURATIONS,
+      productivityAlerts: DEFAULT_PRODUCTIVITY_ALERTS,
       invalid: [],
     });
   });
@@ -243,6 +247,8 @@ type FormFields = {
   pomodoroFocus?: string;
   pomodoroShortBreak?: string;
   pomodoroLongBreak?: string;
+  productivityAlertMode?: string;
+  productivityNotify?: string;
 };
 
 function form(fields: FormFields) {
@@ -269,6 +275,10 @@ function form(fields: FormFields) {
     data.append("pomodoroShortBreak", fields.pomodoroShortBreak);
   if (fields.pomodoroLongBreak !== undefined)
     data.append("pomodoroLongBreak", fields.pomodoroLongBreak);
+  if (fields.productivityAlertMode !== undefined)
+    data.append("productivityAlertMode", fields.productivityAlertMode);
+  if (fields.productivityNotify !== undefined)
+    data.append("productivityNotify", fields.productivityNotify);
   return data;
 }
 
@@ -283,6 +293,7 @@ const VALID: FormFields = {
   pomodoroFocus: "25",
   pomodoroShortBreak: "5",
   pomodoroLongBreak: "15",
+  productivityAlertMode: "visual-sound",
 };
 
 describe("durações do pomodoro guardadas (CA23)", () => {
@@ -353,6 +364,7 @@ describe("parsePreferencesForm", () => {
         weatherLocation: null,
         nightMode: DEFAULT_NIGHT_MODE,
         pomodoroDurations: DEFAULT_POMODORO_DURATIONS,
+        productivityAlerts: DEFAULT_PRODUCTIVITY_ALERTS,
       },
     });
   });
@@ -387,6 +399,7 @@ describe("parsePreferencesForm", () => {
         },
         nightMode: DEFAULT_NIGHT_MODE,
         pomodoroDurations: DEFAULT_POMODORO_DURATIONS,
+        productivityAlerts: DEFAULT_PRODUCTIVITY_ALERTS,
       },
     });
 
@@ -662,5 +675,78 @@ describe("parsePreferencesForm", () => {
       ok: false,
       reason: "o tema escolhido é inválido",
     });
+  });
+
+  it.each(["visual", "visual-vibration", "visual-sound"] as const)(
+    "aceita modo de alerta %s e notificação booleana (CA3)",
+    (alertMode) => {
+      const result = parsePreferencesForm(
+        form({ ...VALID, productivityAlertMode: alertMode, productivityNotify: "on" }),
+        PANEL_IDS,
+      );
+      expect(result.ok && result.value.productivityAlerts).toEqual({
+        alertMode,
+        notifyOnComplete: true,
+      });
+    },
+  );
+
+  it.each(["", "audio", "<script>alert(1)</script>", undefined])(
+    "recusa modo de alerta inválido %j (CA3)",
+    (badMode) => {
+      expect(
+        parsePreferencesForm(form({ ...VALID, productivityAlertMode: badMode }), PANEL_IDS),
+      ).toEqual({
+        ok: false,
+        reason: "o modo de alerta da produtividade é inválido",
+      });
+    },
+  );
+
+  it("recusa notificação da produtividade adulterada (CA3)", () => {
+    expect(
+      parsePreferencesForm(form({ ...VALID, productivityNotify: "talvez" }), PANEL_IDS),
+    ).toEqual({
+      ok: false,
+      reason: "a notificação da produtividade é inválida",
+    });
+  });
+});
+
+describe("alertas da produtividade guardados (CA2)", () => {
+  const row = (productivityAlerts: unknown) => ({
+    theme: null,
+    accent: null,
+    panels: null,
+    productivityAlerts,
+  });
+
+  it("coluna nula vale visual-sound sem notificação e sem alerta", () => {
+    const result = parsePreferences(row(null), DEFAULT_PANELS);
+    expect(result.productivityAlerts).toEqual({
+      alertMode: "visual-sound",
+      notifyOnComplete: false,
+    });
+    expect(result.invalid).toEqual([]);
+  });
+
+  it("devolve o valor salvo quando válido", () => {
+    const saved = { alertMode: "visual-vibration" as const, notifyOnComplete: true };
+    expect(parsePreferences(row(saved), DEFAULT_PANELS)).toMatchObject({
+      productivityAlerts: saved,
+      invalid: [],
+    });
+  });
+
+  it.each([
+    ["alertMode inválido", { alertMode: "beep", notifyOnComplete: false }],
+    ["notifyOnComplete não booleano", { alertMode: "visual", notifyOnComplete: "true" }],
+    ["campo faltando", { alertMode: "visual" }],
+    ["não objeto", "visual-sound"],
+    ["array", ["visual"]],
+  ])("%s vale o padrão e entra em invalid", (_, value) => {
+    const result = parsePreferences(row(value), DEFAULT_PANELS);
+    expect(result.productivityAlerts).toEqual(DEFAULT_PRODUCTIVITY_ALERTS);
+    expect(result.invalid).toEqual(["productivityAlerts"]);
   });
 });

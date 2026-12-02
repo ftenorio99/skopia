@@ -15,6 +15,8 @@ type CarouselProps = {
   panels: Panel[];
   // Índice do painel em que o carrossel abre; fora do intervalo válido, é limitado a ele.
   initialIndex?: number;
+  // Quando passado, o pai controla o índice atual (SPEC-38).
+  activeIndex?: number;
   // Chamado a cada troca efetiva de painel (não nas pontas), para a #9 pausar as fontes.
   onIndexChange?: (index: number) => void;
   // Falso com a camada noturna por cima, para as setas não trocarem o painel escondido.
@@ -64,13 +66,18 @@ function Chevron({ direction }: { direction: "left" | "right" }) {
 export function Carousel({
   panels,
   initialIndex = 0,
+  activeIndex,
   onIndexChange,
   keyboardEnabled = true,
   inactive = false,
 }: CarouselProps) {
   const count = panels.length;
-  const [index, setIndex] = useState(() => clampIndex(initialIndex, count));
+  const [internalIndex, setInternalIndex] = useState(() => clampIndex(initialIndex, count));
+  const index = activeIndex !== undefined ? clampIndex(activeIndex, count) : internalIndex;
   const indexRef = useRef(index);
+  useEffect(() => {
+    indexRef.current = index;
+  }, [index]);
   const touchStart = useRef<Point | null>(null);
   const touchLast = useRef<Point | null>(null);
 
@@ -79,10 +86,10 @@ export function Carousel({
       const next = clampIndex(target, count);
       if (next === indexRef.current) return;
       indexRef.current = next;
-      setIndex(next);
+      if (activeIndex === undefined) setInternalIndex(next);
       onIndexChange?.(next);
     },
-    [count, onIndexChange],
+    [activeIndex, count, onIndexChange],
   );
 
   useEffect(() => {

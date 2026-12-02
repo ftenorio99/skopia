@@ -43,6 +43,13 @@
       "when": 1795819265168,
       "tag": "0005_spicy_old_lace",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796175237376,
+      "tag": "0006_clever_martin_li",
+      "breakpoints": true
     }
   ]
 }

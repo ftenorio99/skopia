@@ -1,6 +1,7 @@
 import { requireSession } from "@/lib/auth/session";
 import { resolvePanels } from "@/lib/panels/resolve-panels";
 import { getCurrentPreferences } from "@/lib/preferences/current";
+import { readProductivity } from "@/lib/productivity/store";
 
 import { PanelDeck } from "./panel-deck";
 import { buildPanelRegistry } from "./panels";
@@ -9,7 +10,10 @@ import { buildPanelRegistry } from "./panels";
 // das preferências (SPEC-10), e a camada do modo noturno (SPEC-25).
 export default async function Home() {
   const session = await requireSession();
-  const preferences = await getCurrentPreferences();
+  const [preferences, initialProductivity] = await Promise.all([
+    getCurrentPreferences(),
+    readProductivity(session.user.id),
+  ]);
   const { panels, initialIndex } = resolvePanels(
     buildPanelRegistry(preferences.clocks, preferences.weatherLocation),
     preferences.panels,
@@ -23,6 +27,8 @@ export default async function Home() {
         initialIndex={initialIndex}
         nightMode={preferences.nightMode}
         weatherLocation={preferences.weatherLocation}
+        productivityAlerts={preferences.productivityAlerts}
+        initialProductivity={initialProductivity}
       />
     </main>
   );

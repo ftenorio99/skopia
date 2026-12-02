@@ -143,12 +143,17 @@ O skopia é um instrumento de mesa: um celular deitado em paisagem, lido de rela
 ### Painel Produtividade
 
 - Duas abas no topo, "Pomodoro" e "Timer" (`role="tablist"`, alvo de 44 px), no estilo dos filtros do painel Tarefas: a aba atual com fundo `--muted` e texto `--accent`, a outra em `--muted-foreground`. Quando a aba de fora tem contagem rodando, o rótulo leva o restante em mono (`Timer · 04:12`); concluída, "· Concluído".
-- Tempo em `Atkinson Hyperlegible Mono` `tabular-nums` 64 px peso 600, `MM:SS` (acima de 99 minutos, os minutos crescem: `180:00`). Abaixo, a fase ("Foco", "Pausa curta", "Pausa longa"), "Timer" ou "Concluído" em 12 px maiúsculas com 0,08em em `--muted-foreground`, e "Pausado" ao lado em `--foreground` na contagem pausada.
+- Tempo em `Atkinson Hyperlegible Mono` `tabular-nums` 64 px peso 600, `MM:SS` (acima de 99 minutos, os minutos crescem: `180:00`). Abaixo, a fase ("Foco", "Pausa curta", "Pausa longa"), "Timer" ou "Concluído" em 12 px maiúsculas com 0,08em em `--muted-foreground` (no estado concluído, "Concluído" em `--accent` peso 600), e "Pausado" ao lado em `--foreground` na contagem pausada.
 - Botões de fase e de duração lado a lado, com alvo de 44 px: o nome em 14 px e a duração (`25 min`) em 12 px mono; o atual com `aria-pressed="true"`, fundo `--muted` e texto `--accent`.
 - Quatro marcadores de sessão de 10 px (borda de 1 px em `--accent`, preenchidos em `--accent`) e o texto `N sessões` em 12 px mono `--muted-foreground`.
 - Controles: o principal ("Iniciar", "Continuar", "Próxima fase" ou, no timer concluído, "Dispensar") em botão primário; "Pausar", "Reiniciar" e "Dispensar" do pomodoro em botão de borda (`--border`, texto `--foreground`). Sem transição nem escala: o único movimento do painel é o número contando.
 - Em paisagem, o tempo à esquerda e os botões à direita; em retrato, um sobre o outro.
 - Ação que falha: "Não foi possível salvar a ação. Tente de novo." abaixo dos botões, no formato de "Mensagem de erro de formulário". Rodapé com o `SourceStatus`; sem dado por falha, "Produtividade indisponível." e "Tentar de novo" (fantasma); sem sessão, "Sessão encerrada." e "Entrar".
+
+### Aviso de conclusão da produtividade
+
+- Exibido sobre o carrossel quando uma contagem conclui durante a sessão enquanto outro painel está ativo e o modo noturno está desligado.
+- Cartão discreto em `--card` com fio de 1 px em `--border`, ponto indicador em `--accent`, texto em 14 px ("Pomodoro concluído", "Timer concluído" ou ambos), botão "Abrir" em `--accent` e botão "Fechar" em `--muted-foreground`, ambos com alvo de pelo menos 44 px, sem cobrir "Configurações" nem bloquear a navegação.
 
 ### Alerta de preferência inválida
 
@@ -165,7 +170,7 @@ O skopia é um instrumento de mesa: um celular deitado em paisagem, lido de rela
 - Relógios (outros fusos) em cartões, até 4 itens, com campo de fuso IANA (`<datalist>` de fusos comuns), rótulo opcional (até 30 caracteres), botão "Remover" e botão "Adicionar relógio"; todo controle com alvo de pelo menos 44 px.
 - Local do clima em quatro campos (nome, latitude, longitude e fuso IANA) num cartão, com o nome até 40 caracteres e a ajuda de que os quatro vazios escondem o clima; todo campo com alvo de pelo menos 44 px.
 - Modo noturno em um cartão, com a caixa "Ativar modo noturno", os horários "Início" e "Fim" (`type="time"`, passo de 1 min) e a ajuda de que a janela mostra o relógio e o clima em tela escura e pausa as atualizações; todo controle com alvo de pelo menos 44 px.
-- Produtividade em um cartão, com "Foco", "Pausa curta" e "Pausa longa" (`type="number"`, 1 a 180, sufixo "min", números em mono) e a ajuda de que uma duração nova vale a partir da próxima fase; todo campo com alvo de pelo menos 44 px.
+- Produtividade em um cartão, com "Foco", "Pausa curta" e "Pausa longa" (`type="number"`, 1 a 180, sufixo "min", números em mono) e a ajuda de que uma duração nova vale a partir da próxima fase; abaixo de um fio em `--border`, o grupo de rádios "Alertas" ("Só visual", "Visual e vibração", "Visual e som"), o botão "Testar som" com o estado local do áudio, a caixa "Notificação do navegador" com o estado da permissão e o botão "Permitir notificações" quando não solicitada; todo controle com alvo de pelo menos 44 px.
 - Um botão primário "Salvar" grava tudo junto ("Salvando…" durante o envio). Sucesso: "Preferências salvas." em `--muted-foreground`, com `role="status"`. Erro: no formato de "Mensagem de erro de formulário".
 
 ## Histórico
@@ -176,3 +181,4 @@ O skopia é um instrumento de mesa: um celular deitado em paisagem, lido de rela
 - 2026-11-26: painel Clima, clima resumido no painel Hoje e local do clima em Configurações (issue #24).
 - 2026-11-27: modo noturno, com a escada de baixo brilho e o bloco em Configurações (issue #25).
 - 2026-11-27: painel Produtividade (pomodoro e timer) e bloco de durações em Configurações (issue #37).
+- 2026-12-01: destaque de conclusão e aviso global da produtividade, e controles de alerta em Configurações (issue #38).

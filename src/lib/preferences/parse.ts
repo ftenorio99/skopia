@@ -25,6 +25,12 @@ import {
   type PomodoroDurations,
 } from "./pomodoro-durations";
 import {
+  DEFAULT_PRODUCTIVITY_ALERTS,
+  isProductivityAlertMode,
+  isProductivityAlertsConfig,
+  type ProductivityAlertsConfig,
+} from "./productivity-alerts";
+import {
   isWeatherLocation,
   MAX_LATITUDE,
   MAX_LONGITUDE,
@@ -36,7 +42,14 @@ import {
 } from "./weather-location";
 
 export type InvalidField =
-  "theme" | "accent" | "panels" | "clocks" | "weatherLocation" | "nightMode" | "pomodoroDurations";
+  | "theme"
+  | "accent"
+  | "panels"
+  | "clocks"
+  | "weatherLocation"
+  | "nightMode"
+  | "pomodoroDurations"
+  | "productivityAlerts";
 
 // Colunas da tabela user_preferences que viram preferência.
 export type PreferencesRow = {
@@ -47,6 +60,7 @@ export type PreferencesRow = {
   weatherLocation?: unknown;
   nightMode?: unknown;
   pomodoroDurations?: unknown;
+  productivityAlerts?: unknown;
 };
 
 export type Preferences = {
@@ -57,6 +71,7 @@ export type Preferences = {
   weatherLocation: WeatherLocation | null;
   nightMode: NightModeConfig;
   pomodoroDurations: PomodoroDurations;
+  productivityAlerts: ProductivityAlertsConfig;
   // Campos com valor guardado que o app não reconhece: usam o padrão e aparecem no alerta.
   invalid: InvalidField[];
 };
@@ -160,7 +175,27 @@ export function parsePreferences(
     }
   }
 
-  return { theme, accent, panels, clocks, weatherLocation, nightMode, pomodoroDurations, invalid };
+  let productivityAlerts = DEFAULT_PRODUCTIVITY_ALERTS;
+  if (row?.productivityAlerts != null) {
+    if (isProductivityAlertsConfig(row.productivityAlerts)) {
+      const { alertMode, notifyOnComplete } = row.productivityAlerts;
+      productivityAlerts = { alertMode, notifyOnComplete };
+    } else {
+      invalid.push("productivityAlerts");
+    }
+  }
+
+  return {
+    theme,
+    accent,
+    panels,
+    clocks,
+    weatherLocation,
+    nightMode,
+    pomodoroDurations,
+    productivityAlerts,
+    invalid,
+  };
 }
 
 export type FormResult = { ok: true; value: PreferencesValue } | { ok: false; reason: string };
@@ -237,6 +272,9 @@ export function parsePreferencesForm(formData: FormData, panelIds: readonly stri
   const pomodoroResult = parsePomodoroForm(formData);
   if (!pomodoroResult.ok) return pomodoroResult;
 
+  const alertsResult = parseProductivityAlertsForm(formData);
+  if (!alertsResult.ok) return alertsResult;
+
   return {
     ok: true,
     value: {
@@ -251,6 +289,7 @@ export function parsePreferencesForm(formData: FormData, panelIds: readonly stri
       weatherLocation: weatherResult.value,
       nightMode: nightResult.value,
       pomodoroDurations: pomodoroResult.value,
+      productivityAlerts: alertsResult.value,
     },
   };
 }
@@ -277,6 +316,23 @@ function parsePomodoroForm(
     value[key] = minutes;
   }
   return { ok: true, value };
+}
+
+function parseProductivityAlertsForm(
+  formData: FormData,
+): { ok: true; value: ProductivityAlertsConfig } | { ok: false; reason: string } {
+  const alertMode = formData.get("productivityAlertMode");
+  if (!isProductivityAlertMode(alertMode)) {
+    return { ok: false, reason: "o modo de alerta da produtividade é inválido" };
+  }
+  const notifyRaw = formData.get("productivityNotify");
+  if (notifyRaw !== null && notifyRaw !== "on") {
+    return { ok: false, reason: "a notificação da produtividade é inválida" };
+  }
+  return {
+    ok: true,
+    value: { alertMode, notifyOnComplete: notifyRaw === "on" },
+  };
 }
 
 function parseNightModeForm(

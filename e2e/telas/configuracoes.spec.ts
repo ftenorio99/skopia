@@ -32,6 +32,18 @@ test("configuracoes padrao", async ({ page }, testInfo) => {
       { timeZone: "Europe/London", label: null },
     ],
     pomodoroDurations: { focus: 50, shortBreak: 10, longBreak: 30 },
+    productivityAlerts: { alertMode: "visual-sound", notifyOnComplete: true },
+  });
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "Notification", {
+      configurable: true,
+      value: class FakeNotification {
+        static permission: NotificationPermission = "granted";
+        static async requestPermission() {
+          return "granted" as NotificationPermission;
+        }
+      },
+    });
   });
   await page.goto("/settings");
   await expect(
@@ -66,4 +78,16 @@ test("configuracoes vazio", async ({ page }, testInfo) => {
   await expect(productivity.getByLabel("Pausa curta")).toHaveValue("5");
   await expect(productivity.getByLabel("Pausa longa")).toHaveValue("15");
   await shot(page, testInfo, "configuracoes", "vazio");
+});
+
+test("configuracoes indisponivel", async ({ page }, testInfo) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "Notification", { configurable: true, value: undefined });
+    Object.defineProperty(navigator, "vibrate", { configurable: true, value: undefined });
+  });
+  await page.goto("/settings");
+  const productivity = page.getByRole("group", { name: "Produtividade" });
+  await expect(productivity.getByText("Vibração indisponível neste navegador.")).toBeVisible();
+  await expect(productivity.getByText("Notificações indisponíveis neste navegador")).toBeVisible();
+  await shot(page, testInfo, "configuracoes", "indisponivel");
 });

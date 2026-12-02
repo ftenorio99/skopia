@@ -1,6 +1,7 @@
 "use client";
 
 import type { PomodoroDurations } from "@/lib/preferences/pomodoro-durations";
+import { unlockAudio } from "@/lib/productivity/alerts";
 import type { PomodoroAction, PomodoroMode, PomodoroView } from "@/lib/productivity/types";
 import { filledMarkers, sessionsLabel } from "@/lib/productivity/view";
 
@@ -36,8 +37,10 @@ function Controls({
   disabled: boolean;
   send: Send;
 }) {
-  const command = (action: Exclude<PomodoroAction["action"], "select-mode">) => () =>
+  const command = (action: Exclude<PomodoroAction["action"], "select-mode">) => () => {
+    if (action === "start") void unlockAudio();
     send({ kind: "pomodoro", action });
+  };
 
   if (status === "completed") {
     return (
@@ -117,7 +120,13 @@ export function PomodoroTab({
     <div className="grid gap-4 landscape:grid-cols-2 landscape:items-center">
       <div className="flex flex-col items-center gap-2">
         <CountdownDisplay view={view} clockOffsetMs={clockOffsetMs} expired={expired} />
-        <p className={LABEL_CLASS}>
+        <p
+          className={
+            status === "completed"
+              ? "text-xs font-semibold tracking-[0.08em] text-accent uppercase"
+              : LABEL_CLASS
+          }
+        >
           {status === "completed" ? "Concluído" : MODE_LABELS[view.mode]}
           {status === "paused" && <span className="ml-2 text-foreground">Pausado</span>}
         </p>

@@ -8,6 +8,26 @@ import Home from "./page";
 vi.mock("@/lib/auth/session", () => ({
   requireSession: vi.fn(async () => ({ user: { id: "user-1" } })),
 }));
+vi.mock("@/lib/productivity/store", () => ({
+  readProductivity: vi.fn(async () => ({
+    pomodoro: {
+      mode: "focus",
+      status: "idle",
+      durationMs: 1_500_000,
+      endsAt: null,
+      remainingMs: null,
+      completedFocus: 0,
+    },
+    timer: {
+      status: "idle",
+      durationMs: 300_000,
+      endsAt: null,
+      remainingMs: null,
+    },
+    durations: { focus: 25, shortBreak: 5, longBreak: 15 },
+    serverNow: "2026-12-01T22:00:00.000Z",
+  })),
+}));
 // Configuração com todos os painéis ocultos (CA6 da SPEC-8): um dado antigo, já que o salvar
 // de /settings recusa esse caso (SPEC-10).
 vi.mock("@/lib/preferences/current", () => ({

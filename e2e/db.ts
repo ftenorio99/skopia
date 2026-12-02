@@ -35,6 +35,7 @@ export type StoredPreferences = {
   weatherLocation?: unknown;
   nightMode?: unknown;
   pomodoroDurations?: unknown;
+  productivityAlerts?: unknown;
 };
 
 // Grava a linha como está, sem a validação do app. `panels`, `clocks` e `weatherLocation` vão
@@ -47,6 +48,7 @@ export async function setPreferences({
   weatherLocation,
   nightMode,
   pomodoroDurations,
+  productivityAlerts,
 }: StoredPreferences) {
   const id = await userId();
   const panelsJson = panels === undefined ? null : JSON.stringify(panels);
@@ -54,9 +56,10 @@ export async function setPreferences({
   const weatherJson = weatherLocation === undefined ? null : JSON.stringify(weatherLocation);
   const nightJson = nightMode === undefined ? null : JSON.stringify(nightMode);
   const pomodoroJson = pomodoroDurations === undefined ? null : JSON.stringify(pomodoroDurations);
+  const alertsJson = productivityAlerts === undefined ? null : JSON.stringify(productivityAlerts);
   await sql()`
-    insert into user_preferences (user_id, theme, accent, panels, clocks, weather_location, night_mode, pomodoro_durations)
-    values (${id}, ${theme}, ${accent}, ${panelsJson}::jsonb, ${clocksJson}::jsonb, ${weatherJson}::jsonb, ${nightJson}::jsonb, ${pomodoroJson}::jsonb)
+    insert into user_preferences (user_id, theme, accent, panels, clocks, weather_location, night_mode, pomodoro_durations, productivity_alerts)
+    values (${id}, ${theme}, ${accent}, ${panelsJson}::jsonb, ${clocksJson}::jsonb, ${weatherJson}::jsonb, ${nightJson}::jsonb, ${pomodoroJson}::jsonb, ${alertsJson}::jsonb)
     on conflict (user_id) do update
       set theme = excluded.theme,
           accent = excluded.accent,
@@ -64,7 +67,8 @@ export async function setPreferences({
           clocks = excluded.clocks,
           weather_location = excluded.weather_location,
           night_mode = excluded.night_mode,
-          pomodoro_durations = excluded.pomodoro_durations`;
+          pomodoro_durations = excluded.pomodoro_durations,
+          productivity_alerts = excluded.productivity_alerts`;
 }
 
 export async function getPreferenceRows() {

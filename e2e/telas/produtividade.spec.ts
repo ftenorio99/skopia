@@ -147,3 +147,27 @@ test("produtividade erro", async ({ page }, testInfo) => {
   await expect(region(page).getByText("Produtividade indisponível.")).toBeVisible();
   await shot(page, testInfo, "erro");
 });
+
+test("aviso-produtividade padrao", async ({ page }, testInfo) => {
+  await setTimerRow(focus({ status: "running", endsAt: new Date(Date.now() + 2_000) }));
+  await page.goto("/");
+  await expect(page.getByText("Pomodoro concluído")).toBeVisible({ timeout: 8_000 });
+  await page.screenshot({
+    path: `screenshots/aviso-produtividade--padrao--${testInfo.project.name}.png`,
+    fullPage: true,
+  });
+});
+
+test("aviso-produtividade simultaneo", async ({ page }, testInfo) => {
+  const endsAt = new Date(Date.now() + 2_000);
+  await setTimerRow(focus({ status: "running", endsAt }));
+  await setTimerRow(timer({ status: "running", endsAt }));
+  await page.goto("/");
+  await expect(page.getByText("Pomodoro concluído · Timer concluído")).toBeVisible({
+    timeout: 8_000,
+  });
+  await page.screenshot({
+    path: `screenshots/aviso-produtividade--simultaneo--${testInfo.project.name}.png`,
+    fullPage: true,
+  });
+});

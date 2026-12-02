@@ -1,7 +1,7 @@
 # SPEC-41: Mapa Windy embutido
 
 **Issue:** #41 · **PRD:** F9 · **Fonte do escopo:** — · **Classe:** implementacao-complexa · **Tamanho:** M
-**Status:** rascunho · **Atualizada em:** 2026-12-02
+**Status:** aprovada · **Atualizada em:** 2026-12-02
 
 > [!WARNING]
 > **Escalonamento normativo — Licenciamento do Windy (A5):** Os [Termos de Uso do Windy](https://account.windy.com/agreements/windy-terms-of-use) destinam *Free Services* a uso pessoal privado, mas na seção *Windy and Webcam embeddable widget* declaram: *"Embeddable widgets are intended for media use and are available at windy.com/widgets and via the webcam detail and Share button. The Windy logo must be present and clickable (leading to the Windy Website), and they are not allowed to be used by weather apps and other commercial websites."* O uso anterior do widget oficial na aplicação predecessora (Focus Dock) é registrado como **evidência de viabilidade técnica**, **não** como comprovação de licença. Embora o skopia seja um painel pessoal, privado, não comercial e não concorrente do Windy, a redação literal (*"intended for media use"*) mantém uma ambiguidade normativa residual. **Não se presume autorização do fornecedor nem se altera a arquitetura por causa dessa ambiguidade**: a aprovação (`spec-aprovada`) e a implementação permanecem bloqueadas até decisão explícita do mantenedor sobre o risco contratual restante.
@@ -142,3 +142,4 @@ Exibir o painel Mapa Windy (`windy`) no carrossel do skopia com o widget oficial
 - 2026-12-02: criação.
 - 2026-12-02: ajuste — registra uso anterior apenas como evidência de viabilidade técnica (não de licença), mantém decisões técnicas A1–A4 e inclui parecer conclusivo sobre o enquadramento de painel pessoal multifuncional (A5).
 - 2026-12-02: ajuste — detalha integralmente na spec os requisitos A1 (segurança de origem, testes negativos e `frame-src`), A2 (ciclo de vida, `mountId`, cancelamento/descarte e `weatherLocation`), A3 (aba oculta, distinção entre simulação e navegador real, e rede ao desmontar) e A4 (`title`, foco visível, teclado, ausência de aprisionamento de foco, alvos de 44 px e CA9), preservando A5.
+- 2026-12-02: aprovada.

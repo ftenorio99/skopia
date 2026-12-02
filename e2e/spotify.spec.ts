@@ -96,3 +96,120 @@ test("casos adversariais: sem sessão (401), CSRF Origin inválido (403) e origi
   const calls = await fakeSpotifyCalls();
   expect(calls).toHaveLength(0);
 });
+
+type Rect = { x: number; y: number; width: number; height: number };
+
+function intersects(a: Rect, b: Rect): boolean {
+  return a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
+}
+
+function insideViewport(box: Rect, width: number, height: number) {
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.y).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(width);
+  expect(box.y + box.height).toBeLessThanOrEqual(height);
+}
+
+for (const vp of [
+  { width: 390, height: 844 },
+  { width: 667, height: 375 },
+  { width: 1440, height: 900 },
+]) {
+  test(`regressão geométrica e acessibilidade em ${vp.width}×${vp.height} (F01–F04)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(vp);
+    await openSpotifyPanel(page);
+
+    const region = spotifyRegion(page);
+    const settingsBox = (await page.getByRole("link", { name: "Configurações" }).boundingBox())!;
+    const prevArrowBox = (await page
+      .getByRole("button", { name: "Painel anterior" })
+      .boundingBox())!;
+    const dotBoxes = await page
+      .getByRole("button", { name: /^Ir para o painel/ })
+      .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON() as Rect));
+
+    // Estado desconectado: seta < não sobrepõe texto nem botão Conectar Spotify
+    const connectBtn = region.getByRole("link", { name: "Conectar Spotify" });
+    const connectBox = (await connectBtn.boundingBox())!;
+    expect(intersects(connectBox, prevArrowBox)).toBe(false);
+    insideViewport(connectBox, vp.width, vp.height);
+    expect(connectBox.width).toBeGreaterThanOrEqual(44);
+    expect(connectBox.height).toBeGreaterThanOrEqual(44);
+
+    // Conecta via OAuth -> estado padrao (playing)
+    await connectBtn.click();
+    await expect(region.getByText("Midnight City")).toBeVisible();
+
+    const noHScroll = await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    );
+    expect(noHScroll).toBe(true);
+
+    // F01: SourceStatus não colide com Configurações
+    const statusBox = (await region.getByRole("status").last().boundingBox())!;
+    expect(intersects(statusBox, settingsBox)).toBe(false);
+    insideViewport(statusBox, vp.width, vp.height);
+
+    // F04: capa 1:1 visível, sem distorção e sem sobreposição com controles
+    const cover = region.getByRole("img", { name: /Capa de Hurry Up/ });
+    const coverBox = (await cover.boundingBox())!;
+    const natural = await cover.evaluate((img: HTMLImageElement) => ({
+      w: img.naturalWidth,
+      h: img.naturalHeight,
+    }));
+    expect(natural.w).toBeGreaterThan(0);
+    expect(natural.h).toBeGreaterThan(0);
+    expect(Math.abs(coverBox.width - coverBox.height)).toBeLessThanOrEqual(1);
+    insideViewport(coverBox, vp.width, vp.height);
+
+    // F02 & F03: todos os controles dentro do viewport, >= 44×44 px, sem colidir com pontos ou setas
+    const controlNames = [
+      "Aleatório",
+      "Faixa anterior",
+      "Pausar",
+      "Próxima faixa",
+      "Repetir desligado",
+      "Diminuir volume",
+      "Aumentar volume",
+    ];
+    for (const name of controlNames) {
+      const btn = region.getByRole("button", { name });
+      const box = (await btn.boundingBox())!;
+      insideViewport(box, vp.width, vp.height);
+      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(intersects(box, prevArrowBox)).toBe(false);
+      expect(intersects(box, coverBox)).toBe(false);
+      for (const dot of dotBoxes) {
+        expect(intersects(box, dot)).toBe(false);
+      }
+    }
+
+    // Interação real e foco por teclado
+    const plusBtn = region.getByRole("button", { name: "Aumentar volume" });
+    await plusBtn.focus();
+    await expect(plusBtn).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(region.getByText("68%")).toBeVisible();
+
+    // Estado vazio (204 idle): seta < não sobrepõe botão Abrir Spotify
+    await setFakeSpotifyState({ playerStatus: 204 });
+    await page.reload();
+    const openSpotifyLink = region.getByRole("link", { name: "Abrir Spotify" });
+    await expect(openSpotifyLink).toBeVisible();
+    const openBox = (await openSpotifyLink.boundingBox())!;
+    expect(intersects(openBox, prevArrowBox)).toBe(false);
+    insideViewport(openBox, vp.width, vp.height);
+
+    // Estado erro (502): seta < não sobrepõe Tentar de novo
+    await setFakeSpotifyState({ playerStatus: 502 });
+    await page.reload();
+    const retryBtn = region.getByRole("button", { name: "Tentar de novo" });
+    await expect(retryBtn).toBeVisible();
+    const retryBox = (await retryBtn.boundingBox())!;
+    expect(intersects(retryBox, prevArrowBox)).toBe(false);
+    insideViewport(retryBox, vp.width, vp.height);
+  });
+}

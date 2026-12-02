@@ -59,6 +59,18 @@ async function readBody(request: IncomingMessage): Promise<string> {
   return text;
 }
 
+const SYNTHETIC_ALBUM_ART =
+  "data:image/svg+xml;base64," +
+  Buffer.from(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">' +
+      '<rect width="128" height="128" fill="#161616"/>' +
+      '<rect x="6" y="6" width="116" height="116" rx="10" fill="none" stroke="#1DB954" stroke-width="4"/>' +
+      '<circle cx="64" cy="64" r="34" fill="#1DB954" fill-opacity="0.22" stroke="#1DB954" stroke-width="3"/>' +
+      '<circle cx="64" cy="64" r="10" fill="#eeeeee"/>' +
+      "</svg>",
+    "utf8",
+  ).toString("base64");
+
 async function handle(request: IncomingMessage, response: ServerResponse) {
   const method = request.method ?? "GET";
   const url = new URL(request.url ?? "/", "http://127.0.0.1");
@@ -140,7 +152,7 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
           name: "Hurry Up, We're Dreaming",
           images: [
             {
-              url: "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7",
+              url: SYNTHETIC_ALBUM_ART,
             },
           ],
         },

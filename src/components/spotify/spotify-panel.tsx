@@ -16,7 +16,7 @@ import type { SpotifyCommandAction, SpotifyRepeatState } from "@/lib/spotify/typ
 import { SpotifyLogo } from "./spotify-brand";
 
 const BUTTON_CLASS =
-  "inline-flex min-h-11 min-w-11 items-center justify-center rounded-base border border-border bg-muted px-3 text-sm font-medium text-foreground transition-colors hover:bg-card focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-45";
+  "inline-flex min-h-11 min-w-11 items-center justify-center rounded-base border border-border bg-muted px-2.5 text-sm font-medium text-foreground transition-colors hover:bg-card focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-45";
 
 const PRIMARY_LINK_CLASS =
   "inline-flex min-h-11 items-center justify-center rounded-base bg-primary px-4 text-sm font-semibold text-primary-foreground transition-transform duration-150 hover:opacity-90 active:scale-[0.96] focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring";
@@ -273,7 +273,7 @@ export function SpotifyPanel() {
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
               aria-label="Aleatório"
@@ -367,32 +367,35 @@ export function SpotifyPanel() {
   return (
     <section
       aria-label="Spotify"
-      className="flex h-full flex-col justify-between gap-3 rounded-base border border-border bg-card p-4"
+      className="relative flex h-full flex-col justify-center overflow-hidden pt-[max(0.5rem,env(safe-area-inset-top))] pr-[calc(max(0.5rem,env(safe-area-inset-right))+3rem)] pb-[calc(env(safe-area-inset-bottom)+2.75rem)] pl-[calc(max(0.5rem,env(safe-area-inset-left))+3rem)] portrait:pt-[calc(env(safe-area-inset-top)+4rem)]"
     >
-      <header className="flex items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-2">
+      <div className="mx-auto flex h-full max-h-120 w-full max-w-2xl flex-col justify-between gap-2 rounded-base border border-border bg-card p-3 sm:p-4">
+        <header className="flex min-w-0 items-center gap-2 pr-28 portrait:pr-0">
           <SpotifyLogo className="size-5 shrink-0" />
           <h2 className="text-base font-semibold text-foreground">Spotify</h2>
           {deviceName ? (
             <span className="truncate text-xs text-muted-foreground">· {deviceName}</span>
           ) : null}
+        </header>
+
+        {oauthNotice ? (
+          <p role="status" className="text-xs text-muted-foreground">
+            {oauthNotice}
+          </p>
+        ) : null}
+
+        {commandNotice ? (
+          <p role="alert" className="text-xs text-destructive">
+            {commandNotice}
+          </p>
+        ) : null}
+
+        {renderBody()}
+
+        <div className="flex min-h-5 items-center justify-end">
+          <SourceStatus snapshot={snapshot} />
         </div>
-        <SourceStatus snapshot={snapshot} />
-      </header>
-
-      {oauthNotice ? (
-        <p role="status" className="text-xs text-muted-foreground">
-          {oauthNotice}
-        </p>
-      ) : null}
-
-      {commandNotice ? (
-        <p role="alert" className="text-xs text-destructive">
-          {commandNotice}
-        </p>
-      ) : null}
-
-      {renderBody()}
+      </div>
     </section>
   );
 }

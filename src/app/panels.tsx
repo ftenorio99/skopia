@@ -4,15 +4,18 @@ import { ProductivityPanel } from "@/components/productivity/productivity-panel"
 import { TasksPanelServer } from "@/components/tasks/tasks-panel-server";
 import { TodayPanel } from "@/components/today/today-panel";
 import { WeatherPanel } from "@/components/weather/weather-panel";
+import { WindyMapPanel } from "@/components/windy-map/windy-map-panel";
 import type { PanelConfig } from "@/lib/panels/resolve-panels";
 import type { ClockConfig } from "@/lib/preferences/clocks";
 import type { WeatherLocation } from "@/lib/preferences/weather-location";
+import { DEFAULT_WINDY_EMBED_URL } from "@/lib/windy/config";
 
 // Registro de painéis da página inicial: id, título e conteúdo de cada um. A ordem, os ocultos
 // e o painel inicial vêm da configuração (SPEC-8).
 export function buildPanelRegistry(
   clocks: ClockConfig[] = [],
   weatherLocation: WeatherLocation | null = null,
+  windyEmbedUrl: string = DEFAULT_WINDY_EMBED_URL,
 ): Panel[] {
   return [
     {
@@ -24,6 +27,11 @@ export function buildPanelRegistry(
     { id: "tasks", title: "Tarefas", content: <TasksPanelServer /> },
     { id: "weather", title: "Clima", content: <WeatherPanel location={weatherLocation} /> },
     { id: "productivity", title: "Produtividade", content: <ProductivityPanel /> },
+    {
+      id: "windy",
+      title: "Mapa Windy",
+      content: <WindyMapPanel location={weatherLocation} embedBaseUrl={windyEmbedUrl} />,
+    },
   ];
 }
 

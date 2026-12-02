@@ -4,7 +4,7 @@ import { clearPreferences, closeDb } from "./db";
 
 // Testes de ponta a ponta do carrossel (SPEC-7), logados, em 667 x 375 px com toque.
 
-const TITLES = ["Hoje", "Agenda", "Tarefas", "Clima", "Produtividade"];
+const TITLES = ["Hoje", "Agenda", "Tarefas", "Clima", "Produtividade", "Spotify"];
 
 function panel(page: Page, position: number) {
   return page.locator(`[aria-label="${position + 1} de ${TITLES.length}: ${TITLES[position]}"]`);
@@ -121,12 +121,12 @@ test("para nas duas pontas", async ({ page }) => {
   await swipe(panel(page, 0), 200);
   await expectCurrent(page, 0);
 
-  await page.getByRole("button", { name: "Ir para o painel Produtividade" }).click();
-  await expectCurrent(page, 4);
+  await page.getByRole("button", { name: "Ir para o painel Spotify" }).click();
+  await expectCurrent(page, 5);
   await expect(page.getByRole("button", { name: "Próximo painel" })).toBeDisabled();
   await page.keyboard.press("ArrowRight");
-  await swipe(panel(page, 4), -200);
-  await expectCurrent(page, 4);
+  await swipe(panel(page, 5), -200);
+  await expectCurrent(page, 5);
 });
 
 test("setas e pontos têm alvo de toque de pelo menos 44 px", async ({ page }) => {

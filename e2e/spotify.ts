@@ -1,0 +1,47 @@
+// Acesso dos testes E2E ao Spotify falso (e2e/fake-spotify.ts), sem rede externa.
+
+export const SPOTIFY_PORT = 3104;
+export const SPOTIFY_URL = `http://127.0.0.1:${SPOTIFY_PORT}`;
+export const SPOTIFY_CLIENT_ID = "fake-spotify-client-id";
+export const SPOTIFY_CLIENT_SECRET = "fake-spotify-client-secret";
+// Chave fixa de 32 bytes apenas para o servidor E2E local.
+export const SPOTIFY_TEST_ENCRYPTION_KEY = "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=";
+
+export type FakeSpotifyState = {
+  authorizeOutcome?: "allow" | "deny";
+  tokenStatus?: number;
+  tokenError?: string;
+  playerStatus?: number;
+  retryAfter?: string;
+  isPlaying?: boolean;
+  volumePercent?: number | null;
+  supportsVolume?: boolean;
+  shuffleState?: boolean;
+  repeatState?: "off" | "track" | "context";
+  commandStatus?: number;
+  commandError?: string;
+};
+
+export type FakeSpotifyCall = {
+  method: string;
+  path: string;
+  query: string;
+};
+
+async function control(path: string, init?: RequestInit) {
+  const response = await fetch(`${SPOTIFY_URL}/__control/${path}`, init);
+  if (!response.ok) throw new Error(`spotify falso: ${path} respondeu ${response.status}`);
+  return response;
+}
+
+export async function setFakeSpotifyState(state: FakeSpotifyState) {
+  await control("state", { method: "POST", body: JSON.stringify(state) });
+}
+
+export async function fakeSpotifyCalls(): Promise<FakeSpotifyCall[]> {
+  return (await control("calls")).json() as Promise<FakeSpotifyCall[]>;
+}
+
+export async function resetFakeSpotify() {
+  await control("reset", { method: "POST" });
+}

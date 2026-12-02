@@ -2,11 +2,18 @@ import { defineConfig, devices } from "@playwright/test";
 
 import { KAIRO_PORT, KAIRO_TOKEN, KAIRO_URL } from "./e2e/kairo";
 import { OPEN_METEO_PORT, OPEN_METEO_URL } from "./e2e/open-meteo";
+import {
+  SPOTIFY_CLIENT_ID,
+  SPOTIFY_CLIENT_SECRET,
+  SPOTIFY_PORT,
+  SPOTIFY_TEST_ENCRYPTION_KEY,
+  SPOTIFY_URL,
+} from "./e2e/spotify";
 import { AUTH_FILE } from "./e2e/test-user";
 
 // Porta própria, para não conflitar com o `make dev` na 3000 (ADR 0003).
 const PORT = 3100;
-const baseURL = `http://localhost:${PORT}`;
+const baseURL = `http://127.0.0.1:${PORT}`;
 
 const e2eDatabaseUrl = process.env.E2E_DATABASE_URL;
 if (!e2eDatabaseUrl) {
@@ -65,6 +72,16 @@ export default defineConfig({
         FAKE_OPEN_METEO_PORT: String(OPEN_METEO_PORT),
       },
     },
+    // Spotify falso, no lugar da API real (SPEC-39).
+    {
+      command: "node e2e/fake-spotify.ts",
+      port: SPOTIFY_PORT,
+      reuseExistingServer: false,
+      timeout: 30_000,
+      env: {
+        FAKE_SPOTIFY_PORT: String(SPOTIFY_PORT),
+      },
+    },
     // Build de produção, como recomenda a doc do Next. Nunca reaproveita um servidor já de pé:
     // ele poderia estar ligado ao banco de desenvolvimento.
     {
@@ -82,6 +99,14 @@ export default defineConfig({
         KAIRO_API_TOKEN: KAIRO_TOKEN,
         // Sempre o Open-Meteo falso, mesmo com a API pública configurada no .env.
         OPEN_METEO_URL,
+        // Sempre o Spotify falso em loopback apenas no processo E2E.
+        SPOTIFY_ALLOW_UNSAFE_LOCAL_URLS: "1",
+        SPOTIFY_CLIENT_ID,
+        SPOTIFY_CLIENT_SECRET,
+        SPOTIFY_REDIRECT_URI: `${baseURL}/api/spotify/auth/callback`,
+        SPOTIFY_TOKEN_ENCRYPTION_KEY: SPOTIFY_TEST_ENCRYPTION_KEY,
+        SPOTIFY_ACCOUNTS_URL: SPOTIFY_URL,
+        SPOTIFY_API_URL: SPOTIFY_URL,
       },
     },
   ],

@@ -53,7 +53,7 @@ test("sem preferências, / abre em tema escuro, cor verde e painéis padrão, se
   });
   expect((await htmlState(page)).classes).toContain("dark");
   await expect(page.getByRole("region", { name: "Hoje" })).toBeInViewport();
-  await expect(page.getByRole("button", { name: /^Ir para o painel/ })).toHaveCount(5);
+  await expect(page.getByRole("button", { name: /^Ir para o painel/ })).toHaveCount(6);
   await expect(preferenceAlert(page)).toHaveCount(0);
 });
 
@@ -125,6 +125,7 @@ test("salvar grava as preferências, aplica tema e cor sem recarregar e / segue 
     "Ir para o painel Hoje",
     "Ir para o painel Clima",
     "Ir para o painel Produtividade",
+    "Ir para o painel Spotify",
   ]);
   await expect.poll(() => currentDot(page)).toBe("Ir para o painel Hoje");
   await expect(page.getByRole("region", { name: "Hoje" })).toBeInViewport();
@@ -286,8 +287,8 @@ test("Subir e Descer ficam desabilitados nas pontas e têm alvo de 44 px (CA13)"
   await page.goto("/settings");
 
   await expect(page.getByRole("button", { name: "Subir Hoje" })).toBeDisabled();
-  await expect(page.getByRole("button", { name: "Descer Produtividade" })).toBeDisabled();
-  for (const title of ["Hoje", "Agenda", "Tarefas", "Clima", "Produtividade"]) {
+  await expect(page.getByRole("button", { name: "Descer Spotify" })).toBeDisabled();
+  for (const title of ["Hoje", "Agenda", "Tarefas", "Clima", "Produtividade", "Spotify"]) {
     await expectMinTarget(page, page.getByRole("button", { name: `Subir ${title}` }));
     await expectMinTarget(page, page.getByRole("button", { name: `Descer ${title}` }));
   }

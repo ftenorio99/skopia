@@ -1,0 +1,184 @@
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+
+import { PanelScope } from "@/components/runtime/panel-scope";
+import { RefreshRuntimeProvider } from "@/components/runtime/refresh-runtime-provider";
+import type { SpotifyPlayerSnapshot } from "@/lib/spotify/types";
+
+import { SpotifyPanel } from "./spotify-panel";
+
+function renderWithRuntime(ui: React.ReactNode, { active = true, paused = false } = {}) {
+  return render(
+    <RefreshRuntimeProvider userId="user-1" paused={paused}>
+      <PanelScope panelId="spotify" current={active}>
+        {ui}
+      </PanelScope>
+    </RefreshRuntimeProvider>,
+  );
+}
+
+function playingSnapshot(
+  overrides: Partial<Extract<SpotifyPlayerSnapshot, { status: "playing" | "paused" }>> = {},
+) {
+  return {
+    status: "playing" as const,
+    progressMs: 65_000,
+    shuffleState: false,
+    repeatState: "off" as const,
+    track: {
+      id: "track-1",
+      name: "Midnight City",
+      artists: ["M83"],
+      albumName: "Hurry Up, We're Dreaming",
+      albumArtUrl: "https://i.scdn.co/image/cover-1",
+      durationMs: 243_000,
+      externalUrl: "https://open.spotify.com/track/1",
+    },
+    device: {
+      id: "dev-1",
+      name: "Mesa",
+      type: "Speaker",
+      volumePercent: 63,
+      supportsVolume: true,
+      isRestricted: false,
+    },
+    disallows: {
+      pausing: false,
+      resuming: false,
+      skippingPrev: false,
+      skippingNext: false,
+      togglingShuffle: false,
+      togglingRepeatContext: false,
+      togglingRepeatTrack: false,
+    },
+    ...overrides,
+  };
+}
+
+describe("SpotifyPanel", () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  test("distingue não configurado, desconectado, expirado, idle, erro 429 e 502", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ error: "spotify_not_configured" }), { status: 503 }),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+    const view = renderWithRuntime(<SpotifyPanel />);
+    await waitFor(() =>
+      expect(screen.getByText("Spotify não configurado no servidor.")).toBeTruthy(),
+    );
+    view.unmount();
+
+    fetchMock.mockResolvedValueOnce(
+      new Response(JSON.stringify({ status: "disconnected" }), { status: 200 }),
+    );
+    const view2 = renderWithRuntime(<SpotifyPanel />);
+    await waitFor(() =>
+      expect(screen.getByRole("link", { name: "Conectar Spotify" })).toBeTruthy(),
+    );
+    view2.unmount();
+
+    fetchMock.mockResolvedValueOnce(
+      new Response(JSON.stringify({ error: "spotify_unauthorized" }), { status: 403 }),
+    );
+    const view3 = renderWithRuntime(<SpotifyPanel />);
+    await waitFor(() =>
+      expect(screen.getByRole("link", { name: "Reconectar Spotify" })).toBeTruthy(),
+    );
+    view3.unmount();
+
+    fetchMock.mockResolvedValueOnce(
+      new Response(JSON.stringify({ status: "idle" }), { status: 200 }),
+    );
+    const view4 = renderWithRuntime(<SpotifyPanel />);
+    await waitFor(() => {
+      const link = screen.getByRole("link", { name: "Abrir Spotify" });
+      expect(link.getAttribute("href")).toBe("https://open.spotify.com");
+    });
+    view4.unmount();
+
+    fetchMock.mockResolvedValueOnce(
+      new Response(JSON.stringify({ error: "spotify_rate_limited", retryAfterSeconds: 45 }), {
+        status: 429,
+      }),
+    );
+    const view5 = renderWithRuntime(<SpotifyPanel />);
+    await waitFor(() =>
+      expect(screen.getByText(/Limite de requisições do Spotify atingido.*45 s/)).toBeTruthy(),
+    );
+    view5.unmount();
+
+    fetchMock.mockResolvedValueOnce(
+      new Response(JSON.stringify({ error: "spotify_unavailable" }), { status: 502 }),
+    );
+    const view6 = renderWithRuntime(<SpotifyPanel />);
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Tentar de novo" })).toBeTruthy(),
+    );
+    view6.unmount();
+  });
+
+  test("renderiza capa 1:1 limpa, metadados com link, volume 63±5 e alvos >= 44px", async () => {
+    const fetchMock = vi.fn(async (input: string | URL, init?: RequestInit) => {
+      if (String(input) === "/api/spotify/player") {
+        return new Response(JSON.stringify(playingSnapshot()), { status: 200 });
+      }
+      if (String(input) === "/api/spotify/player/command" && init?.method === "POST") {
+        return new Response(JSON.stringify({ ok: true }), { status: 200 });
+      }
+      return new Response("{}", { status: 404 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    renderWithRuntime(<SpotifyPanel />);
+
+    await waitFor(() => expect(screen.getByText("Midnight City")).toBeTruthy());
+    expect(screen.getByRole("link", { name: "Midnight City" }).getAttribute("href")).toBe(
+      "https://open.spotify.com/track/1",
+    );
+    const cover = screen.getByRole("img", { name: /Capa de Hurry Up/ });
+    expect(cover.className).toContain("aspect-square");
+    expect(screen.getByText("63%")).toBeTruthy();
+
+    const plusBtn = screen.getByRole("button", { name: "Aumentar volume" });
+    expect(plusBtn.className).toContain("min-h-11");
+    expect(plusBtn.className).toContain("min-w-11");
+    fireEvent.click(plusBtn);
+
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(
+        "/api/spotify/player/command",
+        expect.objectContaining({
+          method: "POST",
+          body: JSON.stringify({ action: "volume", percent: 68 }),
+        }),
+      ),
+    );
+  });
+
+  test("suspende consultas quando painel está fora da tela ou em modo noturno", async () => {
+    const fetchMock = vi.fn(
+      async () => new Response(JSON.stringify({ status: "idle" }), { status: 200 }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const view1 = renderWithRuntime(<SpotifyPanel />, { active: false });
+    await new Promise((r) => setTimeout(r, 50));
+    expect(fetchMock).not.toHaveBeenCalled();
+    view1.unmount();
+
+    const view2 = renderWithRuntime(<SpotifyPanel />, { active: true, paused: true });
+    await new Promise((r) => setTimeout(r, 50));
+    expect(fetchMock).not.toHaveBeenCalled();
+    view2.unmount();
+  });
+});

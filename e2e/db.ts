@@ -27,6 +27,11 @@ export async function clearPreferences() {
   await sql()`delete from user_preferences`;
 }
 
+export async function clearSpotify() {
+  await sql()`delete from spotify_oauth_states`;
+  await sql()`delete from spotify_connections`;
+}
+
 export type StoredPreferences = {
   theme?: string | null;
   accent?: string | null;

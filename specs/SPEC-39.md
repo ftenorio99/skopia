@@ -11,78 +11,93 @@ Ao concluir esta issue, o usuário autenticado no skopia consegue conectar e des
 
 ## Comportamento esperado
 
-### 1. Fluxo OAuth exclusivamente no servidor e proteção contra CSRF / open redirect
-1. **Início da conexão (`GET /api/spotify/auth/start?origin=panel|settings`):**
-   - Exige sessão autenticada no skopia (`src/proxy.ts` + `requireSession()`). Sem sessão, redireciona para `/login` (ou responde `401`).
-   - Verifica se `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `SPOTIFY_REDIRECT_URI` e `SPOTIFY_TOKEN_ENCRYPTION_KEY` estão configuradas e válidas; caso contrário, redireciona para a origem permitida com `?spotify=not_configured` (ou responde `503 { error: "spotify_not_configured" }` quando `Accept: application/json`).
-   - Valida `origin` contra uma lista restrita de destinos internos permitidos (`panel` → `/?panel=spotify`; `settings` → `/settings`), descartando qualquer URL arbitrária ou externa (prevenção de open redirect; padrão `panel` se ausente ou inválido → `400` se malformado/malicioso, ou `panel`/`settings` estritamente enumerados).
-   - Gera `state` aleatório de 32 bytes (`crypto.randomBytes(32).toString("base64url")`) e `code_verifier` PKCE S256 (`code_challenge = base64url(sha256(code_verifier))`), gravando o hash SHA-256 do `state`, `userId`, `sessionId` (ID da sessão Better Auth), `origin`, `codeVerifierEnc` (cifrado) e `expiresAt` (10 minutos) na tabela `spotify_oauth_states`.
-   - Redireciona (`302`) para `<SPOTIFY_ACCOUNTS_URL>/authorize` com `response_type=code`, `client_id`, `scope="user-read-playback-state user-read-currently-playing user-modify-playback-state"`, `redirect_uri`, `state` e `code_challenge` (`code_challenge_method=S256`).
+### 1. Contrato HTTP determinístico e proteção dos endpoints (A1, A4)
+1. **Ausência de sessão skopia (`src/proxy.ts` + `requireSession()`):**
+   - **Endpoints de API JSON** (`GET /api/spotify/player`, `POST /api/spotify/player/command`, `DELETE /api/spotify/auth`): respondem **sempre** `401` `{ "error": "unauthorized" }` com `Cache-Control: no-store`.
+   - **Endpoints de navegação OAuth** (`GET /api/spotify/auth/start`, `GET /api/spotify/auth/callback`): redirecionam **sempre** (`302`) para `/login` com `Cache-Control: no-store`.
+2. **Proteção CSRF adicional (`requireSession()` não basta sozinho):**
+   - `POST /api/spotify/player/command` e `DELETE /api/spotify/auth`: exigem `Content-Type: application/json` (no `POST`) e validam `Origin` (ou, se ausente, `Referer` + `Sec-Fetch-Site: same-origin`) contra a origem do servidor (`BETTER_AUTH_URL` / `request.nextUrl.origin`). Origem ausente ou não autorizada responde `403` `{ "error": "forbidden_origin" }` (`Cache-Control: no-store`), sem chamadas externas nem alterações no banco.
+   - `GET /api/spotify/auth/start`: rejeita `Sec-Fetch-Site: cross-site` com `403` `{ "error": "forbidden_origin" }` (`Cache-Control: no-store`); quando `Sec-Fetch-Site === "same-origin"`, exige `Referer` da mesma origem.
+3. **Headers obrigatórios nos fluxos OAuth e API:**
+   - Todas as respostas de `/api/spotify/*` incluem `Cache-Control: no-store`.
+   - Os redirects de `/api/spotify/auth/start` e `/api/spotify/auth/callback` incluem `Referrer-Policy: no-referrer`.
+
+### 2. Fluxo OAuth, consumo atômico de `state` e prevenção de open redirect (A1, A2, A8)
+1. **Início da conexão (`GET /api/spotify/auth/start`):**
+   - Parâmetro `origin`: se ausente (não enviado na query), assume `"panel"` (`/?panel=spotify`); aceita estritamente `"panel"` ou `"settings"`. Qualquer outro valor (incluindo string vazia `?origin=`, URL externa ou path arbitrário) responde **`400` `{ "error": "invalid_request" }`** com `Cache-Control: no-store`, **sem** redirect e **sem** criar registro em `spotify_oauth_states`.
+   - Se a configuração Spotify estiver ausente ou inválida (inclusive `SPOTIFY_REDIRECT_URI` inválido), redireciona (`302`) para o destino interno resolvido (`/?panel=spotify&spotify=not_configured` ou `/settings?spotify=not_configured`).
+   - Remove estados expirados (`DELETE FROM spotify_oauth_states WHERE expires_at <= now()`).
+   - Gera `state` aleatório de 32 bytes (`crypto.randomBytes(32).toString("base64url")`) e `code_verifier` PKCE S256 (`code_challenge = base64url(sha256(code_verifier))`), gravando o hash SHA-256 do `state`, `userId`, `sessionId` (ID da sessão Better Auth), `origin`, `codeVerifierEnc` (cifrado) e `expiresAt` (TTL de **10 minutos**) em `spotify_oauth_states`.
+   - Redireciona (`302`) para `<SPOTIFY_ACCOUNTS_URL>/authorize` com `response_type=code`, `client_id`, `scope="user-read-playback-state user-read-currently-playing user-modify-playback-state"`, `redirect_uri`, `state` e, conforme decisão do mantenedor sobre o contrato oficial (ver seção **Decisões** e **Riscos**), parâmetros de PKCE S256 (`code_challenge`, `code_challenge_method=S256`).
 2. **Callback (`GET /api/spotify/auth/callback`):**
-   - Exige sessão autenticada no skopia (`requireSession()`).
-   - Lê `state`, `code` e `error` da query string. Se `state` estiver ausente ou vazio, redireciona para `/?panel=spotify&spotify=error`.
-   - Consome o registro de `spotify_oauth_states` **atomicamente** em uma única operação `DELETE FROM spotify_oauth_states WHERE state_hash = $1 RETURNING *` (garantia de **uso único** contra replay e duplo envio).
-   - Se nenhum registro for retornado: redireciona para `/?panel=spotify&spotify=expired`.
-   - Valida que `row.expiresAt > now`, `row.userId === session.user.id` e `row.sessionId === session.session.id` (vinculação à sessão autenticada e proteção contra CSRF). Se expirado → redireciona para o destino mapeado de `row.origin` com `?spotify=expired`; se `userId`/`sessionId` divergir → rejeita com `403` / redireciona com `?spotify=error` sem gravar tokens.
-   - Se o Spotify retornou `error=access_denied`: redireciona para o destino mapeado de `row.origin` com `?spotify=cancelled`. Se retornou outro `error` ou `code` ausente: redireciona com `?spotify=error`.
-   - Troca `code` + `code_verifier` + `client_id` + `client_secret` em `POST <SPOTIFY_ACCOUNTS_URL>/api/token`. Em falha da troca: redireciona para o destino mapeado com `?spotify=error`.
-   - Cifra `access_token` e `refresh_token` com AES-256-GCM (nonce único por operação), faz upsert em `spotify_tokens` para `session.user.id` e redireciona (`302`) para o destino mapeado (`/?panel=spotify&spotify=connected` ou `/settings?spotify=connected`), com `Cache-Control: no-store`.
-3. **Estados de retorno OAuth visíveis na UI:**
-   - Tanto no painel Spotify quanto em `/settings`, o parâmetro `?spotify=` exibe feedback claro e distinto para `connected` (autorização concluída), `cancelled` (autorização cancelada pelo usuário), `expired` (solicitação expirada, peça para tentar novamente) e `error` / `not_configured` (autorização malsucedida ou Spotify não configurado).
-4. **Desconexão explícita (`/settings`):**
-   - Disponível exclusivamente na seção "Integrações" de `/settings` (não no painel do carrossel), com passo de confirmação explícita ("Desconectar Spotify" → diálogo/confirmação "Confirmar desconexão" / "Cancelar").
-   - Ao confirmar, `DELETE /api/spotify/auth` (protegido por `requireSession()`) remove a linha de `spotify_tokens` do usuário no PostgreSQL, limpa o estado local e exibe mensagem confirmando a desconexão local com link e instrução para revogar o acesso diretamente na conta Spotify (`https://www.spotify.com/account/apps/`).
+   - Lê `state`, `code` e `error` da query string. Se `state` estiver ausente ou vazio, redireciona (`302`) para `/?panel=spotify&spotify=error`.
+   - Consome o `state` **atomicamente vinculado ao usuário e à sessão atual** em uma única operação:
+     `DELETE FROM spotify_oauth_states WHERE state_hash = $1 AND user_id = $2 AND session_id = $3 RETURNING *`
+   - **Isolamento entre sessões:** se outra sessão ou outro usuário tentar usar o `state` legítimo, a cláusula `WHERE` não casa, o `state` legítimo **não** é consumido, nenhum token é gravado e a requisição estranha é redirecionada para `/?panel=spotify&spotify=expired`.
+   - **Replay / callback duplicado:** como o primeiro callback remove o registro atomicamente, qualquer chamada subsequente com o mesmo `state` não encontra registro e redireciona para `/?panel=spotify&spotify=expired` sem chamar `/api/token`.
+   - **Expiração:** se o registro retornado tiver `expiresAt <= now`, redireciona para o destino mapeado de `row.origin` (`/?panel=spotify` ou `/settings`) com `?spotify=expired`.
+   - **Cancelamento / erro do provedor:** se `error=access_denied`, redireciona para o destino mapeado com `?spotify=cancelled`. Se houver outro `error` ou `code` ausente, redireciona com `?spotify=error`.
+   - **Troca de código por tokens (`POST <SPOTIFY_ACCOUNTS_URL>/api/token`):** usa `redirect: "manual"` e timeout de **5.000 ms**. Em falha na troca ou resposta inválida, redireciona para o destino mapeado com `?spotify=error`.
+   - **Persistência da conexão:** gera um novo `connectionId` (UUID v4), cifra `access_token` e `refresh_token` com AES-256-GCM (nonce único de 12 bytes por valor), faz upsert em `spotify_tokens` para `session.user.id` (zerando `rateLimitedUntil = null`) e redireciona (`302`) para o destino mapeado (`/?panel=spotify&spotify=connected` ou `/settings?spotify=connected`).
+3. **Desconexão explícita (`/settings`):**
+   - Disponível exclusivamente na seção "Integrações" de `/settings`, com confirmação explícita ("Desconectar Spotify" → "Confirmar desconexão" / "Cancelar").
+   - Ao confirmar, `DELETE /api/spotify/auth` remove a linha de `spotify_tokens` do usuário no PostgreSQL, retorna `200 { "disconnected": true }` e a UI exibe instrução e link para revogar o acesso diretamente na conta Spotify (`https://www.spotify.com/account/apps/`).
 
-### 2. Armazenamento cifrado, comportamento da chave e ausência de segredos em logs
-- A tabela `spotify_tokens` persiste `accessTokenEnc`, `refreshTokenEnc`, `expiresAt` e `scope` por `userId` (`user.id`).
+### 3. Armazenamento cifrado, comportamento da chave e sigilo em logs (A4)
+- A tabela `spotify_tokens` persiste `connectionId`, `accessTokenEnc`, `refreshTokenEnc`, `expiresAt`, `scope`, `rateLimitedUntil` e `updatedAt` por `userId` (`user.id`).
 - Cifra simétrica **AES-256-GCM** (`node:crypto`):
-  - Chave dedicada em `SPOTIFY_TOKEN_ENCRYPTION_KEY` (32 bytes codificados em base64 ou hex de 64 caracteres), **estritamente separada de `BETTER_AUTH_SECRET`** (sem fallback).
-  - Cada operação de cifra (inclusão, renovação ou atualização) gera um **nonce/IV criptográfico único de 12 bytes** (`crypto.randomBytes(12)`), armazenado no formato versionado `v1:<iv_b64>:<authTag_b64>:<ciphertext_b64>`.
-- **Ausência, alteração ou invalidade da chave:**
-  - Se `SPOTIFY_TOKEN_ENCRYPTION_KEY` estiver ausente ou com formato/tamanho inválido (≠ 32 bytes), a aplicação sobe e o `next build` passa normalmente (ADR 0006), mas qualquer endpoint `/api/spotify/*` responde `503 { error: "spotify_not_configured" }`.
-  - Se a chave for rotacionada/alterada com tokens já gravados, a verificação do `authTag` do GCM falha na decifração: o servidor trata o registro como ilegível/inválido sem vazar dados nos logs, remove ou invalida o token corrompido (ou solicita nova conexão) e responde `403 { error: "spotify_unauthorized" }` para o usuário reconectar.
-- **Logs:** nenhum log do servidor, resposta HTTP ou mensagem de erro registra `access_token`, `refresh_token`, `client_secret`, `SPOTIFY_TOKEN_ENCRYPTION_KEY`, `code`, `code_verifier` ou o corpo bruto das respostas do Spotify.
+  - Chave dedicada em `SPOTIFY_TOKEN_ENCRYPTION_KEY` (32 bytes em base64 ou 64 caracteres hex), **estritamente separada de `BETTER_AUTH_SECRET`** (sem fallback).
+  - Cada operação de cifra gera um **nonce/IV criptográfico único de 12 bytes** (`crypto.randomBytes(12)`), armazenado como `v1:<iv_b64>:<authTag_b64>:<ciphertext_b64>`.
+- **Ausência, invalidade ou alteração da chave:**
+  - Sem `SPOTIFY_TOKEN_ENCRYPTION_KEY` válida (≠ 32 bytes), o app sobe e `next build` passa (ADR 0006), mas endpoints `/api/spotify/*` respondem `503 { "error": "spotify_not_configured" }` (ou redirect `?spotify=not_configured` em `start`).
+  - Se a chave for alterada com tokens já gravados, a falha de verificação do `authTag` na decifração é tratada de forma segura sem vazar dados em logs: invalida/remove o registro ilegível daquela geração e responde `403 { "error": "spotify_unauthorized" }` para o usuário reconectar.
+- **Sigilo:** `access_token`, `refresh_token`, `client_secret`, `SPOTIFY_TOKEN_ENCRYPTION_KEY`, `code`, `code_verifier`, `state` e corpos brutos de erro do Spotify **nunca** aparecem em respostas HTTP, logs de aplicação, URLs persistidas ou mensagens de erro.
 
-### 3. Renovação concorrente segura e expiração/revogação
-- Antes de chamar `GET /me/player` ou endpoints de controle, o servidor verifica `expiresAt` com margem de segurança de 60 segundos (`expiresAt <= now + 60_000`).
-- **Concorrência entre requisições e abas:** a leitura/renovação usa trava transacional no PostgreSQL (`SELECT ... FOR UPDATE` na linha de `spotify_tokens` do usuário em transação + single-flight em memória por `userId`). Se outra requisição/aba já renovou o token enquanto a segunda aguardava a trava, a segunda lê o `access_token` e `expires_at` recém-persistidos e **não** dispara uma segunda chamada a `/api/token`.
-- **Preservação do `refresh_token`:** se a resposta de `POST /api/token` com `grant_type=refresh_token` omitir `refresh_token`, o servidor **preserva** o `refresh_token` anterior cifrado no banco (cifrando novamente com novo nonce ou mantendo o registro íntegro).
-- **Revogação e expiração:** se `/api/token` responder `400` (`invalid_grant`) ou `401`, ou se a Web API responder `401` após o token válido ter sido revogado externamente, o servidor remove o registro inválido em `spotify_tokens` e responde `403 { error: "spotify_unauthorized" }` (`Cache-Control: no-store`).
+### 4. Concorrência entre renovação, callback e desconexão (A3)
+- **Identidade de geração (`connectionId`):** cada nova conexão OAuth gravada pelo callback atribui um novo `connectionId` (UUID v4).
+- **Renovação concorrente segura:**
+  1. Antes de consultar a Web API, uma transação curta com `SET LOCAL lock_timeout = '3000ms'` e `SELECT ... FROM spotify_tokens WHERE user_id = $1 FOR UPDATE` lê a geração atual (`expectedConnectionId`) e verifica `expiresAt > now + 60_000`.
+  2. Se precisar renovar, o servidor deduplica em memória por `(userId, expectedConnectionId)` (single-flight) e **não** mantém a trava do banco aberta durante a chamada HTTP externa a `/api/token` (timeout de **5.000 ms**).
+  3. Ao concluir a chamada a `/api/token`, abre transação curta com `SET LOCAL lock_timeout = '3000ms'` e `SELECT ... FOR UPDATE`:
+     - **Se a linha foi removida** (desconexão explícita ocorreu durante o refresh em voo): **não** reinsere nem restaura a conexão; descarta o resultado e responde `200 { "status": "disconnected" }` (ou `403 { "error": "spotify_unauthorized" }` em comando).
+     - **Se `row.connectionId !== expectedConnectionId`** (nova conexão OAuth concluída durante o refresh atrasado): **descarta** o resultado antigo (tanto sucesso quanto falha `invalid_grant`), preservando integralmente os tokens da conexão mais recente.
+     - **Se `row.connectionId === expectedConnectionId`**: atualiza `accessTokenEnc`, `expiresAt` e `refreshTokenEnc` (preservando o `refresh_token` anterior cifrado com novo nonce caso a resposta do Spotify omita `refresh_token`); em `invalid_grant` / `401`, executa `DELETE FROM spotify_tokens WHERE user_id = $1 AND connection_id = $2` e responde `403 { "error": "spotify_unauthorized" }`.
 
-### 4. Estados de disponibilidade, reprodução, rate limits e comandos
-O endpoint `GET /api/spotify/player` consulta preferencialmente **`GET <SPOTIFY_API_URL>/v1/me/player`** como fonte única de estado (sem chamadas redundantes) e mapeia todos os **9 estados** distintos na UI:
+### 5. Segurança das origens externas e validação de Redirect URI (A7)
+- **Origens externas em produção (`NODE_ENV === "production"`):**
+  - `SPOTIFY_ACCOUNTS_URL` aceita apenas `https://accounts.spotify.com` (padrão quando omitida) e `SPOTIFY_API_URL` aceita apenas `https://api.spotify.com` (padrão quando omitida). Qualquer outro valor em produção resulta em configuração inválida (`503 spotify_not_configured`), sem enviar credenciais ou tokens.
+  - Endpoints alternativos (`http://127.0.0.1:<porta>`) são aceitos **somente** fora de produção (`NODE_ENV !== "production"`) para o servidor fake de testes.
+  - Toda requisição HTTP externa usa `redirect: "manual"` e `AbortSignal.timeout(5_000)`: qualquer `3xx` externo é tratado como erro (`502 spotify_unavailable`), impedindo vazamento de credenciais ou tokens por redirecionamento.
+- **Validação de `SPOTIFY_REDIRECT_URI`:**
+  - Em produção: exige URL `https://` válida, sem usuário/senha nem fragmento `#`.
+  - Fora de produção: exige URL `https://` ou `http://127.0.0.1:<porta>/...` / `http://[::1]:<porta>/...` (rejeitando `localhost`, conforme regra oficial do Spotify).
 
-| # | Estado | Origem / Resposta | Exibição e ações no painel Spotify |
-|---|---|---|---|
-| 1 | **Spotify não configurado** | `503 { error: "spotify_not_configured" }` | Aviso claro de integração não configurada no servidor; sem botão de conectar nem polling contínuo de erro. |
-| 2 | **Conta não conectada** | `200 { status: "disconnected" }` (sem tokens no banco) | Mensagem orientando conectar a conta e botão **"Conectar Spotify"** (`GET /api/spotify/auth/start?origin=panel`). |
-| 3 | **Autorização expirada** | `403 { error: "spotify_unauthorized" }` | Aviso de autorização expirada/revogada (distinto de sessão do skopia) e botão **"Reconectar Spotify"**. |
-| 4 | **Sem reprodução disponível** | `GET /me/player` retorna `204 No Content` → servidor responde `200 { status: "idle" }` | **Não** é tratado como erro de autenticação. Exibe "Nada tocando no momento", orientação para abrir o Spotify e iniciar reprodução em um dispositivo compatível, e link externo **"Abrir Spotify"** (`https://open.spotify.com`). Controles desabilitados/ocultos. |
-| 5 | **Reprodução pausada** | `200 { status: "paused", ... }` (`is_playing: false`) | Capa 1:1 limpa, faixa, artista, álbum, progresso, nome do dispositivo ativo, atribuição Spotify e controles habilitados conforme `actions.disallows`. |
-| 6 | **Reprodução ativa** | `200 { status: "playing", ... }` (`is_playing: true`) | Igual ao estado pausado, com botão de pausa ativo e barra de progresso/tempo. |
-| 7 | **Dispositivo indisponível ou restrito** | Comando retorna `404 NO_ACTIVE_DEVICE`, `403` (restrição/Premium) ou `device.supports_volume === false` / `actions.disallows` | Controles não suportados pelo dispositivo ou estado ficam **desabilitados** (e volume indisponível mostra indicação sem enviar comando inválido). Se um comando ainda assim receber `NO_ACTIVE_DEVICE` ou `403`, exibe aviso orientando iniciar/verificar dispositivo Premium no Spotify, sem assumir efeito local. |
-| 8 | **Limitação de requisições** | `429 { error: "spotify_rate_limited", retryAfterSeconds }` (com cabeçalho `Retry-After` preservado) | Exibe aviso de limite temporário do Spotify e respeita o intervalo `Retry-After` antes da próxima consulta automática. |
-| 9 | **Serviço temporariamente indisponível** | `502 { error: "spotify_unavailable" \| "spotify_invalid_response" }` | Exibe estado de indisponibilidade temporária com botão manual **"Tentar de novo"**. |
+### 6. Rate limits, efeitos indeterminados, estados e volume (A5, A6)
+- **Rate limit (`Retry-After`) compartilhado entre abas, leituras e comandos:**
+  - Ao receber HTTP `429` do Spotify, lê `Retry-After` (inteiro em segundos; se ausente, inválido ou `<= 0`, aplica fallback de **30 segundos**).
+  - Grava `rateLimitedUntil = now + retryAfterSeconds * 1000` em `spotify_tokens` para o `userId`.
+  - Enquanto `now < rateLimitedUntil`, **nenhuma** consulta periódica, atualização manual (`GET /api/spotify/player`) ou comando (`POST /api/spotify/player/command`) chama a API do Spotify: responde imediatamente `429` `{ "error": "spotify_rate_limited", "retryAfterSeconds": <restante> }` com cabeçalho `Retry-After: <restante>` e `Cache-Control: no-store`.
+- **Comandos e efeitos indeterminados (`POST /api/spotify/player/command`):**
+  - Ações: `play`, `pause`, `next`, `previous`, `shuffle` (`state: boolean`), `repeat` (`state: "track" | "context" | "off"`), `volume` (`percent`: **qualquer inteiro de `0` a `100`**, sem exigir múltiplo de 5).
+  - Botões de volume `-` e `+` na UI calculam `Math.max(0, current - 5)` e `Math.min(100, current + 5)` (ex.: `63% + 5 = 68%`, `63% - 5 = 58%`, `98% + 5 = 100%`, `2% - 5 = 0%`), com valor visível, alvos ≥ 44 × 44 px e **sem** slider contínuo.
+  - **Comandos simultâneos e sem estado otimista permanente:** enquanto um comando estiver em voo, os controles ficam desabilitados/bloqueados para novo envio até a resposta, sem aplicar valor otimista permanente na UI.
+  - **Efeitos indeterminados:** em timeout (5.000 ms), erro de rede, `404 NO_ACTIVE_DEVICE`, `403`, `429` ou `502`, **nunca** repetir automaticamente `next`, `previous` ou qualquer comando; exibir aviso adequado e aguardar observação do estado externo (`GET /me/player`, respeitando `rateLimitedUntil`) antes de sugerir nova ação, sem loops adicionais.
+  - Após comando `200`, dispara uma única leitura controlada via `runtime.refresh(spotifySource)` (~300 ms), sem criar timers paralelos.
+- **9 estados distintos na UI** (a partir de `GET /me/player` como fonte única):
+  1. **Spotify não configurado** (`503 spotify_not_configured`)
+  2. **Conta não conectada** (`200 { status: "disconnected" }`, botão "Conectar Spotify")
+  3. **Autorização expirada** (`403 spotify_unauthorized`, botão "Reconectar Spotify")
+  4. **Sem reprodução disponível** (`GET /me/player` → `204 No Content` → `200 { status: "idle" }`; não é erro de auth; orienta iniciar reprodução e oferece link "Abrir Spotify" `https://open.spotify.com`)
+  5. **Reprodução pausada** (`200 { status: "paused" }`)
+  6. **Reprodução ativa** (`200 { status: "playing" }`)
+  7. **Dispositivo indisponível ou restrito** (`404 NO_ACTIVE_DEVICE`, `403` de restrição/Premium, `actions.disallows` ou `supports_volume === false` desabilitando controles não suportados)
+  8. **Limitação de requisições** (`429 spotify_rate_limited`)
+  9. **Serviço temporariamente indisponível** (`502 spotify_unavailable` / `spotify_invalid_response`, com "Tentar de novo")
 
-- **Comandos (`POST /api/spotify/player/command`):**
-  - Ações aceitas: `play`, `pause`, `next`, `previous`, `shuffle` (`state: boolean`), `repeat` (`state: "track" | "context" | "off"`), `volume` (`percent: number`, inteiro de `0` a `100` em passos de `5`).
-  - **Volume:** botões `-` e `+` em passos de **5 pontos percentuais** (limitado a `[0, 100]`, ex.: `Math.max(0, current - 5)` / `Math.min(100, current + 5)`), com valor atual visível (`45%`) e alvos de toque ≥ 44 × 44 px. Sem slider contínuo. Se `supports_volume === false` ou `volume_percent === null`, botões ficam desabilitados com indicação de volume indisponível.
-  - **Comandos com efeitos indeterminados:** em caso de timeout, erro de rede, `404 NO_ACTIVE_DEVICE`, `403`, `429` ou `502`, o cliente **não** aplica estado otimista permanente; exibe o aviso correspondente e aguarda a atualização controlada.
-  - **Atualização pós-comando:** após resposta `200` do comando, dispara uma única atualização controlada via `runtime.refresh(spotifySource)` (com debounce/atraso curto ~300 ms para o Spotify Connect refletir a mudança), **sem** criar timers ou loops paralelos de polling.
-
-### 5. Suspensão de polling fora do painel ativo
-- A fonte `spotifySource` usa `defineSource` com `refreshPolicies.spotifyNowPlaying` (`intervalMs: 5_000`, `staleAfterMs: 30_000`) e `cache: false` (dado efêmero).
-- Como o painel está dentro de `PanelScope` no carrossel e sob `RefreshRuntimeProvider` + `NightModePause`, o polling de 5 s só executa quando:
-  1. o painel Spotify é o painel ativo no carrossel (`active === true`),
-  2. a aba do navegador está visível (`document.visibilityState === "visible"`), e
-  3. o modo noturno está desativado (`paused === false`).
-- Fora do painel ativo, com aba oculta ou em modo noturno, **nenhuma** consulta periódica é disparada.
-
-### 6. Atribuição visual Spotify e fronteira com a #40
-- Exibe o logotipo/ícone oficial do Spotify junto ao painel, respeita a proporção 1:1 da capa do álbum (sem cortar nem distorcer) e os metadados (título, artista, álbum).
-- **Nunca** sobrepõe controles, textos, badges ou elementos próprios sobre a imagem da capa.
-- **Não** reproduz áudio no navegador (sem Web Playback SDK).
-- **Fronteira com a #40:** não lista dispositivos disponíveis, não transfere reprodução entre dispositivos, não lista/abre playlists nem solicita escopos de biblioteca/playlists.
+### 7. Suspensão de polling, atribuição visual e fronteira com a #40
+- `spotifySource` usa `defineSource` com `refreshPolicies.spotifyNowPlaying` (5 s / velho em 30 s) e `cache: false`, suspendendo polling automaticamente quando o painel não é o ativo (`PanelScope`), quando a aba está oculta (`visibilitychange`) ou quando o modo noturno está ativo (`NightModePause`).
+- Atribuição oficial Spotify: logo oficial do Spotify, link direto nos metadados (faixa/álbum/artista) para a URL oficial do item no Spotify (`external_urls.spotify`), capa 1:1 sem cortes nem sobreposição de textos/controles/marcas, e sem reprodução de áudio no navegador.
+- Fronteira com a #40: sem listagem/seleção/transferência de dispositivos, sem playlists/biblioteca e sem escopos adicionais.
 
 ## Telas
 
@@ -90,16 +105,14 @@ O endpoint `GET /api/spotify/player` consulta preferencialmente **`GET <SPOTIFY_
 **Rota:** `/` (painel no carrossel, `id: "spotify"`, título `"Spotify"`)
 
 **O que aparece:**
-- Cabeçalho discreto com título `"Spotify"`, logo oficial do Spotify, nome do dispositivo ativo (quando houver) e `SourceStatus`.
-- Em reprodução ativa/pausada (paisagem 667 × 375 px): capa quadrada (1:1) limpa à esquerda; à direita, título da faixa, artista, álbum, barra de progresso não interativa com tempo atual/total, controles principais (Anterior, Tocar/Pausar, Próxima, Aleatório, Repetir) e controle de volume (`-`, percentual atual, `+`), todos com alvos ≥ 44 × 44 px.
-- Nos estados não conectado, expirado, sem reprodução (`204`), não configurado, rate limit ou erro: mensagem de estado clara e ação única pertinente ("Conectar Spotify", "Reconectar Spotify", link "Abrir Spotify" ou "Tentar de novo").
-- Banner discreto quando houver retorno OAuth (`?spotify=connected|cancelled|expired|error`).
+- Em 667 × 375 px (paisagem) e 390 × 844 px: cabeçalho com `"Spotify"`, logo oficial do Spotify, dispositivo ativo e `SourceStatus`; capa 1:1 limpa sem sobreposição; faixa/artista/álbum com link para o Spotify; barra de progresso; controles (Anterior, Tocar/Pausar, Próxima, Aleatório, Repetir) e volume (`-`, `%`, `+`) com alvos ≥ 44 × 44 px.
+- Nos estados desconectado, expirado, sem reprodução (`idle`), não configurado, rate limit (`429`) ou erro (`502`): mensagem clara e ação única pertinente.
+- Banner de retorno OAuth (`?spotify=connected|cancelled|expired|error|not_configured`).
 
 **Ações:**
-- Tocar em **Conectar Spotify** / **Reconectar Spotify** → navega para `/api/spotify/auth/start?origin=panel`.
-- Tocar em **Anterior / Tocar / Pausar / Próxima / Aleatório / Repetir** → envia `POST /api/spotify/player/command` e atualiza o estado de forma controlada.
-- Tocar em **Volume `-` / `+`** → envia `POST /api/spotify/player/command` com `volume` ajustado em ±5 pontos percentuais (0–100%).
-- Tocar em **Abrir Spotify** (estado `idle`) → abre `https://open.spotify.com` em nova aba (`rel="noopener noreferrer"`).
+- **Conectar Spotify** / **Reconectar Spotify** → `/api/spotify/auth/start?origin=panel`.
+- **Controles e Volume `-`/`+`** → `POST /api/spotify/player/command`.
+- **Abrir Spotify** (`idle`) → `https://open.spotify.com` em nova aba (`rel="noopener noreferrer"`).
 
 **Estados:**
 | Estado | Como chegar | Captura |
@@ -113,39 +126,37 @@ O endpoint `GET /api/spotify/player` consulta preferencialmente **`GET <SPOTIFY_
 **Referência:** nenhuma
 
 ### configuracoes
-**Rota:** `/settings` (seção "Integrações · Spotify" adicionada ao formulário/página de configurações existente)
+**Rota:** `/settings` (seção "Integrações · Spotify" na página de configurações)
 
 **O que aparece:**
-- Seção **Integrações** com o card do **Spotify** indicando o estado da conexão (Não configurado / Desconectado / Conectado).
-- Quando desconectado: botão **"Conectar Spotify"** (`GET /api/spotify/auth/start?origin=settings`).
-- Quando conectado: botão **"Desconectar Spotify"** que abre confirmação explícita inline ("Confirmar desconexão" e "Cancelar"), além de orientação e link para revogar na conta Spotify (`https://www.spotify.com/account/apps/`).
-- Feedback distinto para `?spotify=connected|cancelled|expired|error`.
+- Card Spotify com estado (Não configurado / Desconectado / Conectado), botão **"Conectar Spotify"** (`origin=settings`) quando desconectado, ou **"Desconectar Spotify"** com confirmação explícita ("Confirmar desconexão" / "Cancelar") e link de revogação (`https://www.spotify.com/account/apps/`) quando conectado.
+- Feedback para retorno `?spotify=connected|cancelled|expired|error|not_configured`.
 
 **Ações:**
-- Tocar em **Conectar Spotify** → inicia OAuth com `origin=settings` e retorna para `/settings`.
-- Tocar em **Desconectar Spotify** → exige confirmação explícita → chama `DELETE /api/spotify/auth` → remove tokens locais e exibe instrução de revogação no Spotify.
+- **Conectar Spotify** → `/api/spotify/auth/start?origin=settings` (retorna a `/settings`).
+- **Desconectar Spotify** → confirmação explícita → `DELETE /api/spotify/auth`.
 
 **Estados:**
 | Estado | Como chegar | Captura |
 |---|---|---|
-| padrao | `/settings` com seção Spotify visível (conectado/desconectado) — atualizar `e2e/telas/configuracoes.spec.ts` | sim |
-| erro | Retorno `?spotify=error` ou `?spotify=expired` em `/settings` | não — estado transitório de retorno OAuth coberto em E2E |
+| padrao | `/settings` com seção Spotify visível — atualizar `e2e/telas/configuracoes.spec.ts` | sim |
+| erro | Retorno `?spotify=error` ou `?spotify=expired` em `/settings` | não — transitório, coberto em E2E |
 
 **Referência:** nenhuma
 
 ## Critérios de aceite
 | ID | Critério | Verificação |
 |---|---|---|
-| CA1 | O início do OAuth (`GET /api/spotify/auth/start`) exige sessão skopia, valida `origin` contra lista restrita (`panel` \| `settings`), gera `state` aleatório + PKCE S256 ligados à sessão e `userId` com TTL de 10 min e nunca envia `SPOTIFY_CLIENT_SECRET` ao navegador. | unitário + e2e |
-| CA2 | O callback (`GET /api/spotify/auth/callback`) exige sessão skopia, consome o `state` atomicamente (uso único), valida expiração e vínculo com `userId`/`sessionId`, rejeita `state` ausente/expirado/reutilizado, trata `access_denied` como cancelado, previne open redirect e redireciona ao destino de origem (`/` ou `/settings`) com estado distinto (`connected`, `cancelled`, `expired`, `error`). | unitário + db + e2e |
-| CA3 | `access_token` e `refresh_token` são cifrados com AES-256-GCM usando `SPOTIFY_TOKEN_ENCRYPTION_KEY` (separada de `BETTER_AUTH_SECRET`) e nonce único de 12 bytes por operação; ausência/invalidade da chave retorna `503 spotify_not_configured` sem quebrar build/subida e sem expor tokens ou segredos em logs. | unitário + db |
-| CA4 | A renovação concorrente entre requisições/abas usa trava no banco (`SELECT ... FOR UPDATE`), evita chamadas duplicadas a `/api/token`, preserva o `refresh_token` anterior quando omitido na resposta e converte `invalid_grant`/revogação em `403 spotify_unauthorized` limpando tokens inválidos. | unitário + db |
-| CA5 | A desconexão em `/settings` exige confirmação explícita, remove os tokens locais em `spotify_tokens` via `DELETE /api/spotify/auth` e informa o link para revogar a autorização na conta Spotify. | unitário + e2e |
-| CA6 | `GET /api/spotify/player` usa `GET /me/player` como fonte única, trata `204 No Content` como estado `idle` (não erro de auth), respeita `Retry-After` em `429`, traduz falhas segundo o ADR 0007 e a UI distingue todos os 9 estados previstos (não configurado, desconectado, expirado, sem reprodução com link "Abrir Spotify", pausado, ativo, dispositivo indisponível/restrito, `429`, `502`). | unitário + e2e |
-| CA7 | Os controles (tocar, pausar, anterior, próxima, aleatório, repetir e volume em passos de 5% entre 0% e 100% com alvos ≥ 44 × 44 px, sem slider) respeitam `disallows`/`supports_volume`, tratam falhas (`404 NO_ACTIVE_DEVICE`, `403`, `429`, `502`, timeout) sem assumir efeito local e disparam atualização controlada pós-comando sem criar novo loop. | unitário + e2e |
-| CA8 | O painel Spotify usa `refreshPolicies.spotifyNowPlaying` (5 s / 30 s, `cache: false`), exibe capa 1:1 sem sobreposição e atribuição oficial da marca Spotify, e suspende consultas automaticamente quando fora do painel ativo, em aba oculta ou em modo noturno. | unitário + e2e |
-| CA9 | Casos adversariais E2E: (a) requisição sem sessão a `/api/spotify/*` retorna `401 unauthorized`; (b) tentativa de usar `state` ou alterar tokens de outro usuário é rejeitada (`403`/ignorado); (c) entrada inválida/maliciosa em `command`, `volume` ou `origin` retorna `400` sem efeito; (d) duplo envio no callback (replay do mesmo `state`) é rejeitado na segunda chamada; (e) volume fora de `[0, 100]` ou abuso de `429` respeita limites e `Retry-After`. | e2e |
-| CA10 | Homologação real com conta Spotify Premium ativa em Development Mode (`http://127.0.0.1:3000/api/spotify/auth/callback`), validando fluxo OAuth real, leitura de `/me/player` e controles em dispositivo Spotify Connect antes do merge. | manual — exige conta Spotify Premium ativa e credenciais reais de Development Mode fora do CI |
+| CA1 | `GET /api/spotify/auth/start` redireciona para `/login` quando sem sessão, rejeita `Sec-Fetch-Site: cross-site` (`403 forbidden_origin`), assume `origin=panel` quando ausente, rejeita `origin` inválido com `400 invalid_request` sem criar `state`, gera `state` aleatório (TTL 10 min) ligado a `userId`/`sessionId` e não expõe segredos. | unitário + e2e |
+| CA2 | `GET /api/spotify/auth/callback` redireciona para `/login` quando sem sessão, consome `state` atomicamente via `DELETE ... WHERE state_hash AND user_id AND session_id`, preserva `state` legítimo se outra sessão tentar usá-lo, rejeita replay/duplo envio e expiração (`?spotify=expired`), trata `access_denied` (`?spotify=cancelled`), previne open redirect e retorna à tela de origem (`/?panel=spotify` ou `/settings`) com `Cache-Control: no-store` e `Referrer-Policy: no-referrer`. | unitário + db + e2e |
+| CA3 | `access_token` e `refresh_token` são cifrados com AES-256-GCM usando `SPOTIFY_TOKEN_ENCRYPTION_KEY` (separada de `BETTER_AUTH_SECRET`) e nonce único de 12 bytes; ausência/invalidade da chave retorna `503 spotify_not_configured`; alteração da chave com tokens existentes falha na decifração sem vazar segredos em logs e responde `403 spotify_unauthorized`. | unitário + db |
+| CA4 | Renovação concorrente usa `SELECT ... FOR UPDATE` (`lock_timeout` 3 s) + single-flight por `(userId, connectionId)`, preserva `refresh_token` omitido, não restaura conexão removida por desconexão em voo, não permite que falha `invalid_grant` de geração antiga apague conexão mais recente e limpa/responde `403 spotify_unauthorized` em `invalid_grant` da geração atual. | unitário + db |
+| CA5 | `POST /api/spotify/player/command` e `DELETE /api/spotify/auth` respondem `401 unauthorized` sem sessão, rejeitam `Origin`/CSRF inválido com `403 forbidden_origin` sem efeitos externos, e a desconexão em `/settings` exige confirmação explícita antes de remover tokens e informar revogação no Spotify. | unitário + e2e |
+| CA6 | `GET /api/spotify/player` usa `GET /me/player` como fonte única, trata `204` como `idle` (não erro de auth) com link "Abrir Spotify", persiste `rateLimitedUntil` em `429` (respeitando `Retry-After` ou fallback 30 s entre abas, leituras manuais e comandos) e a UI distingue todos os 9 estados previstos. | unitário + db + e2e |
+| CA7 | `POST /api/spotify/player/command` aceita `volume` inteiro `0..100` (sem exigir múltiplo de 5); botões `-`/`+` calculam `±5` com clamp `[0, 100]` (ex.: `63→68`, `63→58`, `98→100`, `2→0`), alvos ≥ 44 × 44 px, sem slider; comandos bloqueiam reenvio simultâneo sem estado otimista permanente, nunca repetem `next`/`previous` após timeout/erro/efeito indeterminado e observam o estado externo de forma controlada. | unitário + e2e |
+| CA8 | Painel usa `refreshPolicies.spotifyNowPlaying` (5 s / 30 s, `cache: false`), exibe capa 1:1 sem sobreposição, atribuição oficial Spotify com link de metadados, funciona em 667 × 375 px e 390 × 844 px, respeita preferências de painel oculto/reordenado e suspende polling fora do painel ativo, em aba oculta e em modo noturno. | unitário + e2e |
+| CA9 | Origens externas (`SPOTIFY_ACCOUNTS_URL`, `SPOTIFY_API_URL`) são restritas às URLs oficiais em produção, `redirect: "manual"` impede encaminhamento de credenciais em `3xx`, `SPOTIFY_REDIRECT_URI` rejeita `localhost` e URLs inseguras, sem escopos/funcionalidades da #40; casos adversariais E2E cobrem sem sessão, outra sessão/usuário, entradas inválidas/maliciosas, replay/duplo envio e limites/rate limit; capturas geradas via `make screenshots`. | unitário + e2e + screenshots |
+| CA10 | Homologação real com conta Spotify Premium ativa em Development Mode (`http://127.0.0.1:3000/api/spotify/auth/callback`), validando fluxo OAuth real, leitura de `/me/player` e controles em dispositivo Spotify Connect antes do merge (conta Premium ainda pendente de confirmação do mantenedor). | manual — exige conta Spotify Premium ativa e credenciais reais de Development Mode fora do CI |
 
 ## Fora de escopo
 - Listagem, seleção e transferência entre dispositivos Spotify Connect (issue #40).
@@ -156,59 +167,56 @@ O endpoint `GET /api/spotify/player` consulta preferencialmente **`GET <SPOTIFY_
 
 ## Desenho técnico
 **Arquivos e módulos:**
-- `src/db/schema.ts` e migração em `drizzle/`: novas tabelas `spotify_tokens` e `spotify_oauth_states`.
-- `src/lib/spotify/types.ts`: tipos compartilhados cliente/servidor (estados do player, comandos, erros, retorno OAuth), sem `import "server-only"`.
-- `src/lib/spotify/config.ts`: leitura preguiçosa de `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `SPOTIFY_REDIRECT_URI`, `SPOTIFY_TOKEN_ENCRYPTION_KEY`, `SPOTIFY_ACCOUNTS_URL` (padrão `https://accounts.spotify.com`) e `SPOTIFY_API_URL` (padrão `https://api.spotify.com`), com `import "server-only"`.
-- `src/lib/spotify/crypto.ts`: cifra/decifra AES-256-GCM com nonce de 12 bytes (`v1:<iv>:<tag>:<cipher>`) e hash SHA-256 de `state`, com `import "server-only"`.
-- `src/lib/spotify/store.ts`: operações Drizzle para `spotify_oauth_states` (criação e consumo atômico `DELETE ... RETURNING`) e `spotify_tokens` (leitura, upsert, lock `FOR UPDATE` para renovação concorrente, remoção), com `import "server-only"`.
-- `src/lib/spotify/client.ts`: cliente HTTP servidor para Spotify Accounts (`/authorize`, `/api/token`) e Spotify Web API (`/v1/me/player` e endpoints de controle), tradução de erros (`SpotifyError`) e respeito a `Retry-After`, sem logs de tokens/segredos, com `import "server-only"`.
-- `src/lib/spotify/fetch-spotify.ts` e `src/lib/spotify/source.ts`: fetcher do navegador (estendendo `UnauthorizedError` com `origin: "session" | "integration"` conforme ADR 0007) e `spotifySource = defineSource(...)` usando `refreshPolicies.spotifyNowPlaying` e `cache: false`.
-- `src/app/api/spotify/auth/start/route.ts`, `src/app/api/spotify/auth/callback/route.ts`, `src/app/api/spotify/auth/route.ts` (`DELETE`), `src/app/api/spotify/player/route.ts` (`GET`), `src/app/api/spotify/player/command/route.ts` (`POST`).
-- `src/components/spotify/spotify-panel.tsx`, `src/components/spotify/spotify-brand.tsx` e `src/components/spotify/spotify-settings-section.tsx`.
-- `src/app/panels.tsx`: registrar painel `{ id: "spotify", title: "Spotify", content: <SpotifyPanel /> }`.
-- `src/app/settings/page.tsx` e `src/app/settings/settings-form.tsx`: exibir seção "Integrações · Spotify" com estado atual da conexão.
-- `.env.example` e `compose.yaml`: documentar `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `SPOTIFY_REDIRECT_URI`, `SPOTIFY_TOKEN_ENCRYPTION_KEY`, `SPOTIFY_ACCOUNTS_URL` e `SPOTIFY_API_URL` (sem valores reais).
-- `e2e/fake-spotify.ts`, `e2e/spotify.spec.ts` e `e2e/telas/spotify.spec.ts` (capturas para `make screenshots`), além de atualização de `e2e/telas/configuracoes.spec.ts` se necessário.
-- **Sobreposição com #41 (Mapa Windy):** `src/app/panels.tsx`, `src/app/page.test.tsx`, `e2e/carousel.spec.ts` e `e2e/preferences.spec.ts` assumem hoje a lista fixa de 5 painéis; na implementação da #39 esses testes devem ser atualizados apenas para incluir `"Spotify"` (sem tocar em nada da #41).
+- `src/db/schema.ts` e migração em `drizzle/`: tabelas `spotify_tokens` (com `connection_id` e `rate_limited_until`) e `spotify_oauth_states`.
+- `src/lib/spotify/types.ts`, `config.ts`, `crypto.ts`, `store.ts`, `client.ts`, `fetch-spotify.ts`, `source.ts`, `origin.ts` (validação de `Origin`/`Sec-Fetch-Site` e `origin` permitido).
+- `src/app/api/spotify/auth/start/route.ts`, `callback/route.ts`, `route.ts` (`DELETE`), `player/route.ts` (`GET`), `player/command/route.ts` (`POST`).
+- `src/components/spotify/spotify-panel.tsx`, `spotify-brand.tsx`, `spotify-settings-section.tsx`.
+- `src/app/panels.tsx`, `src/app/settings/page.tsx`, `src/app/settings/settings-form.tsx`, `.env.example`, `compose.yaml`.
+- `e2e/fake-spotify.ts`, `e2e/spotify.spec.ts`, `e2e/telas/spotify.spec.ts`, `e2e/telas/configuracoes.spec.ts`.
+- **Sobreposição com #41 (Mapa Windy):** `src/app/panels.tsx`, `src/app/page.test.tsx`, `e2e/carousel.spec.ts` e `e2e/preferences.spec.ts` assumem 5 painéis fixos; na #39 atualizar apenas para incluir `"Spotify"` sem tocar em arquivos da #41.
 
 **Dados:**
-- `spotify_tokens`: `user_id` (PK, FK `user.id` cascade), `access_token_enc` (`text`), `refresh_token_enc` (`text`), `expires_at` (`timestamp with time zone`), `scope` (`text`), `updated_at` (`timestamp with time zone`).
-- `spotify_oauth_states`: `state_hash` (PK, `text`), `user_id` (FK `user.id` cascade), `session_id` (`text`), `origin` (`text`: `"panel" | "settings"`), `code_verifier_enc` (`text`), `expires_at` (`timestamp with time zone`), `created_at` (`timestamp with time zone`).
+- `spotify_tokens`: `user_id` (PK, FK `user.id` cascade), `connection_id` (`text` NOT NULL), `access_token_enc` (`text` NOT NULL), `refresh_token_enc` (`text` NOT NULL), `expires_at` (`timestamp with time zone` NOT NULL), `scope` (`text` NOT NULL), `rate_limited_until` (`timestamp with time zone`), `updated_at` (`timestamp with time zone` NOT NULL).
+- `spotify_oauth_states`: `state_hash` (PK, `text`), `user_id` (`text` FK `user.id` cascade), `session_id` (`text` NOT NULL), `origin` (`text` NOT NULL), `code_verifier_enc` (`text` NOT NULL), `expires_at` (`timestamp with time zone` NOT NULL), `created_at` (`timestamp with time zone` NOT NULL).
 
 **Interfaces:**
-- `GET /api/spotify/auth/start?origin=panel|settings` → `302` para Spotify Accounts (ou destino interno com `?spotify=not_configured`).
-- `GET /api/spotify/auth/callback?code=...&state=...` → `302` para `/?panel=spotify&spotify=...` ou `/settings?spotify=...`.
-- `DELETE /api/spotify/auth` → `200 { disconnected: true }` ou `401`.
-- `GET /api/spotify/player` → `200 SpotifyPlayerSnapshot` (`disconnected` | `idle` | `playing` | `paused`) ou `401`/`403`/`429`/`502`/`503` com `Cache-Control: no-store`.
-- `POST /api/spotify/player/command` → entrada `{ action, state?, percent? }`; saída `200 { ok: true }` ou `400`/`401`/`403`/`404` (`no_active_device`)/`429`/`502`/`503`.
+- `GET /api/spotify/auth/start?origin=panel|settings` → `302` Spotify / `/login` / destino com `?spotify=not_configured` ou `400`/`403`.
+- `GET /api/spotify/auth/callback?code=...&state=...` → `302` `/login` ou `/?panel=spotify&spotify=...` / `/settings?spotify=...`.
+- `DELETE /api/spotify/auth` → `200 { disconnected: true }` ou `401`/`403`.
+- `GET /api/spotify/player` → `200 SpotifyPlayerSnapshot` ou `401`/`403`/`429`/`502`/`503`.
+- `POST /api/spotify/player/command` → `{ action, state?, percent? }` (`percent` inteiro `0..100`) → `200 { ok: true }` ou `400`/`401`/`403`/`404`/`429`/`502`/`503`.
 
 **Decisões:**
-- **Fluxo OAuth no servidor (recomendação da triagem):** usar Authorization Code Flow com `SPOTIFY_CLIENT_ID` e `SPOTIFY_CLIENT_SECRET` mais PKCE S256 no servidor — preserva segredos e tokens fora do navegador (ADR 0006). Alternativa descartada: PKCE puro no navegador (exporia tokens no cliente).
-- **Armazenamento cifrado no PostgreSQL (recomendação da triagem):** persistir tokens cifrados em AES-256-GCM com `SPOTIFY_TOKEN_ENCRYPTION_KEY` dedicada (separada de `BETTER_AUTH_SECRET`) e nonce de 12 bytes único — garante confidencialidade, integridade e independência da chave de sessão (ADR 0002, ADR 0006). Alternativa descartada: tokens em cookie ou `.env`.
-- **Estado OAuth no banco com consumo atômico:** usar tabela `spotify_oauth_states` com `DELETE ... RETURNING` em vez de apenas cookie — garante uso único real contra replay e concorrência. Alternativa descartada: cookie `HttpOnly` sozinho (vulnerável a replay antes de expirar).
-- **Escopos mínimos (recomendação da triagem):** solicitar apenas `user-read-playback-state`, `user-read-currently-playing` e `user-modify-playback-state` — atende leitura e controles sem antecipar escopos da #40. Alternativa descartada: incluir escopos de playlists/biblioteca agora.
-- **Runtime e cache (recomendação da triagem):** reutilizar `defineSource`, `useSource` e `SourceStatus` com `refreshPolicies.spotifyNowPlaying` (5 s / 30 s) e `cache: false` — suspende polling automaticamente fora do painel ativo, em aba oculta e no modo noturno (ADR 0004). Alternativa descartada: `setInterval` próprio no componente.
-- **Contrato de erros (recomendação da triagem):** seguir ADR 0007 (`401`, `403 spotify_unauthorized`, `429 spotify_rate_limited`, `502 spotify_unavailable`/`spotify_invalid_response`, `503 spotify_not_configured`), sem retentativa automática no servidor. Alternativa descartada: repassar respostas brutas do Spotify ao navegador.
-- **Sem Web Playback SDK (recomendação da triagem):** operar apenas via Spotify Connect remoto — mantém o foco em painel de mesa leve sem player embutido. Alternativa descartada: embutir player de áudio no navegador.
+- **Fluxo OAuth no servidor e avaliação oficial de PKCE S256 (requer confirmação do mantenedor — ver Riscos):** a documentação oficial do Spotify separa **Authorization Code Flow** (servidor confidencial com `Authorization: Basic base64(client_id:client_secret)` em `/api/token`, sem `code_verifier`) de **Authorization Code Flow with PKCE** (cliente público com `client_id` + `code_verifier`, sem `client_secret`). Combinar `Authorization: Basic` (`client_secret`) com `code_verifier` não é documentado pelo Spotify e pode causar `400 invalid_request`/`invalid_client`. Como A2 pede preservar PKCE S256 e a triagem/ADR 0006 preveem `SPOTIFY_CLIENT_ID` + `SPOTIFY_CLIENT_SECRET`, escala-se ao mantenedor a escolha normativa entre: (Op. 1 recomendada para servidor) Authorization Code Flow com `client_secret` sem `code_verifier`, ou (Op. 2) Authorization Code Flow with PKCE S256 sem `client_secret` em `/api/token`. Alternativa descartada: PKCE no navegador.
+- **Estado OAuth atômico e vinculado à sessão:** `DELETE ... WHERE state_hash AND user_id AND session_id RETURNING *` garante uso único sem que sessão alheia consuma o `state` legítimo. Alternativa descartada: cookie `HttpOnly` isolado.
+- **Geração de conexão (`connection_id`):** evita que refresh/erro atrasado restaure conexão desconectada ou apague conexão mais nova. Alternativa descartada: manter trava longa do banco durante chamada HTTP.
+- **Rate limit persistido em `spotify_tokens.rate_limited_until`:** garante respeito compartilhado a `Retry-After` entre abas, leituras manuais e comandos. Alternativa descartada: backoff só em memória no cliente.
+- **Cifra, escopos mínimos, runtime ADR 0004, erros ADR 0007 e sem Web Playback SDK:** mantidos conforme recomendações da triagem.
 
 **Fontes da documentação:**
-- `next` `16.4.6` — `node_modules/next/dist/docs/01-app/` (Route Handlers, `NextResponse`, `redirect`).
-- `drizzle-orm` `0.45.4` — não verificada (doc local ausente; usado padrão já adotado em `src/db/schema.ts` e `src/lib/productivity/store.ts`).
-- `node:crypto` (Node >= 26) — não verificada em doc local; API padrão `createCipheriv`/`createDecipheriv("aes-256-gcm")` e `randomBytes`.
-- Spotify Web API / OAuth 2.0 (`Authorization Code Flow`, `GET /me/player`, controles Spotify Connect, Development Mode) — não verificada (conhecimento do modelo + pré-condição de homologação real no CA10).
+- Spotify Web API — Authorization Code Flow (verificado em 2026-12-02): `https://developer.spotify.com/documentation/web-api/tutorials/code-flow`
+- Spotify Web API — Authorization Code Flow with PKCE (verificado em 2026-12-02): `https://developer.spotify.com/documentation/web-api/tutorials/code-pkce-flow`
+- Spotify Web API — Redirect URIs (verificado em 2026-12-02): `https://developer.spotify.com/documentation/web-api/concepts/redirect_uri`
+- Spotify Web API — Quota Modes / Development Mode (verificado em 2026-12-02): `https://developer.spotify.com/documentation/web-api/concepts/quota-modes`
+- Spotify Web API — Get Playback State (`GET /v1/me/player`), `204`, `429` & `Retry-After` (verificado em 2026-12-02): `https://developer.spotify.com/documentation/web-api/reference/get-information-about-the-users-current-playback` e `https://developer.spotify.com/documentation/web-api/concepts/rate-limits`
+- Spotify Web API — Design & Branding Guidelines (verificado em 2026-12-02): `https://developer.spotify.com/documentation/web-api/concepts/design-guidelines`
+- Next.js `16.4.6` — doc local `node_modules/next/dist/docs/01-app/` (Route Handlers, `NextResponse`, `redirect`).
+- Node.js `>=26 <27` (`node:crypto` AES-256-GCM) e Drizzle ORM `0.45.4` — padrão já adotado no repositório (`src/db/schema.ts`, `src/lib/productivity/store.ts`).
 - `gh 2.106.0` — `gh issue view --help`.
 
 **ADR:** nenhum (segue ADRs 0002, 0004, 0006 e 0007 existentes).
 
 ## Testes
 - **Unitários e DB (`make test`):**
-  - `src/lib/spotify/crypto.test.ts`: cifra/decifra AES-256-GCM, unicidade de nonce, rejeição de chave ausente/inválida/alterada e ausência de segredos em erros.
-  - `src/lib/spotify/store.db.test.ts`: consumo atômico único de `spotify_oauth_states`, validação de expiração e `userId`/`sessionId`, lock concorrente `FOR UPDATE` na renovação sem dupla chamada a `/api/token`, preservação de `refresh_token` omitido e limpeza em `invalid_grant`.
-  - `src/lib/spotify/client.test.ts`: troca de código, renovação, mapeamento de `204` em `idle`, `429` com `Retry-After`, `404 NO_ACTIVE_DEVICE`, `401`/`403` e `502`.
-  - `src/components/spotify/spotify-panel.test.tsx`: renderização dos 9 estados, capa 1:1 sem sobreposição, volume ±5% (0–100%), alvos ≥ 44 px, desabilitação por `disallows`/`supports_volume` e suspensão de polling fora do painel ativo.
+  - `src/lib/spotify/crypto.test.ts`: AES-256-GCM, unicidade de nonce, chave ausente/inválida/alterada com tokens existentes, ausência de segredos em erros/logs.
+  - `src/lib/spotify/origin.test.ts`: validação de `Origin`/`Referer`/`Sec-Fetch-Site`, `origin` ausente/inválido em `start`, restrição de `SPOTIFY_ACCOUNTS_URL`/`SPOTIFY_API_URL` em produção, `redirect: "manual"`, validação de `SPOTIFY_REDIRECT_URI` (rejeitando `localhost`).
+  - `src/lib/spotify/store.db.test.ts`: uso único concorrente de `spotify_oauth_states`, preservação do `state` legítimo diante de outra sessão, desconexão concorrente durante refresh (não restaura), falha `invalid_grant` antiga não apagando conexão mais recente, preservação de `refresh_token` omitido e `rateLimitedUntil` compartilhado.
+  - `src/lib/spotify/client.test.ts`: troca de código, `204` → `idle`, `429` com `Retry-After` válido/ausente/inválido, `404 NO_ACTIVE_DEVICE`, `401`/`403`, timeout 5 s sem repetição automática de `next`/`previous`, resposta inválida → `502`.
+  - `src/lib/spotify/command.test.ts`: volume inteiro `0..100` (incluindo `63→68`, `63→58`, `98→100`, `2→0`), valores inválidos (`-1`, `101`, `12.5`), `supports_volume: false`, bloqueio de comandos simultâneos.
+  - `src/components/spotify/spotify-panel.test.tsx`: 9 estados distintos, capa 1:1 sem sobreposição, atribuição Spotify e link de metadados, alvos ≥ 44 × 44 px, suspensão em painel inativo, aba oculta (`visibilitychange`) e modo noturno.
 - **Ponta a ponta (`make e2e` e `make screenshots`):**
-  - `e2e/fake-spotify.ts` + `e2e/spotify.spec.ts`: fluxo OAuth completo (sucesso, cancelado, expirado, erro, replay do mesmo `state`, sessão ausente, `origin` inválido), desconexão com confirmação em `/settings`, exibição dos estados do painel, comandos de reprodução/volume, tratamento de `NO_ACTIVE_DEVICE` e `429`, e suspensão de polling fora do painel/modo noturno.
-  - `e2e/telas/spotify.spec.ts`: gera pares de screenshots `spotify--<estado>--celular.png` e `spotify--<estado>--computador.png` via `make screenshots`.
+  - `e2e/fake-spotify.ts` + `e2e/spotify.spec.ts`: fluxo OAuth completo (sucesso com retorno ao painel Spotify e a `/settings`, cancelado, expirado, erro, replay, sessão diferente não consumindo `state`), proteção CSRF (`Origin` inválido sem efeitos externos), desconexão com confirmação em `/settings`, 9 estados, volume `63±5` e limites, ausência de repetição de `next`/`previous` em falha, `429` entre abas/manual/comando, aba oculta, preferências de painel oculto/reordenado, viewports `667 × 375` e `390 × 844`, ausência de escopos/UI da #40.
+  - `e2e/telas/spotify.spec.ts` e `e2e/telas/configuracoes.spec.ts`: screenshots em `celular` (390 × 844) e `computador` (1440 × 900) via `make screenshots`.
 
 ## Passos de produção
 - Criar/configurar o app no Spotify Developer Dashboard em Development Mode (com usuário na allowlist e conta Spotify Premium ativa) e registrar o Redirect URI em HTTPS (`https://<domínio>/api/spotify/auth/callback`).
@@ -216,8 +224,10 @@ O endpoint `GET /api/spotify/player` consulta preferencialmente **`GET <SPOTIFY_
 - Executar a migração Drizzle (`drizzle/`) antes de subir a nova versão da aplicação.
 
 ## Riscos e dúvidas
-- **Homologação real pendente:** a disponibilidade de conta Spotify Premium ativa e credenciais reais de Development Mode permanece como pré-condição para a homologação real (CA10) antes do merge, ainda não confirmada/realizada.
-- **Concorrência com a #41 (Mapa Windy):** ambas alteram `src/app/panels.tsx` e afetam testes com contagem fixa de 5 painéis; na entrega, coordenar a resolução de conflitos em `src/app/panels.tsx` e nos testes de contagem sem tocar em arquivos da #41.
+- **Decisão normativa OAuth (`client_secret` vs PKCE S256):** conforme fontes oficiais do Spotify, `Authorization Code Flow` usa `client_secret` (`Authorization: Basic`) e `Authorization Code Flow with PKCE` usa `code_verifier` sem `client_secret`; combinar ambos no `/api/token` não é documentado e pode falhar com `400 invalid_client`/`invalid_request`. Aguarda confirmação do mantenedor entre Opção 1 (`client_secret` no servidor sem PKCE) e Opção 2 (PKCE S256 sem `client_secret` em `/api/token`).
+- **Homologação real pendente:** disponibilidade de conta Spotify Premium ativa e credenciais reais de Development Mode para o CA10 antes do merge (não confirmada pelo mantenedor).
+- **Concorrência com a #41 (Mapa Windy):** sobreposição em `src/app/panels.tsx` e testes de contagem fixa de 5 painéis.
 
 ## Histórico
 - 2026-12-02: criação.
+- 2026-12-02: revisão pré-aprovação (A1–A9) — contrato HTTP determinístico, consumo atômico de `state` ligado à sessão, geração `connectionId` para concorrência/desconexão, proteção CSRF/`Origin`/`no-referrer`, volume inteiro `0..100` no endpoint com passo `±5` na UI, `Retry-After` persistido entre abas/ações, restrição de origens externas em produção, verificação de fontes primárias do Spotify (escalando incompatibilidade `client_secret` + PKCE) e ampliação de CAs/testes.

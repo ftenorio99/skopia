@@ -181,4 +181,44 @@ describe("SpotifyPanel", () => {
     expect(fetchMock).not.toHaveBeenCalled();
     view2.unmount();
   });
+
+  test("destaca estado ativo de Aleatório sem conflito de classes e sinaliza volume indisponível", async () => {
+    const fetchMock = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify(
+            playingSnapshot({
+              shuffleState: true,
+              device: {
+                id: "dev-1",
+                name: "Celular",
+                type: "Smartphone",
+                volumePercent: null,
+                supportsVolume: false,
+                isRestricted: false,
+              },
+            }),
+          ),
+          { status: 200 },
+        ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    renderWithRuntime(<SpotifyPanel />);
+
+    await waitFor(() => expect(screen.getByText("Volume indisponível")).toBeTruthy());
+    const shuffleBtn = screen.getByRole("button", { name: "Aleatório" });
+    expect(shuffleBtn.getAttribute("aria-pressed")).toBe("true");
+    expect(shuffleBtn.className).toContain("border-accent");
+    expect(shuffleBtn.className).toContain("text-accent");
+    expect(shuffleBtn.className).not.toContain("border-border");
+    expect(shuffleBtn.className).not.toContain("text-foreground");
+
+    expect(
+      (screen.getByRole("button", { name: "Diminuir volume" }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+    expect(
+      (screen.getByRole("button", { name: "Aumentar volume" }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+  });
 });

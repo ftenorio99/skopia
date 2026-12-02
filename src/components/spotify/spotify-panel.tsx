@@ -15,8 +15,16 @@ import type { SpotifyCommandAction, SpotifyRepeatState } from "@/lib/spotify/typ
 
 import { SpotifyLogo } from "./spotify-brand";
 
-const BUTTON_CLASS =
-  "inline-flex min-h-11 min-w-11 items-center justify-center rounded-base border border-border bg-muted px-2.5 text-sm font-medium text-foreground transition-colors hover:bg-card focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-45";
+const BASE_BUTTON_CLASS =
+  "inline-flex min-h-11 min-w-11 items-center justify-center rounded-base border px-2.5 text-sm font-medium transition-colors focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-45";
+
+const BUTTON_CLASS = `${BASE_BUTTON_CLASS} border-border bg-muted text-foreground hover:bg-card`;
+
+function toggleButtonClass(active: boolean): string {
+  return active
+    ? `${BASE_BUTTON_CLASS} border-accent bg-accent/15 font-semibold text-accent hover:bg-accent/20`
+    : BUTTON_CLASS;
+}
 
 const PRIMARY_LINK_CLASS =
   "inline-flex min-h-11 items-center justify-center rounded-base bg-primary px-4 text-sm font-semibold text-primary-foreground transition-transform duration-150 hover:opacity-90 active:scale-[0.96] focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring";
@@ -280,8 +288,14 @@ export function SpotifyPanel() {
               aria-pressed={shuffleState}
               disabled={pendingCommand || disallows.togglingShuffle}
               onClick={() => runCommand({ action: "shuffle", state: !shuffleState })}
-              className={`${BUTTON_CLASS} ${shuffleState ? "border-accent text-accent" : ""}`}
+              className={toggleButtonClass(shuffleState)}
             >
+              {shuffleState ? (
+                <span
+                  aria-hidden="true"
+                  className="mr-1.5 inline-block size-2 rounded-full bg-accent"
+                />
+              ) : null}
               Aleatório
             </button>
             <button
@@ -317,8 +331,14 @@ export function SpotifyPanel() {
               aria-pressed={repeatState !== "off"}
               disabled={pendingCommand || !canRepeatToggle}
               onClick={() => runCommand({ action: "repeat", state: nextRepeatState(repeatState) })}
-              className={`${BUTTON_CLASS} ${repeatState !== "off" ? "border-accent text-accent" : ""}`}
+              className={toggleButtonClass(repeatState !== "off")}
             >
+              {repeatState !== "off" ? (
+                <span
+                  aria-hidden="true"
+                  className="mr-1.5 inline-block size-2 rounded-full bg-accent"
+                />
+              ) : null}
               {repeatState === "track" ? "1x" : repeatState === "context" ? "Repetir" : "Off"}
             </button>
           </div>
@@ -339,7 +359,7 @@ export function SpotifyPanel() {
               -
             </button>
             <span className="min-w-12 text-center font-mono text-sm text-foreground">
-              {volumeAvailable ? `${device.volumePercent}%` : "—"}
+              {volumeAvailable ? `${device.volumePercent}%` : "Volume indisponível"}
             </span>
             <button
               type="button"

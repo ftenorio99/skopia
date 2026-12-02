@@ -105,7 +105,7 @@ test("salvar grava as preferências, aplica tema e cor sem recarregar e / segue 
       theme: "light",
       accent: "blue",
       panels: {
-        order: ["tasks", "today", "agenda", "weather", "productivity"],
+        order: ["tasks", "today", "agenda", "weather", "productivity", "spotify"],
         hidden: ["agenda"],
         initial: "today",
       },
@@ -115,7 +115,7 @@ test("salvar grava as preferências, aplica tema e cor sem recarregar e / segue 
 
   await page.getByRole("link", { name: "Voltar" }).click();
   await expect(page).toHaveURL("/");
-  await expect(page.getByRole("button", { name: /^Ir para o painel/ })).toHaveCount(4);
+  await expect(page.getByRole("button", { name: /^Ir para o painel/ })).toHaveCount(5);
   expect(
     await page
       .getByRole("button", { name: /^Ir para o painel/ })
@@ -231,7 +231,7 @@ test("com campos inválidos, /settings vem com o padrão e salvar faz o alerta s
       theme: "light",
       accent: "green",
       panels: {
-        order: ["today", "agenda", "tasks", "weather", "productivity"],
+        order: ["today", "agenda", "tasks", "weather", "productivity", "spotify"],
         hidden: [],
         initial: "today",
       },

@@ -74,10 +74,10 @@ test("204 No Content exibe estado idle com link Abrir Spotify (CA6)", async ({ p
 
 test("casos adversariais: sem sessão (401), CSRF Origin inválido (403) e origin OAuth inválido (400) (CA5, CA9)", async ({
   page,
-  request,
+  baseURL,
 }) => {
-  const unauth = await request.get("/api/spotify/player");
-  expect(unauth.status()).toBe(401);
+  const unauth = await fetch(`${baseURL}/api/spotify/player`);
+  expect(unauth.status).toBe(401);
   expect(await unauth.json()).toEqual({ error: "unauthorized" });
 
   const badOrigin = await page.request.post("/api/spotify/player/command", {

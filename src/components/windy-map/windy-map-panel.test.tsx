@@ -1,3 +1,4 @@
+import { StrictMode } from "react";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -193,5 +194,133 @@ describe("WindyMapPanel", () => {
       vi.advanceTimersByTime(WINDY_LOAD_TIMEOUT_MS + 1000);
     });
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("reinicia estado de carregamento e novo timeout ao desmontar após onLoad e remontar na mesma localização", () => {
+    const { rerender } = render(
+      <PanelScope panelId="windy" current={true} nightModeActive={false}>
+        <WindyMapPanel location={BRASILIA} />
+      </PanelScope>,
+    );
+
+    fireEvent.load(screen.getByTitle("Mapa meteorológico Windy"));
+    expect(screen.queryByText("Carregando mapa do Windy…")).toBeNull();
+
+    // Sai do painel e volta na mesma localização
+    rerender(
+      <PanelScope panelId="windy" current={false} nightModeActive={false}>
+        <WindyMapPanel location={BRASILIA} />
+      </PanelScope>,
+    );
+    rerender(
+      <PanelScope panelId="windy" current={true} nightModeActive={false}>
+        <WindyMapPanel location={BRASILIA} />
+      </PanelScope>,
+    );
+
+    expect(screen.getByText("Carregando mapa do Windy…")).toBeDefined();
+    act(() => {
+      vi.advanceTimersByTime(WINDY_LOAD_TIMEOUT_MS);
+    });
+    expect(screen.getByRole("alert").textContent).toBe("O mapa do Windy demorou para responder.");
+  });
+
+  it("limpa erro de timeout ao desmontar (modo noturno ou aba oculta) e remonta em carregamento", () => {
+    const { rerender } = render(
+      <PanelScope panelId="windy" current={true} nightModeActive={false}>
+        <WindyMapPanel location={BRASILIA} />
+      </PanelScope>,
+    );
+
+    act(() => {
+      vi.advanceTimersByTime(WINDY_LOAD_TIMEOUT_MS);
+    });
+    expect(screen.getByRole("alert").textContent).toBe("O mapa do Windy demorou para responder.");
+
+    // Modo noturno desmonta e ao sair volta em estado de carregamento
+    rerender(
+      <PanelScope panelId="windy" current={true} nightModeActive={true}>
+        <WindyMapPanel location={BRASILIA} />
+      </PanelScope>,
+    );
+    rerender(
+      <PanelScope panelId="windy" current={true} nightModeActive={false}>
+        <WindyMapPanel location={BRASILIA} />
+      </PanelScope>,
+    );
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByText("Carregando mapa do Windy…")).toBeDefined();
+
+    // Timeout novamente e oculta/reexibe a aba
+    act(() => {
+      vi.advanceTimersByTime(WINDY_LOAD_TIMEOUT_MS);
+    });
+    expect(screen.getByRole("alert")).toBeDefined();
+
+    setDocumentVisibility("hidden");
+    setDocumentVisibility("visible");
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByText("Carregando mapa do Windy…")).toBeDefined();
+  });
+
+  it("funciona sob React Strict Mode sem duplicar timers nem perder estado de carregamento", () => {
+    render(
+      <StrictMode>
+        <PanelScope panelId="windy" current={true}>
+          <WindyMapPanel location={BRASILIA} />
+        </PanelScope>
+      </StrictMode>,
+    );
+
+    expect(screen.getByText("Carregando mapa do Windy…")).toBeDefined();
+    act(() => {
+      vi.advanceTimersByTime(WINDY_LOAD_TIMEOUT_MS - 1);
+    });
+    expect(screen.queryByRole("alert")).toBeNull();
+
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(screen.getByRole("alert")).toBeDefined();
+  });
+
+  it("cancela timers na desmontagem definitiva sem efeitos pendentes", () => {
+    const clearTimeoutSpy = vi.spyOn(window, "clearTimeout");
+    const { unmount } = render(
+      <PanelScope panelId="windy" current={true}>
+        <WindyMapPanel location={BRASILIA} />
+      </PanelScope>,
+    );
+
+    unmount();
+    expect(clearTimeoutSpy).toHaveBeenCalled();
+    act(() => {
+      vi.advanceTimersByTime(WINDY_LOAD_TIMEOUT_MS + 5000);
+    });
+  });
+
+  it("não remonta nem reinicia o timeout em re-renders comuns do mesmo painel", () => {
+    const { rerender } = render(
+      <PanelScope panelId="windy" current={true} nightModeActive={false}>
+        <WindyMapPanel location={BRASILIA} />
+      </PanelScope>,
+    );
+
+    const firstIframe = screen.getByTitle("Mapa meteorológico Windy");
+    act(() => {
+      vi.advanceTimersByTime(10_000);
+    });
+
+    rerender(
+      <PanelScope panelId="windy" current={true} nightModeActive={false}>
+        <WindyMapPanel location={{ ...BRASILIA }} />
+      </PanelScope>,
+    );
+    expect(screen.getByTitle("Mapa meteorológico Windy")).toBe(firstIframe);
+
+    act(() => {
+      vi.advanceTimersByTime(5_000);
+    });
+    expect(screen.getByRole("alert").textContent).toBe("O mapa do Windy demorou para responder.");
   });
 });

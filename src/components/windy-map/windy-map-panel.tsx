@@ -19,6 +19,8 @@ export const WINDY_IFRAME_SANDBOX =
 const PANEL_SECTION_CLASS =
   "relative flex h-full flex-col overflow-hidden pt-[max(0.5rem,env(safe-area-inset-top))] pr-[calc(max(0.5rem,env(safe-area-inset-right))+3rem)] pb-[calc(env(safe-area-inset-bottom)+2.75rem)] pl-[calc(max(0.5rem,env(safe-area-inset-left))+3rem)] portrait:pt-[calc(env(safe-area-inset-top)+4rem)]";
 
+type LoadStatus = "loading" | "loaded" | "timeout";
+
 function UnconfiguredWindyPanel() {
   return (
     <section
@@ -31,6 +33,102 @@ function UnconfiguredWindyPanel() {
         Configurar
       </Link>
     </section>
+  );
+}
+
+function WindyActionLinks({ externalUrl, onRetry }: { externalUrl: string; onRetry: () => void }) {
+  return (
+    <div className="flex items-center gap-2">
+      <button
+        type="button"
+        onClick={onRetry}
+        className={`${GHOST_LINK_CLASS} shrink-0 whitespace-nowrap`}
+      >
+        Tentar novamente
+      </button>
+      <a
+        href={externalUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={`${GHOST_LINK_CLASS} shrink-0 whitespace-nowrap`}
+      >
+        Abrir no Windy
+      </a>
+    </div>
+  );
+}
+
+// Instância isolada por montagem do iframe (A2): desmontar o componente encerra o timer,
+// invalida callbacks pendentes e descarta o estado anterior de carregamento/timeout.
+function WindyIframeInstance({
+  embedUrl,
+  externalUrl,
+  onRetry,
+}: {
+  embedUrl: string;
+  externalUrl: string;
+  onRetry: () => void;
+}) {
+  const [status, setStatus] = useState<LoadStatus>("loading");
+  const sessionRef = useRef<{ cancelled: boolean; timer: number | null }>({
+    cancelled: false,
+    timer: null,
+  });
+
+  useEffect(() => {
+    const session = { cancelled: false, timer: null as number | null };
+    session.timer = window.setTimeout(() => {
+      if (!session.cancelled) {
+        setStatus((current) => (current === "loading" ? "timeout" : current));
+      }
+    }, WINDY_LOAD_TIMEOUT_MS);
+    sessionRef.current = session;
+
+    return () => {
+      session.cancelled = true;
+      if (session.timer !== null) {
+        window.clearTimeout(session.timer);
+        session.timer = null;
+      }
+    };
+  }, []);
+
+  function handleIframeLoad() {
+    const session = sessionRef.current;
+    if (session.cancelled) return;
+    if (session.timer !== null) {
+      window.clearTimeout(session.timer);
+      session.timer = null;
+    }
+    setStatus("loaded");
+  }
+
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-2 pr-28 portrait:pr-0">
+        <div className="min-h-6 text-xs text-muted-foreground">
+          {status === "timeout" ? (
+            <p role="alert" className="text-sm text-destructive">
+              O mapa do Windy demorou para responder.
+            </p>
+          ) : status === "loading" ? (
+            <p role="status">Carregando mapa do Windy…</p>
+          ) : null}
+        </div>
+        <WindyActionLinks externalUrl={externalUrl} onRetry={onRetry} />
+      </div>
+
+      <div className="relative flex min-h-0 flex-1 overflow-hidden rounded-base border border-border bg-card">
+        <iframe
+          title="Mapa meteorológico Windy"
+          src={embedUrl}
+          onLoad={handleIframeLoad}
+          referrerPolicy="no-referrer"
+          sandbox={WINDY_IFRAME_SANDBOX}
+          className="h-full w-full border-0"
+        />
+      </div>
+    </>
   );
 }
 
@@ -55,10 +153,7 @@ export function WindyMapPanel({
   const [isPageVisible, setIsPageVisible] = useState(() =>
     typeof document === "undefined" ? true : document.visibilityState === "visible",
   );
-  const [attempt, setAttempt] = useState(1);
-  const [loadedKey, setLoadedKey] = useState<string | null>(null);
-  const [timedOutKey, setTimedOutKey] = useState<string | null>(null);
-  const timerRef = useRef<number | null>(null);
+  const [retryAttempt, setRetryAttempt] = useState(1);
 
   useEffect(() => {
     if (typeof document === "undefined") return;
@@ -73,100 +168,34 @@ export function WindyMapPanel({
   const embedUrl = location ? buildWindyEmbedUrl(embedBaseUrl, location) : null;
   const externalUrl = location ? buildWindyExternalUrl(location) : null;
   const shouldMountIframe = embedUrl !== null && isPanelActive && !isNightMode && isPageVisible;
-  const mountKey = shouldMountIframe ? `${embedUrl}::${attempt}` : null;
-
-  const mountKeyRef = useRef<string | null>(mountKey);
-  useEffect(() => {
-    mountKeyRef.current = mountKey;
-  }, [mountKey]);
-
-  useEffect(() => {
-    if (!mountKey) return;
-    const timer = window.setTimeout(() => {
-      if (mountKeyRef.current === mountKey) {
-        setTimedOutKey(mountKey);
-      }
-    }, WINDY_LOAD_TIMEOUT_MS);
-    timerRef.current = timer;
-    return () => {
-      window.clearTimeout(timer);
-      if (timerRef.current === timer) {
-        timerRef.current = null;
-      }
-    };
-  }, [mountKey]);
 
   if (!location || !embedUrl || !externalUrl) {
     return <UnconfiguredWindyPanel />;
   }
 
-  const isLoaded = mountKey !== null && loadedKey === mountKey;
-  const isTimedOut = !isLoaded && mountKey !== null && timedOutKey === mountKey;
-
   function handleRetry() {
-    if (timerRef.current !== null) {
-      window.clearTimeout(timerRef.current);
-      timerRef.current = null;
-    }
-    setAttempt((current) => current + 1);
-  }
-
-  function handleIframeLoad(eventMountKey: string) {
-    if (eventMountKey !== mountKeyRef.current) return;
-    if (timerRef.current !== null) {
-      window.clearTimeout(timerRef.current);
-      timerRef.current = null;
-    }
-    setLoadedKey(eventMountKey);
+    setRetryAttempt((current) => current + 1);
   }
 
   return (
     <section aria-label="Mapa Windy" className={`${PANEL_SECTION_CLASS} gap-2`}>
       <h2 className="sr-only">Mapa Windy</h2>
-
-      <div className="flex flex-wrap items-center justify-between gap-2 pr-28 portrait:pr-0">
-        <div className="min-h-6 text-xs text-muted-foreground">
-          {isTimedOut ? (
-            <p role="alert" className="text-sm text-destructive">
-              O mapa do Windy demorou para responder.
-            </p>
-          ) : !isLoaded && shouldMountIframe ? (
-            <p role="status">Carregando mapa do Windy…</p>
-          ) : null}
-        </div>
-
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={handleRetry}
-            className={`${GHOST_LINK_CLASS} shrink-0 whitespace-nowrap`}
-          >
-            Tentar novamente
-          </button>
-          <a
-            href={externalUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={`${GHOST_LINK_CLASS} shrink-0 whitespace-nowrap`}
-          >
-            Abrir no Windy
-          </a>
-        </div>
-      </div>
-
-      <div className="relative flex min-h-0 flex-1 overflow-hidden rounded-base border border-border bg-card">
-        {mountKey ? (
-          <iframe
-            key={mountKey}
-            title="Mapa meteorológico Windy"
-            src={embedUrl}
-            onLoad={() => handleIframeLoad(mountKey)}
-            referrerPolicy="no-referrer"
-            sandbox={WINDY_IFRAME_SANDBOX}
-            className="h-full w-full border-0"
-          />
-        ) : null}
-      </div>
+      {shouldMountIframe ? (
+        <WindyIframeInstance
+          key={`${embedUrl}::${retryAttempt}`}
+          embedUrl={embedUrl}
+          externalUrl={externalUrl}
+          onRetry={handleRetry}
+        />
+      ) : (
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-2 pr-28 portrait:pr-0">
+            <div className="min-h-6 text-xs text-muted-foreground" />
+            <WindyActionLinks externalUrl={externalUrl} onRetry={handleRetry} />
+          </div>
+          <div className="relative flex min-h-0 flex-1 overflow-hidden rounded-base border border-border bg-card" />
+        </>
+      )}
     </section>
   );
 }

@@ -216,4 +216,51 @@ for (const viewport of [
     await page.keyboard.press("Tab");
     await expect(openExternal).toBeFocused();
   });
+
+  test(`sem sobreposição física no estado erro com alerta visível em ${viewport.width}x${viewport.height} (CA7)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    await setPreferences({ weatherLocation: RECIFE });
+    await setWindyState({ hang: true });
+    await page.clock.install();
+
+    await openWindy(page);
+    await page.clock.fastForward(15_000);
+
+    const region = page.getByRole("region", { name: "Mapa Windy" });
+    const alert = region.getByRole("alert");
+    const retry = region.getByRole("button", { name: "Tentar novamente" });
+    const openExternal = region.getByRole("link", { name: "Abrir no Windy" });
+    const settings = page.getByRole("link", { name: "Configurações" });
+    const iframe = region.getByTitle("Mapa meteorológico Windy");
+
+    await expect(alert).toBeVisible();
+
+    const alertBox = await alert.boundingBox();
+    const retryBox = await retry.boundingBox();
+    const openBox = await openExternal.boundingBox();
+    const settingsBox = await settings.boundingBox();
+    const iframeBox = await iframe.boundingBox();
+
+    expect(alertBox).not.toBeNull();
+    expect(retryBox).not.toBeNull();
+    expect(openBox).not.toBeNull();
+    expect(settingsBox).not.toBeNull();
+    expect(iframeBox).not.toBeNull();
+
+    for (const box of [retryBox!, openBox!, settingsBox!]) {
+      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+    }
+
+    expect(boxesOverlap(alertBox!, settingsBox!)).toBe(false);
+    expect(boxesOverlap(alertBox!, retryBox!)).toBe(false);
+    expect(boxesOverlap(alertBox!, openBox!)).toBe(false);
+    expect(boxesOverlap(alertBox!, iframeBox!)).toBe(false);
+    expect(boxesOverlap(retryBox!, settingsBox!)).toBe(false);
+    expect(boxesOverlap(openBox!, settingsBox!)).toBe(false);
+    expect(boxesOverlap(retryBox!, iframeBox!)).toBe(false);
+    expect(boxesOverlap(openBox!, iframeBox!)).toBe(false);
+  });
 }

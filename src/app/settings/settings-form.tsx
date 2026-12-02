@@ -1,6 +1,13 @@
 "use client";
 
-import { startTransition, useActionState, useRef, useState, type FormEvent } from "react";
+import {
+  startTransition,
+  useActionState,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type FormEvent,
+} from "react";
 
 import {
   COMMON_TIMEZONES,
@@ -17,9 +24,24 @@ import {
   type PomodoroDurations,
 } from "@/lib/preferences/pomodoro-durations";
 import {
+  DEFAULT_PRODUCTIVITY_ALERTS,
+  type ProductivityAlertMode,
+  type ProductivityAlertsConfig,
+} from "@/lib/preferences/productivity-alerts";
+import {
   MAX_WEATHER_LOCATION_NAME_LENGTH,
   type WeatherLocation,
 } from "@/lib/preferences/weather-location";
+import {
+  getAudioStatus,
+  getNotificationStatus,
+  isVibrationSupported,
+  playAlertChime,
+  requestNotificationPermission,
+  unlockAudio,
+  type AudioStatus,
+  type NotificationStatus,
+} from "@/lib/productivity/alerts";
 
 import type { SaveState } from "./actions";
 
@@ -35,6 +57,7 @@ export type SettingsFormProps = {
   weatherLocation: WeatherLocation | null;
   nightMode?: NightModeConfig;
   pomodoroDurations?: PomodoroDurations;
+  productivityAlerts?: ProductivityAlertsConfig;
   action: (state: SaveState, formData: FormData) => Promise<SaveState>;
 };
 
@@ -64,6 +87,29 @@ const POMODORO_FIELDS: { key: keyof PomodoroDurations; name: string; label: stri
   { key: "shortBreak", name: "pomodoroShortBreak", label: "Pausa curta" },
   { key: "longBreak", name: "pomodoroLongBreak", label: "Pausa longa" },
 ];
+
+const ALERT_MODE_OPTIONS: { value: ProductivityAlertMode; label: string }[] = [
+  { value: "visual", label: "Só visual" },
+  { value: "visual-vibration", label: "Visual e vibração" },
+  { value: "visual-sound", label: "Visual e som" },
+];
+
+const AUDIO_STATUS_LABELS: Record<AudioStatus, string> = {
+  ready: "Áudio ativado neste navegador",
+  "needs-gesture": "Toque para ativar o áudio",
+  unavailable: "Áudio indisponível neste navegador",
+};
+
+const NOTIFICATION_STATUS_LABELS: Record<NotificationStatus, string> = {
+  granted: "Permissão: permitida",
+  denied: "Permissão: bloqueada no navegador",
+  default: "Permissão: não solicitada",
+  unavailable: "Notificações indisponíveis neste navegador",
+};
+
+function subscribeNoop() {
+  return () => {};
+}
 
 // Formulário de /settings (SPEC-10): tema, cor de ação e painéis, gravados juntos em "Salvar".
 export function SettingsForm(props: SettingsFormProps) {
@@ -100,6 +146,24 @@ export function SettingsForm(props: SettingsFormProps) {
       longBreak: String(saved.longBreak),
     };
   });
+  const savedAlerts = props.productivityAlerts ?? DEFAULT_PRODUCTIVITY_ALERTS;
+  const [alertMode, setAlertMode] = useState<ProductivityAlertMode>(savedAlerts.alertMode);
+  const [notifyOnComplete, setNotifyOnComplete] = useState(savedAlerts.notifyOnComplete);
+  const detectedAudio = useSyncExternalStore(
+    subscribeNoop,
+    getAudioStatus,
+    () => "needs-gesture" as const,
+  );
+  const [audioOverride, setAudioOverride] = useState<AudioStatus | null>(null);
+  const audioStatus = audioOverride ?? detectedAudio;
+  const vibrationSupported = useSyncExternalStore(subscribeNoop, isVibrationSupported, () => true);
+  const detectedNotification = useSyncExternalStore(
+    subscribeNoop,
+    getNotificationStatus,
+    () => "default" as const,
+  );
+  const [notificationOverride, setNotificationOverride] = useState<NotificationStatus | null>(null);
+  const notificationStatus = notificationOverride ?? detectedNotification;
   const [state, formAction, pending] = useActionState(props.action, IDLE);
 
   // O FormData sai do DOM no envio, e o React não limpa o formulário depois da action
@@ -474,6 +538,75 @@ export function SettingsForm(props: SettingsFormProps) {
           <p className="text-xs text-muted-foreground">
             Uma duração nova vale a partir da próxima fase.
           </p>
+
+          <div className="flex flex-col gap-2 border-t border-border pt-3">
+            <span className={FIELD_LABEL_CLASS}>Alertas</span>
+            <div className="flex flex-wrap gap-2">
+              {ALERT_MODE_OPTIONS.map((option) => (
+                <label key={option.value} className={OPTION_CLASS}>
+                  <input
+                    type="radio"
+                    name="productivityAlertMode"
+                    value={option.value}
+                    checked={alertMode === option.value}
+                    onChange={() => setAlertMode(option.value)}
+                    className={CONTROL_CLASS}
+                  />
+                  {option.label}
+                </label>
+              ))}
+            </div>
+            {!vibrationSupported && (
+              <p className="text-xs text-muted-foreground">
+                Vibração indisponível neste navegador.
+              </p>
+            )}
+
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={async () => {
+                  const status = await unlockAudio();
+                  await playAlertChime();
+                  setAudioOverride(status);
+                }}
+                className={SMALL_BUTTON_CLASS}
+              >
+                Testar som
+              </button>
+              <span className="text-xs text-muted-foreground">
+                {AUDIO_STATUS_LABELS[audioStatus]}
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className={OPTION_CLASS}>
+                <input
+                  type="checkbox"
+                  name="productivityNotify"
+                  checked={notifyOnComplete}
+                  onChange={(event) => setNotifyOnComplete(event.target.checked)}
+                  className={CONTROL_CLASS}
+                />
+                Notificação do navegador
+              </label>
+              {notificationStatus === "default" && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const next = await requestNotificationPermission();
+                    setNotificationOverride(next);
+                  }}
+                  className={SMALL_BUTTON_CLASS}
+                >
+                  Permitir notificações
+                </button>
+              )}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {NOTIFICATION_STATUS_LABELS[notificationStatus]}
+            </p>
+          </div>
         </div>
       </fieldset>
 

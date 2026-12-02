@@ -284,3 +284,55 @@ test("com o painel Produtividade no registro, ele pode ser ocultado e escolhido 
   data = lastFormData(action);
   expect(data.getAll("hidden")).toEqual(["agenda", "productivity"]);
 });
+
+test("envia as preferências de alerta da produtividade, testa som e pede permissão de notificação (CA4)", async () => {
+  const requestPermission = vi.fn(async () => "granted" as NotificationPermission);
+  class FakeNotification {
+    static permission: NotificationPermission = "default";
+    static requestPermission = requestPermission;
+  }
+  vi.stubGlobal("Notification", FakeNotification);
+
+  const action = renderForm({
+    productivityAlerts: { alertMode: "visual-vibration", notifyOnComplete: true },
+  });
+
+  const group = screen.getByRole("group", { name: "Produtividade" });
+  expect(
+    (within(group).getByRole("radio", { name: "Visual e vibração" }) as HTMLInputElement).checked,
+  ).toBe(true);
+  expect(
+    (within(group).getByRole("checkbox", { name: "Notificação do navegador" }) as HTMLInputElement)
+      .checked,
+  ).toBe(true);
+
+  fireEvent.click(within(group).getByRole("button", { name: "Testar som" }));
+  expect(action).not.toHaveBeenCalled();
+
+  await act(async () => {
+    fireEvent.click(within(group).getByRole("button", { name: "Permitir notificações" }));
+  });
+  expect(requestPermission).toHaveBeenCalledOnce();
+  expect(within(group).getByText("Permissão: permitida")).toBeTruthy();
+
+  fireEvent.click(within(group).getByRole("radio", { name: "Só visual" }));
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+  });
+
+  const data = lastFormData(action);
+  expect(data.get("productivityAlertMode")).toBe("visual");
+  expect(data.get("productivityNotify")).toBe("on");
+  vi.unstubAllGlobals();
+});
+
+test("indica indisponibilidade de vibração e notificações sem bloquear o formulário (CA5)", () => {
+  vi.stubGlobal("Notification", undefined);
+  vi.stubGlobal("navigator", {});
+
+  renderForm();
+  const group = screen.getByRole("group", { name: "Produtividade" });
+  expect(within(group).getByText("Vibração indisponível neste navegador.")).toBeTruthy();
+  expect(within(group).getByText("Notificações indisponíveis neste navegador")).toBeTruthy();
+  vi.unstubAllGlobals();
+});

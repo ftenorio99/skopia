@@ -1,0 +1,214 @@
+import { randomBytes } from "node:crypto";
+
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+
+import { getDb } from "@/db";
+import { user } from "@/db/schema";
+import { resetAuthTables } from "@/test/db";
+
+import {
+  executeSpotifyCommand,
+  getSpotifyPlayerState,
+  parseRetryAfterSeconds,
+  resetSpotifyClientStateForTests,
+  SpotifyApiError,
+} from "./client";
+import type { SpotifyConfig } from "./config";
+import { decryptToken } from "./crypto";
+import {
+  consumeOAuthState,
+  createOAuthState,
+  readSpotifyConnection,
+  saveOAuthTokens,
+} from "./store";
+
+const USER_ID = "user-client-1";
+const SESSION_ID = "session-client-1";
+const ENC_KEY = randomBytes(32);
+
+const TEST_CONFIG: SpotifyConfig = {
+  clientId: "cid",
+  clientSecret: "csec",
+  redirectUri: "http://127.0.0.1:3001/api/spotify/auth/callback",
+  encryptionKey: ENC_KEY,
+  accountsUrl: "http://127.0.0.1:3104",
+  apiUrl: "http://127.0.0.1:3104",
+};
+
+async function seedConnectedUser(expiresInSeconds = 3600) {
+  const db = getDb();
+  const { state, expectedGeneration } = await createOAuthState(USER_ID, SESSION_ID, "panel", db);
+  await consumeOAuthState(state, USER_ID, SESSION_ID, db);
+  await saveOAuthTokens(
+    {
+      userId: USER_ID,
+      expectedGeneration,
+      accessToken: "initial-access",
+      refreshToken: "initial-refresh",
+      expiresInSeconds,
+      scope: "user-read-playback-state user-modify-playback-state",
+      encryptionKey: ENC_KEY,
+    },
+    db,
+  );
+}
+
+beforeEach(async () => {
+  resetSpotifyClientStateForTests();
+  await resetAuthTables();
+  await getDb().insert(user).values({ id: USER_ID, name: USER_ID, email: "c@exemplo.com" });
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe("cliente Spotify (single-flight, 204, 429, invalid_grant, sem retry)", () => {
+  test("parseRetryAfterSeconds trata válido, ausente e inválido", () => {
+    expect(parseRetryAfterSeconds("45")).toBe(45);
+    expect(parseRetryAfterSeconds(null)).toBe(30);
+    expect(parseRetryAfterSeconds("0")).toBe(30);
+    expect(parseRetryAfterSeconds("abc")).toBe(30);
+  });
+
+  test("204 No Content retorna idle e não é erro de autenticação", async () => {
+    await seedConnectedUser(3600);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(null, { status: 204 })),
+    );
+
+    const state = await getSpotifyPlayerState(USER_ID, getDb(), TEST_CONFIG);
+    expect(state).toEqual({ status: "idle" });
+  });
+
+  test("single-flight deduplica refresh concorrente dentro do processo e preserva refresh_token omitido", async () => {
+    await seedConnectedUser(10); // expira em 10 s (< margem de 60 s) -> exige refresh
+    let tokenCalls = 0;
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: string | URL) => {
+        const url = String(input);
+        if (url.endsWith("/api/token")) {
+          tokenCalls += 1;
+          await new Promise((r) => setTimeout(r, 20));
+          return new Response(
+            JSON.stringify({
+              access_token: "fresh-access",
+              expires_in: 3600,
+              // refresh_token omitido propositalmente: deve preservar "initial-refresh"
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } },
+          );
+        }
+        return new Response(null, { status: 204 });
+      }),
+    );
+
+    const [r1, r2] = await Promise.all([
+      getSpotifyPlayerState(USER_ID, getDb(), TEST_CONFIG),
+      getSpotifyPlayerState(USER_ID, getDb(), TEST_CONFIG),
+    ]);
+
+    expect(r1).toEqual({ status: "idle" });
+    expect(r2).toEqual({ status: "idle" });
+    expect(tokenCalls).toBe(1);
+
+    const conn = await readSpotifyConnection(USER_ID, getDb());
+    expect(decryptToken(conn!.accessTokenEnc!, ENC_KEY)).toBe("fresh-access");
+    expect(decryptToken(conn!.refreshTokenEnc!, ENC_KEY)).toBe("initial-refresh");
+  });
+
+  test("invalid_grant limpa geração atual e responde 403 spotify_unauthorized", async () => {
+    await seedConnectedUser(10);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify({ error: "invalid_grant" }), {
+            status: 400,
+            headers: { "Content-Type": "application/json" },
+          }),
+      ),
+    );
+
+    await expect(getSpotifyPlayerState(USER_ID, getDb(), TEST_CONFIG)).rejects.toMatchObject({
+      status: 403,
+      code: "spotify_unauthorized",
+    });
+
+    const conn = await readSpotifyConnection(USER_ID, getDb());
+    expect(conn?.accessTokenEnc).toBeNull();
+  });
+
+  test("429 bloqueia novas requisições antes de chamar Spotify e respeita Retry-After", async () => {
+    await seedConnectedUser(3600);
+    let apiCalls = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        apiCalls += 1;
+        return new Response(null, { status: 429, headers: { "Retry-After": "42" } });
+      }),
+    );
+
+    await expect(getSpotifyPlayerState(USER_ID, getDb(), TEST_CONFIG)).rejects.toMatchObject({
+      status: 429,
+      code: "spotify_rate_limited",
+      retryAfterSeconds: 42,
+    });
+    expect(apiCalls).toBe(1);
+
+    // Nova leitura e novo comando são barrados antes de chamar fetch!
+    await expect(getSpotifyPlayerState(USER_ID, getDb(), TEST_CONFIG)).rejects.toBeInstanceOf(
+      SpotifyApiError,
+    );
+    await expect(
+      executeSpotifyCommand(USER_ID, { action: "next" }, getDb(), TEST_CONFIG),
+    ).rejects.toMatchObject({ status: 429, code: "spotify_rate_limited" });
+    expect(apiCalls).toBe(1);
+  });
+
+  test("comandos next/previous nunca são repetidos após timeout/erro e 404 vira no_active_device", async () => {
+    await seedConnectedUser(3600);
+    let commandCalls = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        commandCalls += 1;
+        throw new Error("network timeout");
+      }),
+    );
+
+    await expect(
+      executeSpotifyCommand(USER_ID, { action: "next" }, getDb(), TEST_CONFIG),
+    ).rejects.toMatchObject({ status: 502, code: "spotify_unavailable" });
+    expect(commandCalls).toBe(1);
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(null, { status: 404 })),
+    );
+    await expect(
+      executeSpotifyCommand(USER_ID, { action: "previous" }, getDb(), TEST_CONFIG),
+    ).rejects.toMatchObject({ status: 404, code: "no_active_device" });
+  });
+
+  test("rejeita redirecionamento 3xx externo com 502 spotify_unavailable", async () => {
+    await seedConnectedUser(3600);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(null, { status: 302, headers: { location: "https://evil.example" } }),
+      ),
+    );
+
+    await expect(getSpotifyPlayerState(USER_ID, getDb(), TEST_CONFIG)).rejects.toMatchObject({
+      status: 502,
+      code: "spotify_unavailable",
+    });
+  });
+});

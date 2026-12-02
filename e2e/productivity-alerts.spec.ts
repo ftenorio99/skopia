@@ -243,6 +243,28 @@ test("aviso discreto global fora do painel com Abrir e Fechar e conclusão simul
   await expect(page.getByText("Concluído", { exact: true })).toBeVisible();
 });
 
+test("botão Fechar do aviso global oculta o aviso sem alterar o estado no servidor (CA9)", async ({
+  page,
+}) => {
+  await installAlertMocks(page);
+  await setPreferences({
+    productivityAlerts: { alertMode: "visual", notifyOnComplete: false },
+  });
+  await setTimerRow(focus({ status: "running", endsAt: new Date(Date.now() + 2_000) }));
+
+  await page.goto("/");
+  await expect(page.getByText("Pomodoro concluído")).toBeVisible({ timeout: 8_000 });
+
+  await page.getByRole("button", { name: "Fechar" }).click();
+  await expect(page.getByText("Pomodoro concluído")).toBeHidden();
+  await expect(page.getByRole("region", { name: "Hoje" })).toBeInViewport({ ratio: 1 });
+
+  await page.getByRole("button", { name: "Ir para o painel Produtividade" }).click();
+  await expect(
+    page.getByRole("region", { name: "Produtividade" }).getByText("Concluído", { exact: true }),
+  ).toBeVisible();
+});
+
 test("deduplicação atômica entre duas abas no mesmo contexto e sem repetir ao recarregar (CA11, CA15)", async ({
   context,
 }) => {

@@ -16,6 +16,7 @@ import { productivitySource } from "@/lib/productivity/source";
 import {
   TIMER_KINDS,
   type CountdownView,
+  type ProductivityResponse,
   type ProductivitySnapshot,
   type TimerKind,
 } from "@/lib/productivity/types";
@@ -52,12 +53,14 @@ export function ProductivityAlertObserver({
   alertsConfig,
   isProductivityActive,
   nightModeActive,
+  initialProductivity,
   onOpenProductivity,
 }: {
   userId: string;
   alertsConfig: ProductivityAlertsConfig;
   isProductivityActive: boolean;
   nightModeActive: boolean;
+  initialProductivity?: ProductivityResponse;
   onOpenProductivity?: () => void;
 }) {
   const runtime = useRefreshRuntime();
@@ -79,7 +82,7 @@ export function ProductivityAlertObserver({
   useEffect(() => {
     isProductivityActiveRef.current = isProductivityActive;
     if (isProductivityActive) {
-      setNoticeKinds([]);
+      queueMicrotask(() => setNoticeKinds([]));
     }
   }, [isProductivityActive]);
   useEffect(() => {
@@ -87,9 +90,9 @@ export function ProductivityAlertObserver({
     if (nightModeActive) {
       // Ao entrar no modo noturno, descarta expectativas para nunca disparar alerta tardio ao sair.
       trackedRunningRef.current = { pomodoro: null, timer: null };
-      setNoticeKinds([]);
       clearTimeout(confirmTimerRef.current);
       confirmTimerRef.current = undefined;
+      queueMicrotask(() => setNoticeKinds([]));
     }
   }, [nightModeActive]);
   useEffect(() => {
@@ -99,7 +102,10 @@ export function ProductivityAlertObserver({
   const scheduleConfirmationRef = useRef<(snapshot: ProductivitySnapshot) => void>(() => {});
 
   const processSnapshot = useCallback(
-    (snapshot: ProductivitySnapshot, { allowEmit, broadcast }: { allowEmit: boolean; broadcast: boolean }) => {
+    (
+      snapshot: ProductivitySnapshot,
+      { allowEmit, broadcast }: { allowEmit: boolean; broadcast: boolean },
+    ) => {
       const previous = latestSnapshotRef.current;
       if (previous && Date.parse(snapshot.serverNow) < Date.parse(previous.serverNow)) {
         return;
@@ -142,7 +148,7 @@ export function ProductivityAlertObserver({
         }
       }
 
-      if (clearedKinds.length > 0) {
+      if (allowEmit && clearedKinds.length > 0) {
         setNoticeKinds((current) => {
           const next = current.filter((kind) => !clearedKinds.includes(kind));
           return next.length === current.length ? current : next;
@@ -175,6 +181,8 @@ export function ProductivityAlertObserver({
     },
     [userId],
   );
+
+  const confirmRef = useRef<(isRetry?: boolean) => Promise<void>>(async () => {});
 
   const confirmWithServer = useCallback(
     async (isRetry = false) => {
@@ -215,7 +223,7 @@ export function ProductivityAlertObserver({
         const delayMs = RETRY_BACKOFF_MS[attempt - 1] ?? 4000;
         clearTimeout(confirmTimerRef.current);
         confirmTimerRef.current = setTimeout(() => {
-          void confirmWithServer(true);
+          void confirmRef.current(true);
         }, delayMs);
       }
     },
@@ -223,11 +231,19 @@ export function ProductivityAlertObserver({
   );
 
   useEffect(() => {
+    confirmRef.current = confirmWithServer;
+  }, [confirmWithServer]);
+
+  useEffect(() => {
     scheduleConfirmationRef.current = (snapshot: ProductivitySnapshot) => {
       clearTimeout(confirmTimerRef.current);
       confirmTimerRef.current = undefined;
 
-      if (isProductivityActiveRef.current || nightModeActiveRef.current || unauthorizedRef.current) {
+      if (
+        isProductivityActiveRef.current ||
+        nightModeActiveRef.current ||
+        unauthorizedRef.current
+      ) {
         return;
       }
       const deadline = nextRunningDeadlineMs(snapshot);
@@ -256,30 +272,34 @@ export function ProductivityAlertObserver({
   }, [confirmWithServer]);
 
   useEffect(() => {
-    const handle = runtime.subscribe(
-      productivitySource,
-      { active: false },
-      () => {
-        const snapshot = runtime.getSnapshot(productivitySource);
-        if (snapshot.error instanceof UnauthorizedError) {
-          unauthorizedRef.current = true;
-          clearTimeout(confirmTimerRef.current);
-          return;
-        }
-        if (snapshot.data) {
-          // Quando o painel está ativo ou o runtime atualiza, processamos e propagamos para outras abas.
-          const isInitial = latestSnapshotRef.current === null;
-          processSnapshot(snapshot.data, {
-            allowEmit: !isInitial,
-            broadcast: isProductivityActiveRef.current,
-          });
-        }
-      },
-    );
+    const handle = runtime.subscribe(productivitySource, { active: false }, () => {
+      const snapshot = runtime.getSnapshot(productivitySource);
+      if (snapshot.error instanceof UnauthorizedError) {
+        unauthorizedRef.current = true;
+        clearTimeout(confirmTimerRef.current);
+        return;
+      }
+      if (snapshot.data) {
+        // Quando o painel está ativo ou o runtime atualiza, processamos e propagamos para outras abas.
+        const isInitial = latestSnapshotRef.current === null;
+        processSnapshot(snapshot.data, {
+          allowEmit: !isInitial,
+          broadcast: isProductivityActiveRef.current,
+        });
+      }
+    });
 
     const initial = runtime.getSnapshot(productivitySource);
-    if (initial.data) {
-      processSnapshot(initial.data, { allowEmit: false, broadcast: false });
+    const seed: ProductivitySnapshot | undefined =
+      initial.data ??
+      (initialProductivity
+        ? {
+            ...initialProductivity,
+            clockOffsetMs: Date.parse(initialProductivity.serverNow) - Date.now(),
+          }
+        : undefined);
+    if (seed) {
+      queueMicrotask(() => processSnapshot(seed, { allowEmit: false, broadcast: false }));
     } else if (!isProductivityActiveRef.current && !nightModeActiveRef.current) {
       // Sem snapshot inicial fora do painel Produtividade: uma única leitura para conhecer contagens em andamento.
       void confirmWithServer(false);
@@ -309,7 +329,7 @@ export function ProductivityAlertObserver({
       clearTimeout(confirmTimerRef.current);
       inFlightRef.current?.abort();
     };
-  }, [confirmWithServer, processSnapshot, runtime, userId]);
+  }, [confirmWithServer, initialProductivity, processSnapshot, runtime, userId]);
 
   if (isProductivityActive || nightModeActive) return null;
 

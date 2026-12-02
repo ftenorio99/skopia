@@ -75,7 +75,9 @@ export function Carousel({
   const [internalIndex, setInternalIndex] = useState(() => clampIndex(initialIndex, count));
   const index = activeIndex !== undefined ? clampIndex(activeIndex, count) : internalIndex;
   const indexRef = useRef(index);
-  indexRef.current = index;
+  useEffect(() => {
+    indexRef.current = index;
+  }, [index]);
   const touchStart = useRef<Point | null>(null);
   const touchLast = useRef<Point | null>(null);
 

@@ -723,7 +723,10 @@ describe("alertas da produtividade guardados (CA2)", () => {
 
   it("coluna nula vale visual-sound sem notificação e sem alerta", () => {
     const result = parsePreferences(row(null), DEFAULT_PANELS);
-    expect(result.productivityAlerts).toEqual({ alertMode: "visual-sound", notifyOnComplete: false });
+    expect(result.productivityAlerts).toEqual({
+      alertMode: "visual-sound",
+      notifyOnComplete: false,
+    });
     expect(result.invalid).toEqual([]);
   });
 

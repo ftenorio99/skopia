@@ -13,6 +13,26 @@ import Home from "./page";
 vi.mock("@/lib/auth/session", () => ({
   requireSession: vi.fn(async () => ({ user: { id: "user-1" } })),
 }));
+vi.mock("@/lib/productivity/store", () => ({
+  readProductivity: vi.fn(async () => ({
+    pomodoro: {
+      mode: "focus",
+      status: "idle",
+      durationMs: 1_500_000,
+      endsAt: null,
+      remainingMs: null,
+      completedFocus: 0,
+    },
+    timer: {
+      status: "idle",
+      durationMs: 300_000,
+      endsAt: null,
+      remainingMs: null,
+    },
+    durations: { focus: 25, shortBreak: 5, longBreak: 15 },
+    serverNow: "2026-12-01T22:00:00.000Z",
+  })),
+}));
 vi.mock("@/lib/preferences/current", () => ({
   getCurrentPreferences: vi.fn(async () => ({
     theme: "dark",
@@ -93,8 +113,7 @@ test("a página inicial mostra o carrossel com os painéis e o link Configuraç�
   expect(
     screen.getAllByRole("status", { hidden: true }).map((status) => status.textContent),
   ).toEqual(["Carregando…", "Carregando…", "Carregando…", "Carregando…", "Pausado"]);
-  // 2 buscas do painel Hoje + 1 leitura inicial do observador de produtividade sem cache.
-  expect(fetchFake).toHaveBeenCalledTimes(3);
+  expect(fetchFake).toHaveBeenCalledTimes(2);
   expect(requireSession).toHaveBeenCalledOnce();
 });
 

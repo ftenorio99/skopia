@@ -189,15 +189,14 @@ test("exibe indisponibilidade em /settings e recusa modo adulterado sem gravar (
 
   await page.evaluate(() => {
     const radio = document.querySelector<HTMLInputElement>(
-      'input[name="productivityAlertMode"][value="visual"]',
+      'input[name="productivityAlertMode"]:checked',
     );
     if (radio) {
       radio.value = "<script>alert(1)</script>";
-      radio.checked = true;
     }
   });
   await page.getByRole("button", { name: "Salvar" }).click();
-  await expect(page.getByRole("alert")).toHaveText(
+  await expect(page.locator("form").getByRole("alert")).toHaveText(
     "Não foi possível salvar: o modo de alerta da produtividade é inválido.",
   );
 });
@@ -214,12 +213,8 @@ test("sem polling ocioso fora do painel e confirmação obrigatória no servidor
 
   await page.clock.install();
   await page.goto("/");
-  await page.clock.runFor(500);
-  const initialGets = productivityGets;
-  expect(initialGets).toBe(1);
-
   await page.clock.fastForward(30_000);
-  expect(productivityGets).toBe(initialGets);
+  expect(productivityGets).toBe(0);
 });
 
 test("aviso discreto global fora do painel com Abrir e Fechar e conclusão simultânea (CA8, CA9, CA10)", async ({
@@ -245,7 +240,7 @@ test("aviso discreto global fora do painel com Abrir e Fechar e conclusão simul
 
   await page.getByRole("button", { name: "Abrir" }).click();
   await expect(page.getByRole("region", { name: "Produtividade" })).toBeInViewport({ ratio: 1 });
-  await expect(page.getByText("Concluído")).toBeVisible();
+  await expect(page.getByText("Concluído", { exact: true })).toBeVisible();
 });
 
 test("deduplicação atômica entre duas abas no mesmo contexto e sem repetir ao recarregar (CA11, CA15)", async ({
@@ -282,7 +277,9 @@ test("deduplicação atômica entre duas abas no mesmo contexto e sem repetir ao
   await pageB.close();
 });
 
-test("conclusão com todas as abas fechadas não dispara alertas antigos (CA12)", async ({ page }) => {
+test("conclusão com todas as abas fechadas não dispara alertas antigos (CA12)", async ({
+  page,
+}) => {
   await installAlertMocks(page);
   await setPreferences({
     productivityAlerts: { alertMode: "visual-sound", notifyOnComplete: true },
@@ -294,7 +291,9 @@ test("conclusão com todas as abas fechadas não dispara alertas antigos (CA12)"
   expect(page.getByText("Pomodoro concluído")).toBeHidden();
 
   await page.getByRole("button", { name: "Ir para o painel Produtividade" }).click();
-  await expect(page.getByRole("region", { name: "Produtividade" }).getByText("Concluído")).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Produtividade" }).getByText("Concluído"),
+  ).toBeVisible();
 
   const log = await readAlertLog(page);
   expect(log.audioPlays).toBe(0);
@@ -331,11 +330,13 @@ test("modo noturno permanece silencioso e não dispara alerta tardio ao sair (CA
   expect(afterNight.notifications).toHaveLength(0);
 
   await page.getByRole("button", { name: "Ir para o painel Produtividade" }).click();
-  await expect(page.getByRole("region", { name: "Produtividade" }).getByText("Concluído")).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Produtividade" }).getByText("Concluído"),
+  ).toBeVisible();
 });
 
 test("sem sessão redireciona /settings para /login (CA14)", async ({ browser }) => {
-  const freshContext = await browser.newContext();
+  const freshContext = await browser.newContext({ storageState: { cookies: [], origins: [] } });
   const page = await freshContext.newPage();
   await page.goto("/settings");
   await expect(page).toHaveURL(/\/login$/);

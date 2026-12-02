@@ -50,7 +50,7 @@ export async function unlockAudio(): Promise<AudioStatus> {
   if (ctx.state === "running") return "ready";
   try {
     await ctx.resume();
-    return ctx.state === "running" ? "ready" : "needs-gesture";
+    return (ctx.state as AudioContextState) === "running" ? "ready" : "needs-gesture";
   } catch {
     return "needs-gesture";
   }

@@ -16,6 +16,7 @@ import {
   DEFAULT_PRODUCTIVITY_ALERTS,
   type ProductivityAlertsConfig,
 } from "@/lib/preferences/productivity-alerts";
+import type { ProductivityResponse } from "@/lib/productivity/types";
 import type { WeatherLocation } from "@/lib/preferences/weather-location";
 
 import { GHOST_LINK_CLASS } from "./ghost-link";
@@ -29,6 +30,7 @@ type PanelDeckProps = {
   nightMode?: NightModeConfig;
   weatherLocation?: WeatherLocation | null;
   productivityAlerts?: ProductivityAlertsConfig;
+  initialProductivity?: ProductivityResponse;
 };
 
 // Carrossel ligado ao runtime de atualização: só as fontes do painel atual atualizam. Com o
@@ -40,6 +42,7 @@ export function PanelDeck({
   nightMode = DEFAULT_NIGHT_MODE,
   weatherLocation = null,
   productivityAlerts = DEFAULT_PRODUCTIVITY_ALERTS,
+  initialProductivity,
 }: PanelDeckProps) {
   const [index, setIndex] = useState(() => clampIndex(initialIndex, panels.length));
   const { active, now } = useNightModeActive(nightMode);
@@ -71,6 +74,7 @@ export function PanelDeck({
         alertsConfig={productivityAlerts}
         isProductivityActive={isProductivityActive}
         nightModeActive={active}
+        initialProductivity={initialProductivity}
         onOpenProductivity={productivityIndex >= 0 ? () => setIndex(productivityIndex) : undefined}
       />
       {active && now ? (

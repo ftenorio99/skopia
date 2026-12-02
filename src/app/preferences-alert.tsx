@@ -14,6 +14,10 @@ const FIELDS: Record<InvalidField, { name: string; fallback: string }> = {
     name: "Produtividade",
     fallback: "foco de 25 min, pausa curta de 5 min e pausa longa de 15 min",
   },
+  productivityAlerts: {
+    name: "Produtividade",
+    fallback: "visual e som, sem notificações do navegador",
+  },
 };
 
 // Alerta de preferência inválida: uma linha por campo, num único role="alert", fixo no topo

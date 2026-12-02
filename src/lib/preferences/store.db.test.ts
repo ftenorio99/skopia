@@ -40,6 +40,7 @@ describe("preferências no banco (CA1, CA3)", () => {
       weatherLocation,
       nightMode: { enabled: true, start: "22:00", end: "06:00" },
       pomodoroDurations: { focus: 50, shortBreak: 10, longBreak: 30 },
+      productivityAlerts: { alertMode: "visual-vibration", notifyOnComplete: true },
     });
     expect(await getUserPreferences(USER_ID)).toEqual({
       theme: "light",
@@ -49,6 +50,7 @@ describe("preferências no banco (CA1, CA3)", () => {
       weatherLocation,
       nightMode: { enabled: true, start: "22:00", end: "06:00" },
       pomodoroDurations: { focus: 50, shortBreak: 10, longBreak: 30 },
+      productivityAlerts: { alertMode: "visual-vibration", notifyOnComplete: true },
     });
 
     const [before] = await getDb().select().from(userPreferences);
@@ -63,6 +65,7 @@ describe("preferências no banco (CA1, CA3)", () => {
       weatherLocation: null,
       nightMode: { enabled: false, start: "23:00", end: "07:00" },
       pomodoroDurations: { focus: 1, shortBreak: 180, longBreak: 15 },
+      productivityAlerts: { alertMode: "visual", notifyOnComplete: false },
     });
 
     const rows = await getDb().select().from(userPreferences);
@@ -79,6 +82,7 @@ describe("preferências no banco (CA1, CA3)", () => {
       weatherLocation: null,
       nightMode: { enabled: false, start: "23:00", end: "07:00" },
       pomodoroDurations: { focus: 1, shortBreak: 180, longBreak: 15 },
+      productivityAlerts: { alertMode: "visual", notifyOnComplete: false },
     });
     expect(rows[0].updatedAt.getTime()).toBeGreaterThanOrEqual(before.updatedAt.getTime());
   });
@@ -95,6 +99,7 @@ describe("preferências no banco (CA1, CA3)", () => {
         weatherLocation: "invalido",
         nightMode: "invalido",
         pomodoroDurations: { focus: "abc" },
+        productivityAlerts: "invalido",
       });
     expect(await getUserPreferences(USER_ID)).toEqual({
       theme: "sepia",
@@ -104,6 +109,7 @@ describe("preferências no banco (CA1, CA3)", () => {
       weatherLocation: "invalido",
       nightMode: "invalido",
       pomodoroDurations: { focus: "abc" },
+      productivityAlerts: "invalido",
     });
   });
 
@@ -116,6 +122,7 @@ describe("preferências no banco (CA1, CA3)", () => {
       weatherLocation: null,
       nightMode: { enabled: false, start: "22:00", end: "06:00" },
       pomodoroDurations: { focus: 25, shortBreak: 5, longBreak: 15 },
+      productivityAlerts: { alertMode: "visual-sound", notifyOnComplete: false },
     });
     await getDb().delete(user).where(eq(user.id, USER_ID));
     expect(await getDb().select().from(userPreferences)).toHaveLength(0);

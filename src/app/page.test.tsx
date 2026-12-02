@@ -5,6 +5,7 @@ import { requireSession } from "@/lib/auth/session";
 import { getCurrentPreferences } from "@/lib/preferences/current";
 import { DEFAULT_NIGHT_MODE } from "@/lib/preferences/night-mode";
 import { DEFAULT_POMODORO_DURATIONS } from "@/lib/preferences/pomodoro-durations";
+import { DEFAULT_PRODUCTIVITY_ALERTS } from "@/lib/preferences/productivity-alerts";
 import { createFakeStorage } from "@/test/fake-storage";
 
 import Home from "./page";
@@ -21,6 +22,7 @@ vi.mock("@/lib/preferences/current", () => ({
     weatherLocation: null,
     nightMode: DEFAULT_NIGHT_MODE,
     pomodoroDurations: DEFAULT_POMODORO_DURATIONS,
+    productivityAlerts: DEFAULT_PRODUCTIVITY_ALERTS,
     invalid: [],
   })),
 }));
@@ -104,6 +106,7 @@ test("a p√°gina inicial segue a ordem, os ocultos e o painel inicial das prefer√
     weatherLocation: null,
     nightMode: DEFAULT_NIGHT_MODE,
     pomodoroDurations: DEFAULT_POMODORO_DURATIONS,
+    productivityAlerts: DEFAULT_PRODUCTIVITY_ALERTS,
     invalid: [],
   });
 

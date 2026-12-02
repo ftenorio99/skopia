@@ -107,6 +107,9 @@ export const userPreferences = pgTable("user_preferences", {
   // { focus: number; shortBreak: number; longBreak: number } em minutos (1 a 180), validado em
   // src/lib/preferences/.
   pomodoroDurations: jsonb("pomodoro_durations"),
+  // { alertMode: "visual" | "visual-vibration" | "visual-sound", notifyOnComplete: boolean },
+  // validado em src/lib/preferences/.
+  productivityAlerts: jsonb("productivity_alerts"),
   updatedAt: timestamp("updated_at")
     .defaultNow()
     .$onUpdate(() => /* @__PURE__ */ new Date())

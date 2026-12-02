@@ -15,6 +15,7 @@ import {
 } from "./client";
 import type { SpotifyConfig } from "./config";
 import { decryptToken } from "./crypto";
+import * as store from "./store";
 import {
   consumeOAuthState,
   createOAuthState,
@@ -210,5 +211,232 @@ describe("cliente Spotify (single-flight, 204, 429, invalid_grant, sem retry)", 
       status: 502,
       code: "spotify_unavailable",
     });
+  });
+
+  test("reprodução corrida A (GET /api/spotify/player): 401 do token A após reconexão não apaga token B", async () => {
+    const db = getDb();
+    await seedConnectedUser(3600);
+
+    let reconnected = false;
+    const origApply = store.applyRefreshedTokens;
+    vi.spyOn(store, "applyRefreshedTokens").mockImplementationOnce(async (params, targetDb) => {
+      const res = await origApply(params, targetDb);
+      const oauth = await createOAuthState(USER_ID, SESSION_ID, "panel", db);
+      await consumeOAuthState(oauth.state, USER_ID, SESSION_ID, db);
+      await saveOAuthTokens(
+        {
+          userId: USER_ID,
+          expectedGeneration: oauth.expectedGeneration,
+          accessToken: "token-B",
+          refreshToken: "refresh-B",
+          expiresInSeconds: 3600,
+          scope: "user-read-playback-state user-modify-playback-state",
+          encryptionKey: ENC_KEY,
+        },
+        db,
+      );
+      reconnected = true;
+      return res;
+    });
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: string | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url.endsWith("/api/token")) {
+          return new Response(JSON.stringify({ access_token: "token-A", expires_in: 3600 }), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+        const auth = new Headers(init?.headers).get("Authorization");
+        if (auth === "Bearer initial-access" || auth === "Bearer token-A") {
+          return new Response(null, { status: 401 });
+        }
+        return new Response(null, { status: 204 });
+      }),
+    );
+
+    await getSpotifyPlayerState(USER_ID, db, TEST_CONFIG).catch(() => {});
+
+    expect(reconnected).toBe(true);
+    const afterConn = await readSpotifyConnection(USER_ID, db);
+    expect(afterConn?.accessTokenEnc).not.toBeNull();
+    expect(decryptToken(afterConn!.accessTokenEnc!, ENC_KEY)).toBe("token-B");
+  });
+
+  test("reprodução corrida B (POST /api/spotify/player/command): 401 do token A após reconexão não apaga token B", async () => {
+    const db = getDb();
+    await seedConnectedUser(10);
+
+    const origApply = store.applyRefreshedTokens;
+    vi.spyOn(store, "applyRefreshedTokens").mockImplementationOnce(async (params, targetDb) => {
+      const res = await origApply(params, targetDb);
+      const oauth = await createOAuthState(USER_ID, SESSION_ID, "panel", db);
+      await consumeOAuthState(oauth.state, USER_ID, SESSION_ID, db);
+      await saveOAuthTokens(
+        {
+          userId: USER_ID,
+          expectedGeneration: oauth.expectedGeneration,
+          accessToken: "token-B",
+          refreshToken: "refresh-B",
+          expiresInSeconds: 3600,
+          scope: "user-read-playback-state user-modify-playback-state",
+          encryptionKey: ENC_KEY,
+        },
+        db,
+      );
+      return res;
+    });
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: string | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url.endsWith("/api/token")) {
+          return new Response(JSON.stringify({ access_token: "token-A", expires_in: 3600 }), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+        const auth = new Headers(init?.headers).get("Authorization");
+        if (auth === "Bearer token-A") {
+          return new Response(null, { status: 401 });
+        }
+        return new Response(null, { status: 204 });
+      }),
+    );
+
+    await expect(
+      executeSpotifyCommand(USER_ID, { action: "next" }, db, TEST_CONFIG),
+    ).rejects.toMatchObject({ status: 403, code: "spotify_unauthorized" });
+
+    const afterConn = await readSpotifyConnection(USER_ID, db);
+    expect(afterConn?.accessTokenEnc).not.toBeNull();
+    expect(decryptToken(afterConn!.accessTokenEnc!, ENC_KEY)).toBe("token-B");
+  });
+
+  test("401 na geração atual sem reconexão invalida a geração atual e responde 403 spotify_unauthorized", async () => {
+    const db = getDb();
+    await seedConnectedUser(3600);
+    const beforeConn = await readSpotifyConnection(USER_ID, db);
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: string | URL) => {
+        const url = String(input);
+        if (url.endsWith("/api/token")) {
+          return new Response(JSON.stringify({ access_token: "revoked-token", expires_in: 3600 }), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+        return new Response(null, { status: 401 });
+      }),
+    );
+
+    await expect(getSpotifyPlayerState(USER_ID, db, TEST_CONFIG)).rejects.toMatchObject({
+      status: 403,
+      code: "spotify_unauthorized",
+    });
+
+    const afterConn = await readSpotifyConnection(USER_ID, db);
+    expect(afterConn?.generation).toBe((beforeConn?.generation ?? 0) + 2);
+    expect(afterConn?.accessTokenEnc).toBeNull();
+  });
+
+  test("single-flight compartilha par coerente token+geração entre participantes concorrentes", async () => {
+    const db = getDb();
+    await seedConnectedUser(10);
+
+    const origApply = store.applyRefreshedTokens;
+    vi.spyOn(store, "applyRefreshedTokens").mockImplementationOnce(async (params, targetDb) => {
+      const res = await origApply(params, targetDb);
+      const oauth = await createOAuthState(USER_ID, SESSION_ID, "panel", db);
+      await consumeOAuthState(oauth.state, USER_ID, SESSION_ID, db);
+      await saveOAuthTokens(
+        {
+          userId: USER_ID,
+          expectedGeneration: oauth.expectedGeneration,
+          accessToken: "token-B",
+          refreshToken: "refresh-B",
+          expiresInSeconds: 3600,
+          scope: "user-read-playback-state user-modify-playback-state",
+          encryptionKey: ENC_KEY,
+        },
+        db,
+      );
+      return res;
+    });
+
+    let tokenCalls = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: string | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url.endsWith("/api/token")) {
+          tokenCalls += 1;
+          return new Response(JSON.stringify({ access_token: "token-A", expires_in: 3600 }), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+        const auth = new Headers(init?.headers).get("Authorization");
+        if (auth === "Bearer token-A") {
+          return new Response(null, { status: 401 });
+        }
+        return new Response(null, { status: 204 });
+      }),
+    );
+
+    const [r1, r2] = await Promise.allSettled([
+      executeSpotifyCommand(USER_ID, { action: "next" }, db, TEST_CONFIG),
+      executeSpotifyCommand(USER_ID, { action: "previous" }, db, TEST_CONFIG),
+    ]);
+
+    expect(tokenCalls).toBe(1);
+    expect(r1.status).toBe("rejected");
+    expect(r2.status).toBe("rejected");
+    const afterConn = await readSpotifyConnection(USER_ID, db);
+    expect(afterConn?.accessTokenEnc).not.toBeNull();
+    expect(decryptToken(afterConn!.accessTokenEnc!, ENC_KEY)).toBe("token-B");
+  });
+
+  test("GET repete no máximo uma vez após 401 e POST não faz retry automático", async () => {
+    const db = getDb();
+    await seedConnectedUser(3600);
+
+    let playerGetCalls = 0;
+    let commandPostCalls = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: string | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url.endsWith("/api/token")) {
+          return new Response(
+            JSON.stringify({ access_token: "refreshed-token", expires_in: 3600 }),
+            { status: 200, headers: { "Content-Type": "application/json" } },
+          );
+        }
+        if (url.endsWith("/v1/me/player") && init?.method === "GET") {
+          playerGetCalls += 1;
+          return new Response(null, { status: 401 });
+        }
+        commandPostCalls += 1;
+        return new Response(null, { status: 401 });
+      }),
+    );
+
+    await expect(getSpotifyPlayerState(USER_ID, db, TEST_CONFIG)).rejects.toMatchObject({
+      status: 403,
+      code: "spotify_unauthorized",
+    });
+    expect(playerGetCalls).toBe(2);
+
+    await seedConnectedUser(3600);
+    await expect(
+      executeSpotifyCommand(USER_ID, { action: "next" }, db, TEST_CONFIG),
+    ).rejects.toMatchObject({ status: 403, code: "spotify_unauthorized" });
+    expect(commandPostCalls).toBe(1);
   });
 });

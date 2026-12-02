@@ -33,7 +33,7 @@ export class SpotifyApiError extends Error {
 }
 
 // Single-flight em memória para o processo único Node.js do skopia (por `userId:generation`).
-const inFlightRefreshes = new Map<string, Promise<string>>();
+const inFlightRefreshes = new Map<string, Promise<{ accessToken: string; generation: number }>>();
 
 // Reforço em memória do teto de rate limit por aplicação (Client ID), combinado com o banco.
 let appRateLimitedUntilMs = 0;
@@ -148,7 +148,7 @@ async function performTokenRefresh(
     config: SpotifyConfig;
   },
   db: Database,
-): Promise<string> {
+): Promise<{ accessToken: string; generation: number }> {
   const body = new URLSearchParams({
     grant_type: "refresh_token",
     refresh_token: params.refreshToken,
@@ -223,7 +223,7 @@ async function performTokenRefresh(
     db,
   );
 
-  if (!result.updated) {
+  if (!result.updated || result.generation === undefined) {
     // A conexão foi desconectada ou substituída durante o refresh em voo:
     // verifica estado atual para não restaurar nem mascarar conexão mais recente.
     const current = await readSpotifyConnection(params.userId, db);
@@ -231,13 +231,16 @@ async function performTokenRefresh(
       throw new SpotifyApiError(403, "spotify_unauthorized");
     }
     try {
-      return decryptToken(current.accessTokenEnc, params.config.encryptionKey);
+      return {
+        accessToken: decryptToken(current.accessTokenEnc, params.config.encryptionKey),
+        generation: current.generation,
+      };
     } catch {
       throw new SpotifyApiError(403, "spotify_unauthorized");
     }
   }
 
-  return json.access_token;
+  return { accessToken: json.access_token, generation: result.generation };
 }
 
 async function getValidAccessToken(
@@ -284,9 +287,7 @@ async function getValidAccessToken(
     inFlightRefreshes.set(flightKey, promise);
   }
 
-  const freshToken = await promise;
-  const latest = await readSpotifyConnection(userId, db);
-  return { accessToken: freshToken, generation: latest?.generation ?? conn.generation };
+  return await promise;
 }
 
 function asRecord(value: unknown): Record<string, unknown> | null {

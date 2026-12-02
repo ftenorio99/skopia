@@ -213,3 +213,34 @@ for (const vp of [
     insideViewport(retryBox, vp.width, vp.height);
   });
 }
+
+test("estados ativos de aleatório/repetir e aviso de volume indisponível", async ({ page }) => {
+  await setFakeSpotifyState({
+    isPlaying: true,
+    shuffleState: false,
+    repeatState: "off",
+    supportsVolume: false,
+    volumePercent: null,
+  });
+
+  await openSpotifyPanel(page);
+  await spotifyRegion(page).getByRole("link", { name: "Conectar Spotify" }).click();
+  await expect(page).toHaveURL(/\/\?panel=spotify&spotify=connected/);
+  const region = spotifyRegion(page);
+
+  await expect(region.getByText("Volume indisponível")).toBeVisible();
+
+  const shuffleBtn = region.getByRole("button", { name: "Aleatório" });
+  await expect(shuffleBtn).toHaveAttribute("aria-pressed", "false");
+  await shuffleBtn.click();
+  await expect(shuffleBtn).toHaveAttribute("aria-pressed", "true");
+
+  const repeatOffBtn = region.getByRole("button", { name: "Repetir desligado" });
+  await expect(repeatOffBtn).toHaveAttribute("aria-pressed", "false");
+  await repeatOffBtn.click();
+  const repeatContextBtn = region.getByRole("button", { name: "Repetir tudo" });
+  await expect(repeatContextBtn).toHaveAttribute("aria-pressed", "true");
+  await repeatContextBtn.click();
+  const repeatTrackBtn = region.getByRole("button", { name: "Repetir faixa" });
+  await expect(repeatTrackBtn).toHaveAttribute("aria-pressed", "true");
+});

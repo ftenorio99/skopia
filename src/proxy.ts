@@ -5,11 +5,16 @@ import { getSession } from "@/lib/auth/session";
 export type Decision =
   { action: "next" } | { action: "redirect"; to: string } | { action: "unauthorized" };
 
+const OAUTH_NAVIGATION_PATHS = new Set(["/api/spotify/auth/start", "/api/spotify/auth/callback"]);
+
 export function decide(pathname: string, hasSession: boolean): Decision {
   if (pathname === "/login") {
     return hasSession ? { action: "redirect", to: "/" } : { action: "next" };
   }
   if (hasSession) return { action: "next" };
+  if (OAUTH_NAVIGATION_PATHS.has(pathname)) {
+    return { action: "redirect", to: "/login" };
+  }
   if (pathname.startsWith("/api/")) return { action: "unauthorized" };
   return { action: "redirect", to: "/login" };
 }
@@ -22,10 +27,22 @@ export async function proxy(request: NextRequest) {
   const decision = decide(request.nextUrl.pathname, session !== null);
 
   switch (decision.action) {
-    case "redirect":
-      return NextResponse.redirect(new URL(decision.to, request.url));
+    case "redirect": {
+      const isOAuthNav = OAUTH_NAVIGATION_PATHS.has(request.nextUrl.pathname);
+      const response = NextResponse.redirect(
+        new URL(decision.to, request.url),
+        isOAuthNav ? 302 : undefined,
+      );
+      if (isOAuthNav) {
+        response.headers.set("Cache-Control", "no-store");
+      }
+      return response;
+    }
     case "unauthorized":
-      return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+      return NextResponse.json(
+        { error: "unauthorized" },
+        { status: 401, headers: { "Cache-Control": "no-store" } },
+      );
     default:
       return NextResponse.next();
   }

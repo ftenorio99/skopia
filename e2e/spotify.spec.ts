@@ -76,9 +76,17 @@ test("casos adversariais: sem sessão (401), CSRF Origin inválido (403) e origi
   page,
   baseURL,
 }) => {
-  const unauth = await fetch(`${baseURL}/api/spotify/player`);
-  expect(unauth.status).toBe(401);
-  expect(await unauth.json()).toEqual({ error: "unauthorized" });
+  const unauthPlayer = await fetch(`${baseURL}/api/spotify/player`);
+  expect(unauthPlayer.status).toBe(401);
+  expect(unauthPlayer.headers.get("cache-control")).toContain("no-store");
+  expect(await unauthPlayer.json()).toEqual({ error: "unauthorized" });
+
+  for (const oauthPath of ["/api/spotify/auth/start", "/api/spotify/auth/callback"]) {
+    const res = await fetch(`${baseURL}${oauthPath}`, { redirect: "manual" });
+    expect(res.status).toBe(302);
+    expect(res.headers.get("location")).toMatch(/\/login$/);
+    expect(res.headers.get("cache-control")).toContain("no-store");
+  }
 
   const badOrigin = await page.request.post("/api/spotify/player/command", {
     headers: {
@@ -243,4 +251,75 @@ test("estados ativos de aleatório/repetir e aviso de volume indisponível", asy
   await repeatContextBtn.click();
   const repeatTrackBtn = region.getByRole("button", { name: "Repetir faixa" });
   await expect(repeatTrackBtn).toHaveAttribute("aria-pressed", "true");
+});
+
+test("replay no callback OAuth redireciona com expired sem chamar /api/token (CA2, CA9)", async ({
+  page,
+}) => {
+  await openSpotifyPanel(page);
+  await spotifyRegion(page).getByRole("link", { name: "Conectar Spotify" }).click();
+  await expect(page).toHaveURL(/\/\?panel=spotify&spotify=connected/);
+
+  const callsBefore = await fakeSpotifyCalls();
+  const tokenCallsBefore = callsBefore.filter((c) => c.path === "/api/token").length;
+  expect(tokenCallsBefore).toBe(1);
+
+  const replayRes = await page.request.get("/api/spotify/auth/callback?code=fake&state=replayed", {
+    maxRedirects: 0,
+  });
+  expect(replayRes.status()).toBe(302);
+  expect(replayRes.headers()["location"]).toContain("spotify=expired");
+  expect(replayRes.headers()["cache-control"]).toContain("no-store");
+
+  const callsAfter = await fakeSpotifyCalls();
+  expect(callsAfter.filter((c) => c.path === "/api/token")).toHaveLength(1);
+});
+
+test("aba oculta suspende polling do painel Spotify (CA8, CA9)", async ({ page }) => {
+  await openSpotifyPanel(page);
+  await spotifyRegion(page).getByRole("link", { name: "Conectar Spotify" }).click();
+  await expect(spotifyRegion(page).getByText("Midnight City")).toBeVisible();
+
+  await page.evaluate(() => {
+    Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+
+  const callsAtHide = (await fakeSpotifyCalls()).filter((c) => c.path === "/v1/me/player").length;
+  await page.waitForTimeout(5500);
+  const callsAfterHide = (await fakeSpotifyCalls()).filter(
+    (c) => c.path === "/v1/me/player",
+  ).length;
+  expect(callsAfterHide).toBe(callsAtHide);
+});
+
+test("429 bloqueia comandos subsequentes e next com erro não repete automaticamente (CA6, CA7, CA9)", async ({
+  page,
+}) => {
+  await openSpotifyPanel(page);
+  await spotifyRegion(page).getByRole("link", { name: "Conectar Spotify" }).click();
+  await expect(spotifyRegion(page).getByText("Midnight City")).toBeVisible();
+
+  await setFakeSpotifyState({ commandStatus: 502 });
+  await spotifyRegion(page).getByRole("button", { name: "Próxima faixa" }).click();
+  await expect(spotifyRegion(page).getByRole("alert")).toBeVisible();
+
+  const callsAfterError = await fakeSpotifyCalls();
+  expect(callsAfterError.filter((c) => c.path === "/v1/me/player/next")).toHaveLength(1);
+
+  await setFakeSpotifyState({ playerStatus: 429, retryAfter: "2", commandStatus: 204 });
+  await page.reload();
+  await page.getByRole("button", { name: "Ir para o painel Spotify" }).click();
+  await expect(spotifyRegion(page).getByText(/aguarde/i)).toBeVisible();
+
+  const callsBeforeBlocked = await fakeSpotifyCalls();
+  const blockedCmd = await page.request.post("/api/spotify/player/command", {
+    headers: { "Content-Type": "application/json", Origin: "http://127.0.0.1:3100" },
+    data: { action: "next" },
+  });
+  expect(blockedCmd.status()).toBe(429);
+  expect(blockedCmd.headers()["retry-after"]).toBeTruthy();
+  const callsAfterBlocked = await fakeSpotifyCalls();
+  expect(callsAfterBlocked).toHaveLength(callsBeforeBlocked.length);
+  await page.waitForTimeout(2100);
 });

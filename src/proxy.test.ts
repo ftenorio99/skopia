@@ -10,6 +10,15 @@ describe("decide", () => {
     expect(decide("/", false)).toEqual({ action: "redirect", to: "/login" });
     expect(decide("/qualquer", false)).toEqual({ action: "redirect", to: "/login" });
     expect(decide("/api/x", false)).toEqual({ action: "unauthorized" });
+    expect(decide("/api/spotify/player", false)).toEqual({ action: "unauthorized" });
+    expect(decide("/api/spotify/auth/start", false)).toEqual({
+      action: "redirect",
+      to: "/login",
+    });
+    expect(decide("/api/spotify/auth/callback", false)).toEqual({
+      action: "redirect",
+      to: "/login",
+    });
   });
 
   it("com sessão, deixa as páginas e a API seguirem", () => {

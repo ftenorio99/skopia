@@ -32,6 +32,11 @@ export async function clearSpotify() {
   await sql()`delete from spotify_connections`;
 }
 
+export async function setSpotifyScope(scope: string) {
+  const id = await userId();
+  await sql()`update spotify_connections set scope = ${scope} where user_id = ${id}`;
+}
+
 export type StoredPreferences = {
   theme?: string | null;
   accent?: string | null;

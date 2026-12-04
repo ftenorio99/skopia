@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
+import { usePanelScope } from "@/components/runtime/panel-scope";
 import { SourceStatus } from "@/components/runtime/source-status";
 import { useSource } from "@/components/runtime/use-source";
-import { stepVolumeDown, stepVolumeUp } from "@/lib/spotify/command";
+import { isSpotifyDeviceId, stepVolumeDown, stepVolumeUp } from "@/lib/spotify/command";
 import {
   sendSpotifyCommand,
   SpotifyFetchError,
@@ -14,6 +15,7 @@ import { spotifySource } from "@/lib/spotify/source";
 import type { SpotifyCommandAction, SpotifyRepeatState } from "@/lib/spotify/types";
 
 import { SpotifyLogo } from "./spotify-brand";
+import { SpotifyLibraryDialog } from "./spotify-library-dialog";
 
 const BASE_BUTTON_CLASS =
   "inline-flex min-h-11 min-w-11 items-center justify-center rounded-base border px-2.5 text-sm font-medium transition-colors focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-45";
@@ -35,6 +37,7 @@ const OAUTH_MESSAGES: Record<string, string> = {
   expired: "Solicitação de autorização expirada. Tente novamente.",
   error: "Não foi possível concluir a autorização do Spotify.",
   not_configured: "Spotify não configurado no servidor.",
+  scope_required: "Não foi possível confirmar as permissões do Spotify. Tente reconectar.",
 };
 
 function formatDuration(ms: number): string {
@@ -81,14 +84,43 @@ function readSpotifyParam(): string | null {
   return result && OAUTH_MESSAGES[result] ? OAUTH_MESSAGES[result] : null;
 }
 
+function subscribeVisibility(onChange: () => void) {
+  document.addEventListener("visibilitychange", onChange);
+  return () => document.removeEventListener("visibilitychange", onChange);
+}
+
+function pageVisible() {
+  return document.visibilityState === "visible";
+}
+
 export function SpotifyPanel() {
   const snapshot = useSource(spotifySource);
   const { state, data, error, refresh } = snapshot;
 
+  const scope = usePanelScope();
+  const visible = useSyncExternalStore(subscribeVisibility, pageVisible, () => false);
+  const [library, setLibrary] = useState<"playlists" | "devices" | null>(null);
+  const opener = useRef<HTMLButtonElement | null>(null);
+  const commandsLocked = useRef(false);
   const [pendingCommand, setPendingCommand] = useState(false);
   const [commandNotice, setCommandNotice] = useState<string | null>(null);
   const oauthNotice = useSyncExternalStore(subscribeLocation, readSpotifyParam, () => null);
   const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const connected = Boolean(data && data.status !== "disconnected");
+  const showLibraryActions = connected && state !== "unauthorized";
+  const canOpenLibrary =
+    visible && (scope?.current ?? true) && !scope?.nightModeActive && state !== "paused";
+  if ((!canOpenLibrary || data?.status === "disconnected") && library !== null) {
+    setLibrary(null);
+  }
+  const activeDeviceId =
+    state === "ready" &&
+    (data?.status === "playing" || data?.status === "paused") &&
+    !data.device.isRestricted &&
+    isSpotifyDeviceId(data.device.id)
+      ? data.device.id
+      : null;
 
   useEffect(() => {
     return () => {
@@ -97,22 +129,29 @@ export function SpotifyPanel() {
   }, []);
 
   async function runCommand(command: SpotifyCommandAction) {
-    if (pendingCommand) return;
+    if (commandsLocked.current) return null;
+    commandsLocked.current = true;
     setPendingCommand(true);
+    const explicitTarget =
+      command.action === "play_playlist" || command.action === "transfer_playback";
     setCommandNotice(null);
 
-    const result = await sendSpotifyCommand(command);
-    setPendingCommand(false);
+    try {
+      const result = await sendSpotifyCommand(command);
+      if (!result.ok) {
+        if (!explicitTarget) {
+          setCommandNotice(mapCommandFailure(result.code, result.retryAfterSeconds));
+        }
+        return result;
+      }
 
-    if (!result.ok) {
-      setCommandNotice(mapCommandFailure(result.code, result.retryAfterSeconds));
-      return;
+      if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
+      refreshTimerRef.current = setTimeout(refresh, 300);
+      return result;
+    } finally {
+      commandsLocked.current = false;
+      setPendingCommand(false);
     }
-
-    if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
-    refreshTimerRef.current = setTimeout(() => {
-      refresh();
-    }, 300);
   }
 
   function renderBody() {
@@ -412,10 +451,52 @@ export function SpotifyPanel() {
 
         {renderBody()}
 
-        <div className="flex min-h-5 items-center justify-end">
+        <div className="flex min-h-5 items-center justify-between gap-1">
+          <div className="flex flex-wrap gap-1">
+            {showLibraryActions ? (
+              <>
+                <button
+                  type="button"
+                  className={BUTTON_CLASS}
+                  aria-haspopup="dialog"
+                  onClick={(event) => {
+                    if (!canOpenLibrary || !pageVisible()) return;
+                    opener.current = event.currentTarget;
+                    setLibrary("playlists");
+                  }}
+                >
+                  Playlists
+                </button>
+                <button
+                  type="button"
+                  className={BUTTON_CLASS}
+                  aria-haspopup="dialog"
+                  onClick={(event) => {
+                    if (!canOpenLibrary || !pageVisible()) return;
+                    opener.current = event.currentTarget;
+                    setLibrary("devices");
+                  }}
+                >
+                  Dispositivos
+                </button>
+              </>
+            ) : null}
+          </div>
           <SourceStatus snapshot={snapshot} />
         </div>
       </div>
+      {library && canOpenLibrary ? (
+        <SpotifyLibraryDialog
+          kind={library}
+          activeDeviceId={activeDeviceId}
+          pendingCommand={pendingCommand}
+          runCommand={runCommand}
+          onClose={() => {
+            setLibrary(null);
+            opener.current?.focus();
+          }}
+        />
+      ) : null}
     </section>
   );
 }

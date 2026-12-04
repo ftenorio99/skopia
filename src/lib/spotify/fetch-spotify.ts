@@ -3,7 +3,12 @@
 
 import { UnauthorizedError } from "@/lib/runtime/fetch-json";
 
-import type { SpotifyCommandAction, SpotifyPlayerSnapshot } from "./types";
+import type {
+  SpotifyCommandAction,
+  SpotifyConnectDevice,
+  SpotifyPlayerSnapshot,
+  SpotifyPlaylistPage,
+} from "./types";
 
 export class SpotifyUnauthorizedError extends UnauthorizedError {
   readonly origin: "session" | "integration";
@@ -38,8 +43,8 @@ async function readJson(response: Response): Promise<Record<string, unknown> | n
   }
 }
 
-export async function fetchSpotifyPlayer(signal: AbortSignal): Promise<SpotifyPlayerSnapshot> {
-  const response = await fetch("/api/spotify/player", { signal });
+async function fetchSpotifyJson(path: string, signal: AbortSignal) {
+  const response = await fetch(path, { signal });
   if (response.status === 401) throw new SpotifyUnauthorizedError("session");
 
   const body = await readJson(response);
@@ -58,6 +63,12 @@ export async function fetchSpotifyPlayer(signal: AbortSignal): Promise<SpotifyPl
     throw new SpotifyFetchError(code, retryAfter);
   }
 
+  if (!body) throw new SpotifyFetchError("invalid_body");
+  return body;
+}
+
+export async function fetchSpotifyPlayer(signal: AbortSignal): Promise<SpotifyPlayerSnapshot> {
+  const body = await fetchSpotifyJson("/api/spotify/player", signal);
   if (
     !body ||
     (body.status !== "disconnected" &&
@@ -69,6 +80,26 @@ export async function fetchSpotifyPlayer(signal: AbortSignal): Promise<SpotifyPl
   }
 
   return body as SpotifyPlayerSnapshot;
+}
+
+export async function fetchSpotifyPlaylists(
+  signal: AbortSignal,
+  offset: number,
+): Promise<SpotifyPlaylistPage> {
+  const body = await fetchSpotifyJson(`/api/spotify/playlists?offset=${offset}`, signal);
+  if (
+    !Array.isArray(body.items) ||
+    !(body.nextOffset === null || Number.isInteger(body.nextOffset))
+  ) {
+    throw new SpotifyFetchError("invalid_body");
+  }
+  return body as SpotifyPlaylistPage;
+}
+
+export async function fetchSpotifyDevices(signal: AbortSignal): Promise<SpotifyConnectDevice[]> {
+  const body = await fetchSpotifyJson("/api/spotify/player/devices", signal);
+  if (!Array.isArray(body.devices)) throw new SpotifyFetchError("invalid_body");
+  return body.devices as SpotifyConnectDevice[];
 }
 
 export type SpotifyCommandResult =

@@ -56,6 +56,9 @@ export async function GET(request: Request) {
   authorizeUrl.searchParams.set("response_type", "code");
   authorizeUrl.searchParams.set("client_id", config.clientId);
   authorizeUrl.searchParams.set("scope", SPOTIFY_SCOPES);
+  if (requestUrl.searchParams.get("consent") === "playlists") {
+    authorizeUrl.searchParams.set("show_dialog", "true");
+  }
   authorizeUrl.searchParams.set("redirect_uri", config.redirectUri);
   authorizeUrl.searchParams.set("state", state);
 

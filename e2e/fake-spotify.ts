@@ -1,12 +1,14 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 
+import type { FakeSpotifyCall, FakeSpotifyDevice, FakeSpotifyState } from "./spotify";
+
 // Spotify falso do E2E (SPEC-39): simula Accounts (/authorize, /api/token) e Web API
 // (/v1/me/player e controles) na porta FAKE_SPOTIFY_PORT. Sem dependências externas.
 
 const port = Number(process.env.FAKE_SPOTIFY_PORT);
 if (!port) throw new Error("Defina FAKE_SPOTIFY_PORT");
 
-type State = {
+type State = FakeSpotifyState & {
   authorizeOutcome: "allow" | "deny";
   tokenStatus: number;
   tokenError?: string;
@@ -21,11 +23,12 @@ type State = {
   commandError?: string;
 };
 
-type Call = {
-  method: string;
-  path: string;
-  query: string;
-};
+const defaultDevices: FakeSpotifyDevice[] = [
+  { id: "device-1", name: "Mesa", is_restricted: false },
+  { id: "device-2", name: "Sala", is_restricted: false },
+  { id: "device-3", name: "Convidado", is_restricted: true },
+  { id: null, name: "Sem identificação", is_restricted: false },
+];
 
 const defaultState = (): State => ({
   authorizeOutcome: "allow",
@@ -37,10 +40,20 @@ const defaultState = (): State => ({
   shuffleState: false,
   repeatState: "off",
   commandStatus: 204,
+  activeDeviceId: "device-1",
+  tokenScope: "user-read-playback-state user-modify-playback-state playlist-read-private",
+  devices: defaultDevices,
+  playlists: { 0: { items: [{ id: "PrivateMix1", name: "Minha playlist privada" }] } },
 });
 
 let state: State = defaultState();
-let calls: Call[] = [];
+let calls: FakeSpotifyCall[] = [];
+const held = new Map<string, { done: Promise<void>; release: () => void }>();
+
+function respondWithError(response: ServerResponse, status: number) {
+  const headers = status === 429 ? { "Retry-After": state.retryAfter ?? "30" } : {};
+  return sendJson(response, status, { error: { status } }, headers as Record<string, string>);
+}
 
 function sendJson(
   response: ServerResponse,
@@ -84,13 +97,32 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
   if (path === "/__control/calls") {
     return sendJson(response, 200, calls);
   }
+  if (path === "/__control/hold" || path === "/__control/release") {
+    const body = JSON.parse(await readBody(request)) as { path: string };
+    if (path.endsWith("/hold") && !held.has(body.path)) {
+      const { promise, resolve } = Promise.withResolvers<void>();
+      held.set(body.path, { done: promise, release: resolve });
+    } else if (path.endsWith("/release")) {
+      held.get(body.path)?.release();
+      held.delete(body.path);
+    }
+    return sendJson(response, 200, {});
+  }
   if (path === "/__control/reset" && method === "POST") {
+    for (const item of held.values()) item.release();
+    held.clear();
     state = defaultState();
     calls = [];
     return sendJson(response, 200, {});
   }
 
-  calls.push({ method, path, query: url.search });
+  const commandBody =
+    method === "PUT" && (path === "/v1/me/player" || path === "/v1/me/player/play")
+      ? await readBody(request)
+      : "";
+  const payload: unknown = commandBody ? JSON.parse(commandBody) : undefined;
+  calls.push({ method, path, query: url.search, body: payload });
+  await held.get(path)?.done;
 
   if (path === "/authorize" && method === "GET") {
     const redirectUri = url.searchParams.get("redirect_uri");
@@ -118,9 +150,28 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
     return sendJson(response, 200, {
       access_token: "fake-access-token",
       token_type: "Bearer",
-      scope: "user-read-playback-state user-modify-playback-state",
+      scope: state.tokenScope ?? undefined,
       expires_in: 3600,
       refresh_token: "fake-refresh-token",
+    });
+  }
+
+  if (path === "/v1/me/playlists" && method === "GET") {
+    const page = state.playlists?.[Number(url.searchParams.get("offset"))];
+    if (page?.status && page.status !== 200) return respondWithError(response, page.status);
+    return sendJson(response, 200, { items: page?.items ?? [], next: page?.next ?? null });
+  }
+
+  if (path === "/v1/me/player/devices" && method === "GET") {
+    if (state.devicesStatus && state.devicesStatus !== 200) {
+      return respondWithError(response, state.devicesStatus);
+    }
+    return sendJson(response, 200, {
+      devices:
+        state.devices?.map((device) => ({
+          ...device,
+          is_active: device.id !== null && device.id === state.activeDeviceId,
+        })) ?? [],
     });
   }
 
@@ -159,8 +210,8 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
         external_urls: { spotify: "https://open.spotify.com/track/1" },
       },
       device: {
-        id: "device-1",
-        name: "Mesa",
+        id: state.activeDeviceId,
+        name: state.devices?.find((device) => device.id === state.activeDeviceId)?.name ?? "Mesa",
         type: "Speaker",
         volume_percent: state.volumePercent,
         supports_volume: state.supportsVolume,
@@ -170,7 +221,7 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
     });
   }
 
-  if (path.startsWith("/v1/me/player/")) {
+  if (path.startsWith("/v1/me/player/") || (path === "/v1/me/player" && method === "PUT")) {
     if (state.commandStatus === 429) {
       response.writeHead(429, { "Retry-After": state.retryAfter ?? "30" });
       response.end();
@@ -181,7 +232,15 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
         error: { status: state.commandStatus, reason: state.commandError ?? "ERROR" },
       });
     }
-    if (path === "/v1/me/player/play") state.isPlaying = true;
+    if (path === "/v1/me/player") {
+      const body = payload as { device_ids: string[] };
+      if (!state.delayActiveDevice) state.activeDeviceId = body.device_ids[0];
+    }
+    if (path === "/v1/me/player/play") {
+      state.isPlaying = true;
+      state.activeDeviceId = url.searchParams.get("device_id") ?? state.activeDeviceId;
+      if (payload) state.playerStatus = 200;
+    }
     if (path === "/v1/me/player/pause") state.isPlaying = false;
     if (path === "/v1/me/player/volume") {
       const pct = Number(url.searchParams.get("volume_percent"));

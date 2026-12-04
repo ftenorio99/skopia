@@ -9,6 +9,9 @@ import { resetAuthTables } from "@/test/db";
 import {
   executeSpotifyCommand,
   getSpotifyPlayerState,
+  listSpotifyDevices,
+  listSpotifyPlaylists,
+  SPOTIFY_SCOPES,
   parseRetryAfterSeconds,
   resetSpotifyClientStateForTests,
   SpotifyApiError,
@@ -36,7 +39,13 @@ const TEST_CONFIG: SpotifyConfig = {
   apiUrl: "http://127.0.0.1:3104",
 };
 
-async function seedConnectedUser(expiresInSeconds = 3600) {
+const LEGACY_SCOPES = "user-read-playback-state user-modify-playback-state";
+
+async function seedConnectedUser(
+  expiresInSeconds = 3600,
+  scope = LEGACY_SCOPES,
+  accessToken = "initial-access",
+) {
   const db = getDb();
   const { state, expectedGeneration } = await createOAuthState(USER_ID, SESSION_ID, "panel", db);
   await consumeOAuthState(state, USER_ID, SESSION_ID, db);
@@ -44,10 +53,10 @@ async function seedConnectedUser(expiresInSeconds = 3600) {
     {
       userId: USER_ID,
       expectedGeneration,
-      accessToken: "initial-access",
+      accessToken,
       refreshToken: "initial-refresh",
       expiresInSeconds,
-      scope: "user-read-playback-state user-modify-playback-state",
+      scope,
       encryptionKey: ENC_KEY,
     },
     db,
@@ -455,4 +464,142 @@ describe("cliente Spotify (single-flight, 204, 429, invalid_grant, sem retry)", 
     ).rejects.toMatchObject({ status: 403, code: "spotify_unauthorized" });
     expect(commandPostCalls).toBe(1);
   });
+});
+
+describe("catálogo Spotify (SPEC-40)", () => {
+  test("CA8: calcula a próxima página na origem fixa e respeita o limite inclusive", async () => {
+    await seedConnectedUser(3600, SPOTIFY_SCOPES);
+    const fetchMock = vi.fn<(url: string) => Promise<Response>>(async () =>
+      Response.json({
+        items: [{ id: "Playlist1", name: "Privada" }],
+        next: "https://example.invalid/",
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(listSpotifyPlaylists(USER_ID, 99_980, getDb(), TEST_CONFIG)).resolves.toEqual({
+      items: [{ id: "Playlist1", name: "Privada" }],
+      nextOffset: 100_000,
+    });
+    await expect(
+      listSpotifyPlaylists(USER_ID, 100_000, getDb(), TEST_CONFIG),
+    ).resolves.toMatchObject({
+      nextOffset: null,
+    });
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      `${TEST_CONFIG.apiUrl}/v1/me/playlists?limit=20&offset=99980`,
+      `${TEST_CONFIG.apiUrl}/v1/me/playlists?limit=20&offset=100000`,
+    ]);
+  });
+
+  test.each([
+    { granted: undefined, allowed: true },
+    { granted: LEGACY_SCOPES, allowed: false },
+  ])("CA4: consulta com o escopo da geração renovada ($allowed)", async ({ granted, allowed }) => {
+    await seedConnectedUser(15, SPOTIFY_SCOPES);
+    const fetchMock = vi.fn(async (url: string, init: RequestInit) => {
+      if (url.endsWith("/api/token")) {
+        return Response.json({ access_token: "renewed", expires_in: 3600, scope: granted });
+      }
+      expect(new Headers(init.headers).get("authorization")).toBe("Bearer renewed");
+      return Response.json({ items: [], next: null });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = listSpotifyPlaylists(USER_ID, 0, getDb(), TEST_CONFIG);
+    if (allowed) await expect(result).resolves.toEqual({ items: [], nextOffset: null });
+    else await expect(result).rejects.toMatchObject({ code: "spotify_playlist_scope_required" });
+    expect(await readSpotifyConnection(USER_ID)).toMatchObject({
+      scope: granted ?? SPOTIFY_SCOPES,
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(allowed ? 2 : 1);
+  });
+
+  test("CA4: escopo e token vêm da mesma conexão após reconexão concorrente", async () => {
+    await seedConnectedUser(15);
+    const started = Promise.withResolvers<void>();
+    const released = Promise.withResolvers<void>();
+    const fetchMock = vi.fn(async (url: string, init: RequestInit) => {
+      if (url.endsWith("/api/token")) {
+        started.resolve();
+        await released.promise;
+        return Response.json({
+          access_token: "superseded",
+          expires_in: 3600,
+          scope: LEGACY_SCOPES,
+        });
+      }
+      expect(new Headers(init.headers).get("authorization")).toBe("Bearer reconnected");
+      return Response.json({ items: [], next: null });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const result = listSpotifyPlaylists(USER_ID, 0, getDb(), TEST_CONFIG);
+    await started.promise;
+    try {
+      await seedConnectedUser(3600, SPOTIFY_SCOPES, "reconnected");
+    } finally {
+      released.resolve();
+    }
+    await expect(result).resolves.toEqual({ items: [], nextOffset: null });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  test.each([200, 429])(
+    "CA9: resposta tardia %i preserva o prazo e libera na borda",
+    async (status) => {
+      await seedConnectedUser(3600, SPOTIFY_SCOPES);
+      vi.useFakeTimers({ toFake: ["Date"] });
+      const now = Date.now();
+      const started = Promise.withResolvers<void>();
+      const released = Promise.withResolvers<void>();
+      let deviceReads = 0;
+      const fetchMock = vi.fn(async (url: string) => {
+        if (url.includes("/me/playlists")) {
+          started.resolve();
+          await released.promise;
+          if (status === 429)
+            return new Response(null, { status, headers: { "Retry-After": "2" } });
+          return Response.json({ items: [], next: null });
+        }
+
+        deviceReads += 1;
+        if (deviceReads === 1)
+          return new Response(null, { status: 429, headers: { "Retry-After": "42" } });
+        return Response.json({ devices: [] });
+      });
+      vi.stubGlobal("fetch", fetchMock);
+      const listRead = listSpotifyPlaylists(USER_ID, 0, getDb(), TEST_CONFIG);
+      const observed =
+        status === 429
+          ? expect(listRead).rejects.toMatchObject({ retryAfterSeconds: 41 })
+          : expect(listRead).resolves.toEqual({ items: [], nextOffset: null });
+      try {
+        await started.promise;
+        await expect(listSpotifyDevices(USER_ID, getDb(), TEST_CONFIG)).rejects.toMatchObject({
+          retryAfterSeconds: 42,
+        });
+        vi.setSystemTime(now + 1000);
+        released.resolve();
+        await observed;
+
+        vi.setSystemTime(now + 41_999);
+        await expect(listSpotifyDevices(USER_ID, getDb(), TEST_CONFIG)).rejects.toMatchObject({
+          retryAfterSeconds: 1,
+        });
+        expect(deviceReads).toBe(1);
+        expect((await readSpotifyConnection(USER_ID))?.rateLimitedUntil?.getTime()).toBe(
+          now + 42_000,
+        );
+
+        vi.setSystemTime(now + 42_000);
+        await expect(listSpotifyDevices(USER_ID, getDb(), TEST_CONFIG)).resolves.toEqual({
+          devices: [],
+        });
+        expect(deviceReads).toBe(2);
+      } finally {
+        released.resolve();
+        vi.useRealTimers();
+      }
+    },
+  );
 });

@@ -174,7 +174,7 @@ export async function applyRefreshedTokens(
     now?: Date;
   },
   db: Database = getDb(),
-): Promise<{ updated: boolean; generation?: number }> {
+): Promise<{ updated: false } | { updated: true; generation: number; scope: string | null }> {
   const now = params.now ?? new Date();
   const expiresAt = new Date(now.getTime() + params.expiresInSeconds * 1000);
   const accessTokenEnc = encryptToken(params.accessToken, params.encryptionKey);
@@ -198,10 +198,10 @@ export async function applyRefreshedTokens(
           eq(spotifyConnections.generation, params.expectedGeneration),
         ),
       )
-      .returning({ generation: spotifyConnections.generation });
+      .returning({ generation: spotifyConnections.generation, scope: spotifyConnections.scope });
 
     if (updated.length !== 1) return { updated: false };
-    return { updated: true, generation: updated[0].generation };
+    return { updated: true, ...updated[0] };
   });
 }
 

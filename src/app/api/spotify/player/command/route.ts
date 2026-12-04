@@ -1,11 +1,10 @@
 import { requireSession } from "@/lib/auth/session";
-import { executeSpotifyCommand, SpotifyApiError } from "@/lib/spotify/client";
+import { executeSpotifyCommand } from "@/lib/spotify/client";
 import { MAX_COMMAND_BODY_BYTES, parseSpotifyCommand } from "@/lib/spotify/command";
 import { isTrustedMutationRequest } from "@/lib/spotify/origin";
+import { SPOTIFY_NO_STORE as NO_STORE, spotifyErrorResponse } from "@/lib/spotify/route-response";
 
 export const dynamic = "force-dynamic";
-
-const NO_STORE = { "Cache-Control": "no-store" };
 
 function isJson(request: Request) {
   const type = request.headers.get("content-type") ?? "";
@@ -45,21 +44,6 @@ export async function POST(request: Request) {
     await executeSpotifyCommand(session.user.id, command);
     return Response.json({ ok: true }, { headers: NO_STORE });
   } catch (error) {
-    if (error instanceof SpotifyApiError) {
-      const headers: Record<string, string> = { ...NO_STORE };
-      if (error.retryAfterSeconds !== undefined) {
-        headers["Retry-After"] = String(error.retryAfterSeconds);
-      }
-      return Response.json(
-        {
-          error: error.code,
-          ...(error.retryAfterSeconds !== undefined
-            ? { retryAfterSeconds: error.retryAfterSeconds }
-            : {}),
-        },
-        { status: error.status, headers },
-      );
-    }
-    return Response.json({ error: "internal" }, { status: 500, headers: NO_STORE });
+    return spotifyErrorResponse(error);
   }
 }

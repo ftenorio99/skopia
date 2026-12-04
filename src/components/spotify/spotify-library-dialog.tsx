@@ -1,0 +1,446 @@
+"use client";
+
+import { type KeyboardEvent, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+
+import {
+  fetchSpotifyDevices,
+  fetchSpotifyPlaylists,
+  type SpotifyCommandResult,
+  SpotifyFetchError,
+  SpotifyUnauthorizedError,
+} from "@/lib/spotify/fetch-spotify";
+import type {
+  SpotifyCommandAction,
+  SpotifyConnectDevice,
+  SpotifyPlaylist,
+  SpotifyPlaylistPage,
+} from "@/lib/spotify/types";
+
+import { SpotifyLogo } from "./spotify-brand";
+
+const controlClass =
+  "inline-flex min-h-11 min-w-11 items-center justify-center rounded-base border border-border bg-muted px-3 text-sm font-medium text-foreground hover:bg-card focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50";
+
+type Failure = { code: string; retryAfterSeconds?: number };
+type ListResponse<T> = { request: { offset: number }; data?: T; failure?: Failure };
+
+function listFailure(error: unknown): Failure {
+  if (error instanceof SpotifyUnauthorizedError) {
+    return { code: error.origin === "session" ? "unauthorized" : "spotify_unauthorized" };
+  }
+  if (error instanceof SpotifyFetchError) return error;
+  return { code: "spotify_unavailable" };
+}
+
+function useListRequest<T>(
+  read: (signal: AbortSignal, offset: number) => Promise<T>,
+  enabled: boolean,
+  merge?: (previous: T | undefined, page: T, offset: number) => T,
+) {
+  const [request, setRequest] = useState({ offset: 0 });
+  const [response, setResponse] = useState<ListResponse<T> | null>(null);
+  const pending = request !== response?.request;
+
+  useEffect(() => {
+    if (!enabled || !pending || document.visibilityState !== "visible") return;
+    const controller = new AbortController();
+    const { signal } = controller;
+
+    void read(signal, request.offset).then(
+      (page) => {
+        if (!signal.aborted) {
+          setResponse((prior) => ({
+            request,
+            data: merge ? merge(prior?.data, page, request.offset) : page,
+          }));
+        }
+      },
+      (error: unknown) => {
+        if (!signal.aborted) {
+          setResponse((prior) => ({ request, data: prior?.data, failure: listFailure(error) }));
+        }
+      },
+    );
+    return () => controller.abort();
+  }, [enabled, pending, read, request, merge]);
+
+  return {
+    pending,
+    data: response?.data,
+    failure: pending ? undefined : response?.failure,
+    load: (offset = 0) => setRequest({ offset }),
+    retry: () => setRequest({ offset: request.offset }),
+  };
+}
+
+function mergePlaylists(
+  previous: SpotifyPlaylistPage | undefined,
+  page: SpotifyPlaylistPage,
+  offset: number,
+) {
+  const items = new Map<string, SpotifyPlaylist>();
+  for (const item of offset === 0 ? [] : (previous?.items ?? [])) items.set(item.id, item);
+  for (const item of page.items) {
+    if (!items.has(item.id)) items.set(item.id, item);
+  }
+  return { items: [...items.values()], nextOffset: page.nextOffset };
+}
+
+function needsActionOutsideList(code?: string) {
+  return (
+    code === "unauthorized" ||
+    code === "spotify_unauthorized" ||
+    code === "spotify_playlist_scope_required" ||
+    code === "spotify_not_configured"
+  );
+}
+
+function FailureNotice({
+  failure,
+  retry,
+  transfer,
+}: {
+  failure: Failure;
+  retry?: () => void;
+  transfer?: boolean;
+}) {
+  let message: string;
+  let action: { href: string; label: string } | undefined;
+
+  switch (failure.code) {
+    case "unauthorized":
+      message = "Sua sessão do skopia expirou.";
+      action = { href: "/login", label: "Entrar novamente" };
+      break;
+    case "spotify_unauthorized":
+      message = "Autorização do Spotify expirada ou revogada.";
+      action = { href: "/api/spotify/auth/start?origin=panel", label: "Reconectar Spotify" };
+      break;
+    case "spotify_playlist_scope_required":
+      message = "Autorize o acesso às playlists da sua conta Spotify.";
+      action = {
+        href: "/api/spotify/auth/start?origin=panel&consent=playlists",
+        label: "Reconectar Spotify",
+      };
+      break;
+    case "spotify_not_configured":
+      message = "Spotify não configurado no servidor.";
+      break;
+    case "spotify_restricted":
+      message = "Conta ou dispositivo restrito. Confira o Spotify Premium e o Spotify Connect.";
+      break;
+    case "spotify_rate_limited":
+      message = `Limite de requisições do Spotify atingido. Aguarde ${failure.retryAfterSeconds ?? 30} s.`;
+      break;
+    case "spotify_target_unavailable":
+      message = transfer ? "Dispositivo indisponível." : "Playlist ou dispositivo indisponível.";
+      break;
+    default:
+      message = "Spotify temporariamente indisponível.";
+  }
+
+  return (
+    <div className="space-y-2">
+      <p role="alert" className="text-sm text-destructive">
+        {message}
+      </p>
+      {action ? (
+        <a className={controlClass} href={action.href}>
+          {action.label}
+        </a>
+      ) : retry && !needsActionOutsideList(failure.code) ? (
+        <button type="button" className={controlClass} onClick={retry}>
+          Tentar de novo
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+export function SpotifyLibraryDialog({
+  kind,
+  activeDeviceId,
+  pendingCommand,
+  runCommand,
+  onClose,
+}: {
+  kind: "playlists" | "devices";
+  activeDeviceId: string | null;
+  pendingCommand: boolean;
+  runCommand: (command: SpotifyCommandAction) => Promise<SpotifyCommandResult | null>;
+  onClose: () => void;
+}) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const titleId = useId();
+  const [playlist, setPlaylist] = useState<SpotifyPlaylist | null>(null);
+  const [rejectedDevice, setRejectedDevice] = useState<string | null>(null);
+  const [transferTarget, setTransferTarget] = useState<string | null>(null);
+  const [commandFailure, setCommandFailure] = useState<Failure | null>(null);
+  const viewingPlaylists = kind === "playlists" && playlist === null;
+  const playlists = useListRequest(fetchSpotifyPlaylists, viewingPlaylists, mergePlaylists);
+  const devices = useListRequest(fetchSpotifyDevices, !viewingPlaylists);
+
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    dialog.showModal();
+    closeRef.current?.focus();
+    return () => dialog.close();
+  }, []);
+
+  useEffect(() => {
+    if (kind === "playlists") titleRef.current?.focus();
+  }, [kind, viewingPlaylists]);
+
+  function close() {
+    dialogRef.current?.close();
+    onClose();
+  }
+
+  function containKeyboard(event: KeyboardEvent<HTMLDialogElement>) {
+    if (event.key === "ArrowLeft" || event.key === "ArrowRight") event.stopPropagation();
+    if (event.key !== "Tab") return;
+    const controls = Array.from(
+      event.currentTarget.querySelectorAll<HTMLElement>("button:not(:disabled), a[href]"),
+    ).filter((control) => control.getClientRects().length > 0);
+    const destination = event.shiftKey ? controls.at(-1) : controls[0];
+    const boundary = event.shiftKey ? controls[0] : controls.at(-1);
+    if (
+      destination &&
+      (event.target === boundary || (event.shiftKey && event.target === titleRef.current))
+    ) {
+      event.preventDefault();
+      destination.focus();
+    }
+  }
+
+  async function play(item: SpotifyPlaylist, deviceId: string) {
+    setCommandFailure(null);
+    const result = await runCommand({ action: "play_playlist", playlistId: item.id, deviceId });
+    if (!dialogRef.current?.open || !result) return;
+    if (result.ok) {
+      close();
+    } else {
+      if (result.code === "spotify_target_unavailable" || result.code === "spotify_restricted") {
+        setRejectedDevice(deviceId);
+      }
+      setCommandFailure(result);
+    }
+  }
+
+  function chooseDevice(item: SpotifyPlaylist) {
+    setCommandFailure(null);
+    devices.load();
+    setPlaylist(item);
+  }
+
+  async function choose(device: SpotifyConnectDevice) {
+    if (!device.id || device.isRestricted || devices.pending || pendingCommand) return;
+    if (playlist) {
+      await play(playlist, device.id);
+      return;
+    }
+    if (device.isActive) return;
+
+    setCommandFailure(null);
+    setTransferTarget(null);
+    const result = await runCommand({ action: "transfer_playback", deviceId: device.id });
+    if (!dialogRef.current?.open || !result) return;
+
+    if (result.ok) {
+      setTransferTarget(device.id);
+      devices.load();
+    } else {
+      setCommandFailure(result);
+    }
+  }
+
+  const query = viewingPlaylists ? playlists : devices;
+  const choices = devices.data ?? [];
+  const confirmed = choices.some((device) => device.id === transferTarget && device.isActive);
+  const canChoose = choices.some(
+    (device) => device.id && !device.isRestricted && (playlist !== null || !device.isActive),
+  );
+  const failure = query.failure ?? commandFailure;
+  const blocked = needsActionOutsideList(failure?.code);
+
+  function refreshList() {
+    setCommandFailure(null);
+    query.load();
+  }
+
+  return (
+    <dialog
+      ref={dialogRef}
+      aria-labelledby={titleId}
+      onCancel={(event) => {
+        event.preventDefault();
+        close();
+      }}
+      onKeyDown={containKeyboard}
+      onTouchStart={(event) => event.stopPropagation()}
+      onTouchMove={(event) => event.stopPropagation()}
+      onTouchEnd={(event) => event.stopPropagation()}
+      onTouchCancel={(event) => event.stopPropagation()}
+      className="fixed inset-0 m-auto max-h-[calc(100dvh-max(0.75rem,env(safe-area-inset-top))-max(0.75rem,env(safe-area-inset-bottom)))] w-[min(32rem,calc(100dvw-max(0.75rem,env(safe-area-inset-left))-max(0.75rem,env(safe-area-inset-right))))] overflow-hidden rounded-base border border-border bg-card p-0 text-foreground backdrop:bg-black/60 open:flex open:flex-col"
+    >
+      <header className="flex shrink-0 items-center gap-2 border-b border-border px-3 py-2 sm:px-4">
+        <SpotifyLogo className="size-5 shrink-0" />
+        <h2 id={titleId} ref={titleRef} tabIndex={-1} className="mr-auto text-base font-semibold">
+          {viewingPlaylists ? "Playlists" : playlist ? "Escolher dispositivo" : "Dispositivos"}
+        </h2>
+        {playlist ? (
+          <button
+            type="button"
+            className={controlClass}
+            disabled={pendingCommand}
+            onClick={() => {
+              setPlaylist(null);
+              setCommandFailure(null);
+            }}
+          >
+            Voltar
+          </button>
+        ) : null}
+        <button ref={closeRef} type="button" className={controlClass} onClick={close}>
+          Fechar
+        </button>
+      </header>
+
+      <div
+        className="min-h-0 space-y-3 overflow-y-auto overscroll-contain p-3 sm:p-4"
+        aria-busy={query.pending}
+      >
+        {playlist ? (
+          <p className="text-sm [overflow-wrap:anywhere]">Tocar {playlist.name} em</p>
+        ) : null}
+        {query.pending ? (
+          <p role="status" className="text-sm">
+            Carregando {viewingPlaylists ? "playlists" : "dispositivos"}…
+          </p>
+        ) : null}
+        {failure ? (
+          <FailureNotice
+            failure={failure}
+            retry={query.failure ? query.retry : undefined}
+            transfer={kind === "devices"}
+          />
+        ) : null}
+        {transferTarget ? (
+          <p role="status" className="text-sm">
+            {confirmed ? "Reprodução transferida." : "Aguardando confirmação do dispositivo."}
+          </p>
+        ) : null}
+        {viewingPlaylists && playlists.data && !blocked ? (
+          <>
+            <ul className="divide-y divide-border">
+              {playlists.data.items.map((item) => (
+                <li key={item.id} className="flex items-center gap-2 py-1.5">
+                  <a
+                    className="flex min-h-11 min-w-11 flex-1 items-center rounded-sm text-sm underline underline-offset-4 [overflow-wrap:anywhere] focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    href={`https://open.spotify.com/playlist/${item.id}`}
+                    aria-label={`Abrir ${item.name} no Spotify`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {item.name}
+                  </a>
+                  <button
+                    type="button"
+                    className={controlClass}
+                    disabled={pendingCommand || Boolean(commandFailure)}
+                    aria-label={`Tocar ${item.name}`}
+                    onClick={() =>
+                      activeDeviceId && activeDeviceId !== rejectedDevice
+                        ? void play(item, activeDeviceId)
+                        : chooseDevice(item)
+                    }
+                  >
+                    Tocar
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {!playlists.data.items.length && playlists.data.nextOffset === null && !failure ? (
+              <p className="text-sm">Nenhuma playlist encontrada.</p>
+            ) : null}
+            {playlists.data.nextOffset !== null && !playlists.failure ? (
+              <button
+                type="button"
+                className={controlClass}
+                disabled={playlists.pending}
+                onClick={() => {
+                  const next = playlists.data?.nextOffset;
+                  if (next != null) playlists.load(next);
+                }}
+              >
+                Carregar mais
+              </button>
+            ) : null}
+            {commandFailure && !blocked ? (
+              <button type="button" className={controlClass} onClick={refreshList}>
+                Atualizar playlists
+              </button>
+            ) : null}
+          </>
+        ) : null}
+
+        {!viewingPlaylists && devices.data && !blocked ? (
+          <>
+            <ul className="divide-y divide-border">
+              {choices.map((device, index) => (
+                <li
+                  key={device.id ?? index}
+                  className="flex min-h-11 items-center justify-between gap-2 py-1.5"
+                >
+                  <div className="min-w-0 text-sm [overflow-wrap:anywhere]">
+                    {device.name}
+                    {device.isActive ? (
+                      <span className="ml-2 font-semibold text-accent">Ativo</span>
+                    ) : null}
+                    {device.isRestricted || !device.id ? (
+                      <span className="ml-2 text-muted-foreground">Indisponível</span>
+                    ) : null}
+                  </div>
+                  <button
+                    type="button"
+                    className={controlClass}
+                    disabled={
+                      pendingCommand ||
+                      devices.pending ||
+                      Boolean(failure) ||
+                      !device.id ||
+                      device.isRestricted ||
+                      (!playlist && device.isActive)
+                    }
+                    aria-label={
+                      playlist ? `Tocar em ${device.name}` : `Transferir para ${device.name}`
+                    }
+                    onClick={() => void choose(device)}
+                  >
+                    {playlist ? "Tocar" : "Transferir"}
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {!canChoose && !devices.pending ? (
+              <p className="text-sm">
+                Abra o Spotify em um aparelho disponível e atualize a lista.
+              </p>
+            ) : null}
+            <button
+              type="button"
+              className={controlClass}
+              disabled={devices.pending || pendingCommand}
+              onClick={refreshList}
+            >
+              Atualizar dispositivos
+            </button>
+          </>
+        ) : null}
+      </div>
+    </dialog>
+  );
+}

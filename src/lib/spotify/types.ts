@@ -3,7 +3,8 @@
 
 export type SpotifyOAuthOrigin = "panel" | "settings";
 
-export type SpotifyOAuthResult = "connected" | "cancelled" | "expired" | "error" | "not_configured";
+export type SpotifyOAuthResult =
+  "connected" | "cancelled" | "expired" | "error" | "not_configured" | "scope_required";
 
 export type SpotifyRepeatState = "off" | "track" | "context";
 
@@ -24,6 +25,12 @@ export type SpotifyDevice = {
   volumePercent: number | null;
   supportsVolume: boolean;
   isRestricted: boolean;
+};
+
+export type SpotifyPlaylist = { id: string; name: string };
+export type SpotifyPlaylistPage = { items: SpotifyPlaylist[]; nextOffset: number | null };
+export type SpotifyConnectDevice = Pick<SpotifyDevice, "id" | "name" | "isRestricted"> & {
+  isActive: boolean;
 };
 
 export type SpotifyDisallows = {
@@ -56,4 +63,6 @@ export type SpotifyCommandAction =
   | { action: "previous" }
   | { action: "shuffle"; state: boolean }
   | { action: "repeat"; state: SpotifyRepeatState }
-  | { action: "volume"; percent: number };
+  | { action: "volume"; percent: number }
+  | { action: "play_playlist"; playlistId: string; deviceId: string }
+  | { action: "transfer_playback"; deviceId: string };

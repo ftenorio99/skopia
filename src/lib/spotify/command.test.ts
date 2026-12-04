@@ -51,3 +51,21 @@ describe("parseSpotifyCommand e cálculo de volume", () => {
     expect(parseSpotifyCommand({ action: "repeat", state: "all" })).toBeNull();
   });
 });
+
+test("CA6: aceita os comandos Connect e preserva IDs opacos válidos", () => {
+  expect(
+    parseSpotifyCommand({ action: "play_playlist", playlistId: "Q3z", deviceId: "d?e/f" }),
+  ).toEqual({ action: "play_playlist", playlistId: "Q3z", deviceId: "d?e/f" });
+  expect(parseSpotifyCommand({ action: "transfer_playback", deviceId: "device-1" })).toEqual({
+    action: "transfer_playback",
+    deviceId: "device-1",
+  });
+  for (const deviceId of ["", " a", "a ", "a\nb", "a\u007fb", 12, null]) {
+    expect(parseSpotifyCommand({ action: "transfer_playback", deviceId })).toBeNull();
+  }
+  for (const playlistId of ["", "spotify:playlist:X", "a\n", "a/b", 12]) {
+    expect(
+      parseSpotifyCommand({ action: "play_playlist", playlistId, deviceId: "device-1" }),
+    ).toBeNull();
+  }
+});

@@ -69,6 +69,8 @@ function mapCommandFailure(code: string, retryAfterSeconds?: number): string {
       return `Limite de requisições do Spotify atingido. Aguarde ${retryAfterSeconds ?? 30} s.`;
     case "spotify_unauthorized":
       return "Autorização do Spotify expirada. Reconecte sua conta.";
+    case "unauthorized":
+      return "Sua sessão do skopia expirou.";
     default:
       return "Não foi possível confirmar o comando. Aguardando estado atual do Spotify.";
   }
@@ -103,7 +105,9 @@ export function SpotifyPanel() {
   const opener = useRef<HTMLButtonElement | null>(null);
   const commandsLocked = useRef(false);
   const [pendingCommand, setPendingCommand] = useState(false);
-  const [commandNotice, setCommandNotice] = useState<string | null>(null);
+  const [commandNotice, setCommandNotice] = useState<{ code: string; message: string } | null>(
+    null,
+  );
   const oauthNotice = useSyncExternalStore(subscribeLocation, readSpotifyParam, () => null);
   const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -111,9 +115,21 @@ export function SpotifyPanel() {
   const showLibraryActions = connected && state !== "unauthorized";
   const canOpenLibrary =
     visible && (scope?.current ?? true) && !scope?.nightModeActive && state !== "paused";
-  if ((!canOpenLibrary || data?.status === "disconnected") && library !== null) {
+  if (!canOpenLibrary && library !== null) {
     setLibrary(null);
   }
+  const lostAuthorization =
+    state === "unauthorized" && error instanceof SpotifyUnauthorizedError
+      ? error.origin === "session"
+        ? "unauthorized"
+        : "spotify_unauthorized"
+      : data?.status === "disconnected"
+        ? "spotify_unauthorized"
+        : undefined;
+  const rateLimit =
+    error instanceof SpotifyFetchError && error.code === "spotify_rate_limited"
+      ? mapCommandFailure(error.code, error.retryAfterSeconds)
+      : null;
   const activeDeviceId =
     state === "ready" &&
     (data?.status === "playing" || data?.status === "paused") &&
@@ -140,7 +156,10 @@ export function SpotifyPanel() {
       const result = await sendSpotifyCommand(command);
       if (!result.ok) {
         if (!explicitTarget) {
-          setCommandNotice(mapCommandFailure(result.code, result.retryAfterSeconds));
+          setCommandNotice({
+            code: result.code,
+            message: mapCommandFailure(result.code, result.retryAfterSeconds),
+          });
         }
         return result;
       }
@@ -161,6 +180,9 @@ export function SpotifyPanel() {
         return (
           <div className="flex flex-1 flex-col items-start justify-center gap-3">
             <p className="text-sm text-destructive">Sua sessão do skopia expirou.</p>
+            <a href="/login" className={PRIMARY_LINK_CLASS}>
+              Entrar novamente
+            </a>
           </div>
         );
       }
@@ -185,13 +207,15 @@ export function SpotifyPanel() {
           </div>
         );
       }
-      if (fetchErr?.code === "spotify_rate_limited") {
+      if (rateLimit) {
         return (
           <div className="flex flex-1 flex-col items-start justify-center gap-2">
-            <p className="text-sm text-destructive">
-              Limite de requisições do Spotify atingido. Aguarde {fetchErr.retryAfterSeconds ?? 30}{" "}
-              s.
+            <p role="status" className="text-sm text-destructive">
+              {rateLimit}
             </p>
+            <button type="button" onClick={refresh} className={BUTTON_CLASS}>
+              Tentar de novo
+            </button>
           </div>
         );
       }
@@ -443,10 +467,33 @@ export function SpotifyPanel() {
           </p>
         ) : null}
 
-        {commandNotice ? (
-          <p role="alert" className="text-xs text-destructive">
-            {commandNotice}
-          </p>
+        {commandNotice &&
+        state !== "unauthorized" &&
+        !(rateLimit && commandNotice.code === "spotify_rate_limited") ? (
+          <div className="flex items-center gap-2">
+            <p role="alert" className="text-xs text-destructive">
+              {commandNotice.message}
+            </p>
+            {commandNotice.code === "unauthorized" ? (
+              <a href="/login" className={PRIMARY_LINK_CLASS}>
+                Entrar novamente
+              </a>
+            ) : commandNotice.code === "spotify_unauthorized" ? (
+              <a href="/api/spotify/auth/start?origin=panel" className={PRIMARY_LINK_CLASS}>
+                Reconectar Spotify
+              </a>
+            ) : null}
+          </div>
+        ) : null}
+        {rateLimit && data ? (
+          <div className="flex items-center gap-2">
+            <p role="status" className="text-xs text-destructive">
+              {rateLimit}
+            </p>
+            <button type="button" onClick={refresh} className={BUTTON_CLASS}>
+              Tentar de novo
+            </button>
+          </div>
         ) : null}
 
         {renderBody()}
@@ -489,6 +536,7 @@ export function SpotifyPanel() {
         <SpotifyLibraryDialog
           kind={library}
           activeDeviceId={activeDeviceId}
+          lostAuthorization={lostAuthorization}
           pendingCommand={pendingCommand}
           runCommand={runCommand}
           onClose={() => {

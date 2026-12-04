@@ -160,12 +160,14 @@ function FailureNotice({
 export function SpotifyLibraryDialog({
   kind,
   activeDeviceId,
+  lostAuthorization,
   pendingCommand,
   runCommand,
   onClose,
 }: {
   kind: "playlists" | "devices";
   activeDeviceId: string | null;
+  lostAuthorization?: "unauthorized" | "spotify_unauthorized";
   pendingCommand: boolean;
   runCommand: (command: SpotifyCommandAction) => Promise<SpotifyCommandResult | null>;
   onClose: () => void;
@@ -179,8 +181,12 @@ export function SpotifyLibraryDialog({
   const [transferTarget, setTransferTarget] = useState<string | null>(null);
   const [commandFailure, setCommandFailure] = useState<Failure | null>(null);
   const viewingPlaylists = kind === "playlists" && playlist === null;
-  const playlists = useListRequest(fetchSpotifyPlaylists, viewingPlaylists, mergePlaylists);
-  const devices = useListRequest(fetchSpotifyDevices, !viewingPlaylists);
+  const playlists = useListRequest(
+    fetchSpotifyPlaylists,
+    viewingPlaylists && !lostAuthorization,
+    mergePlaylists,
+  );
+  const devices = useListRequest(fetchSpotifyDevices, !viewingPlaylists && !lostAuthorization);
 
   useLayoutEffect(() => {
     const dialog = dialogRef.current;
@@ -263,7 +269,9 @@ export function SpotifyLibraryDialog({
   const canChoose = choices.some(
     (device) => device.id && !device.isRestricted && (playlist !== null || !device.isActive),
   );
-  const failure = query.failure ?? commandFailure;
+  const failure = lostAuthorization
+    ? { code: lostAuthorization }
+    : (query.failure ?? commandFailure);
   const blocked = needsActionOutsideList(failure?.code);
 
   function refreshList() {
@@ -284,7 +292,7 @@ export function SpotifyLibraryDialog({
       onTouchMove={(event) => event.stopPropagation()}
       onTouchEnd={(event) => event.stopPropagation()}
       onTouchCancel={(event) => event.stopPropagation()}
-      className="fixed inset-0 m-auto max-h-[calc(100dvh-max(0.75rem,env(safe-area-inset-top))-max(0.75rem,env(safe-area-inset-bottom)))] w-[min(32rem,calc(100dvw-max(0.75rem,env(safe-area-inset-left))-max(0.75rem,env(safe-area-inset-right))))] overflow-hidden rounded-base border border-border bg-card p-0 text-foreground backdrop:bg-black/60 open:flex open:flex-col"
+      className="fixed inset-[var(--dialog-top)_var(--dialog-right)_var(--dialog-bottom)_var(--dialog-left)] m-auto max-h-[calc(100dvh-var(--dialog-top)-var(--dialog-bottom))] w-[min(32rem,calc(100dvw-var(--dialog-left)-var(--dialog-right)))] [--dialog-top:max(0.75rem,env(safe-area-inset-top))] [--dialog-right:max(0.75rem,env(safe-area-inset-right))] [--dialog-bottom:max(0.75rem,env(safe-area-inset-bottom))] [--dialog-left:max(0.75rem,env(safe-area-inset-left))] overflow-hidden rounded-base border border-border bg-card p-0 text-foreground backdrop:bg-black/60 open:flex open:flex-col"
     >
       <header className="flex shrink-0 items-center gap-2 border-b border-border px-3 py-2 sm:px-4">
         <SpotifyLogo className="size-5 shrink-0" />
@@ -309,14 +317,11 @@ export function SpotifyLibraryDialog({
         </button>
       </header>
 
-      <div
-        className="min-h-0 space-y-3 overflow-y-auto overscroll-contain p-3 sm:p-4"
-        aria-busy={query.pending}
-      >
+      <div className="min-h-0 space-y-3 overflow-y-auto overscroll-contain p-3 sm:p-4">
         {playlist ? (
           <p className="text-sm [overflow-wrap:anywhere]">Tocar {playlist.name} em</p>
         ) : null}
-        {query.pending ? (
+        {query.pending && !lostAuthorization ? (
           <p role="status" className="text-sm">
             Carregando {viewingPlaylists ? "playlists" : "dispositivos"}…
           </p>
@@ -335,7 +340,7 @@ export function SpotifyLibraryDialog({
         ) : null}
         {viewingPlaylists && playlists.data && !blocked ? (
           <>
-            <ul className="divide-y divide-border">
+            <ul aria-busy={playlists.pending} className="divide-y divide-border">
               {playlists.data.items.map((item) => (
                 <li key={item.id} className="flex items-center gap-2 py-1.5">
                   <a
@@ -389,7 +394,7 @@ export function SpotifyLibraryDialog({
 
         {!viewingPlaylists && devices.data && !blocked ? (
           <>
-            <ul className="divide-y divide-border">
+            <ul aria-busy={devices.pending} className="divide-y divide-border">
               {choices.map((device, index) => (
                 <li
                   key={device.id ?? index}

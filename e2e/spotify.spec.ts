@@ -1,6 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { clearPreferences, clearSpotify, closeDb, setSpotifyScope } from "./db";
+import {
+  clearPreferences,
+  clearSpotify,
+  closeDb,
+  expireSpotifyAccessToken,
+  setPreferences,
+  setSpotifyScope,
+} from "./db";
 import {
   fakeSpotifyCalls,
   holdFakeSpotify,
@@ -433,6 +440,7 @@ test("SPEC-40 CA2: toca diretamente no ativo ou no destino escolhido e cancela s
   await dialog.getByRole("button", { name: "Tocar Minha playlist privada" }).click();
   await selector.getByRole("button", { name: "Tocar em Sala" }).click();
   await expect(selector).toHaveCount(0);
+  expect(await callsTo(playPath, "PUT")).toHaveLength(2);
   expect((await callsTo(playPath, "PUT")).at(-1)).toMatchObject({
     query: "?device_id=device-2",
     body: { context_uri: "spotify:playlist:PrivateMix1" },
@@ -670,7 +678,8 @@ for (const viewport of [
       const dialog = await openLibrary(page, name);
       await expect(dialog.locator("li").first()).toBeVisible();
       insideViewport((await dialog.boundingBox())!, viewport.width, viewport.height);
-      for (const control of await dialog.getByRole("button").all()) {
+      const controls = dialog.getByRole("button").or(dialog.getByRole("link"));
+      for (const control of await controls.all()) {
         const bounds = await control.boundingBox();
         expect(bounds?.width).toBeGreaterThanOrEqual(44);
         expect(bounds?.height).toBeGreaterThanOrEqual(44);
@@ -681,6 +690,8 @@ for (const viewport of [
         await page.keyboard.press("Tab");
         expect(await dialog.evaluate((node) => node.contains(document.activeElement))).toBe(true);
       }
+      await page.keyboard.press("Shift+Tab");
+      expect(await dialog.evaluate((node) => node.contains(document.activeElement))).toBe(true);
       await page.keyboard.press("Escape");
       await expect(dialog).toHaveCount(0);
       await expect(spotifyRegion(page).getByRole("button", { name, exact: true })).toBeFocused();
@@ -713,4 +724,182 @@ test("SPEC-40 CA9: 429 de playlists bloqueia as demais chamadas sem reenvio", as
   await expect
     .poll(async () => (await page.request.get("/api/spotify/player/devices")).status())
     .toBe(200);
+});
+
+test("SPEC-40 CA2: retrato obsoleto com ID pede escolha, e fechar não toca", async ({ page }) => {
+  await page.clock.install();
+  await connectSpotify(page);
+  const held = Promise.withResolvers<void>();
+  await page.route("**/api/spotify/player", async (route) => {
+    await held.promise;
+    await route.continue().catch(() => {});
+  });
+  try {
+    await page.clock.fastForward(31_000);
+    await expect(spotifyRegion(page).getByText("Midnight City")).toBeVisible();
+    await expect(spotifyRegion(page).getByText(/Desatualizado/)).toBeVisible();
+    const dialog = await openLibrary(page, "Playlists");
+    await dialog.getByRole("button", { name: "Tocar Minha playlist privada" }).click();
+    const selector = page.getByRole("dialog", { name: "Escolher dispositivo" });
+    await expect(selector.getByRole("button", { name: "Tocar em Sala" })).toBeEnabled();
+    await selector.getByRole("button", { name: "Fechar" }).click();
+    await expect(selector).toHaveCount(0);
+    expect(await callsTo(playPath, "PUT")).toHaveLength(0);
+  } finally {
+    held.resolve();
+  }
+});
+
+test("SPEC-40 CA5: a perda da sessão do Skopia oferece login", async ({ page }) => {
+  await connectSpotify(page);
+  await page.context().clearCookies();
+  await spotifyRegion(page).getByRole("button", { name: "Próxima faixa" }).click();
+  const login = spotifyRegion(page).getByRole("link", { name: "Entrar novamente", exact: true });
+  await expect(login).toHaveAttribute("href", "/login");
+  expect(await callsTo("/v1/me/player/next", "POST")).toHaveLength(0);
+});
+
+test("SPEC-40 CA5: a reconexão continua visível após polling confirmar a desconexão", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await connectSpotify(page);
+  await setFakeSpotifyState({ devicesStatus: 401, tokenStatus: 400 });
+  const dialog = await openLibrary(page, "Dispositivos");
+  await expect(dialog.getByRole("link", { name: "Reconectar Spotify" })).toBeVisible();
+  await page.clock.fastForward(5000);
+  await expect(
+    spotifyRegion(page).getByRole("link", {
+      name: "Conectar Spotify",
+      exact: true,
+      includeHidden: true,
+    }),
+  ).toHaveCount(1);
+  await expect(dialog.getByRole("link", { name: "Reconectar Spotify" })).toBeVisible();
+});
+
+test("SPEC-40 CA7: transferências com falha mantêm a lista e não repetem o comando", async ({
+  page,
+}) => {
+  await connectSpotify(page);
+  const dialog = await openLibrary(page, "Dispositivos");
+  const transfer = dialog.getByRole("button", { name: "Transferir para Sala" });
+  for (const [index, status] of [404, 403, 502, 429].entries()) {
+    await setFakeSpotifyState({ commandStatus: status, retryAfter: "1" });
+    await transfer.click();
+    const expected = {
+      404: /Dispositivo indisponível/,
+      403: /Conta ou dispositivo restrito/,
+      502: /temporariamente indisponível/,
+      429: /Aguarde 1 s/,
+    }[status];
+    await expect(dialog.getByRole("alert")).toHaveText(expected!);
+    expect(await callsTo(transferPath, "PUT")).toHaveLength(index + 1);
+    await setFakeSpotifyState({});
+    if (status === 429) {
+      await expect
+        .poll(async () => (await page.request.get("/api/spotify/player/devices")).status())
+        .toBe(200);
+    }
+    await dialog.getByRole("button", { name: "Atualizar dispositivos" }).click();
+    await expect(transfer).toBeEnabled();
+  }
+});
+
+test("SPEC-40 CA7: timeout de reprodução mantém o diálogo e envia uma vez", async ({ page }) => {
+  await connectSpotify(page);
+  const dialog = await openLibrary(page, "Playlists");
+  await holdFakeSpotify(playPath);
+  try {
+    await dialog.getByRole("button", { name: "Tocar Minha playlist privada" }).click();
+    await expect(dialog.getByRole("alert")).toHaveText(/temporariamente indisponível/, {
+      timeout: 8000,
+    });
+    expect(await callsTo(playPath, "PUT")).toHaveLength(1);
+    await expect(dialog.getByRole("button", { name: "Atualizar playlists" })).toBeEnabled();
+  } finally {
+    await releaseFakeSpotify(playPath);
+  }
+});
+
+test("SPEC-40 CA9: renovação 429 preserva retrato, exibe espera e bloqueia novas chamadas", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await connectSpotify(page);
+  await expireSpotifyAccessToken();
+  await setFakeSpotifyState({ tokenStatus: 429, retryAfter: "2" });
+  await page.clock.fastForward(5000);
+  const region = spotifyRegion(page);
+  await expect(region.getByText("Midnight City")).toBeVisible();
+  await expect(
+    region.getByText(/Limite de requisições do Spotify atingido. Aguarde 2 s./),
+  ).toBeVisible();
+  expect(await callsTo("/api/token", "POST")).toHaveLength(2);
+  const before = (await callsTo(transferPath)).length;
+  await region.getByRole("button", { name: "Tentar de novo" }).click();
+  expect((await page.request.get("/api/spotify/playlists")).status()).toBe(429);
+  expect(await callsTo("/api/token", "POST")).toHaveLength(2);
+  expect(await callsTo(transferPath)).toHaveLength(before);
+
+  await setFakeSpotifyState({});
+  await expect
+    .poll(async () => (await page.request.get("/api/spotify/player/devices")).status())
+    .toBe(200);
+  await region.getByRole("button", { name: "Tentar de novo" }).click();
+  await expect(region.getByText(/Limite de requisições do Spotify/)).toHaveCount(0);
+});
+
+test("SPEC-40 CA10: modo noturno fecha a lista com resposta em voo", async ({ page }) => {
+  const nightBoundary = await page.evaluate(() => new Date(2026, 0, 15, 21, 59, 40).getTime());
+  await page.clock.install({ time: nightBoundary });
+  await setPreferences({ nightMode: { enabled: true, start: "22:00", end: "06:00" } });
+  await connectSpotify(page);
+  await holdFakeSpotify(playlistPath);
+  try {
+    const dialog = await openLibrary(page, "Playlists");
+    await expect.poll(() => callsTo(playlistPath)).toHaveLength(1);
+    await page.clock.fastForward(25_000);
+    await expect(page.getByRole("region", { name: "Modo noturno" })).toBeVisible();
+    await expect(dialog).toHaveCount(0);
+    await releaseFakeSpotify(playlistPath);
+    expect(await callsTo(playlistPath)).toHaveLength(1);
+  } finally {
+    await releaseFakeSpotify(playlistPath);
+  }
+});
+
+test("SPEC-40 CA11: lista longa respeita bordas seguras assimétricas e isola gestos", async ({
+  page,
+}) => {
+  await setFakeSpotifyState({
+    playlists: {
+      0: {
+        items: Array.from({ length: 15 }, (_, index) => ({
+          id: `Mix${index}`,
+          name: `Playlist ${index}`,
+        })),
+      },
+    },
+  });
+  await connectSpotify(page);
+  const dialog = await openLibrary(page, "Playlists");
+  await expect(dialog.getByText("Playlist 0", { exact: true })).toBeVisible();
+  const result = await dialog.evaluate((node) => {
+    node.style.setProperty("--dialog-top", "12px");
+    node.style.setProperty("--dialog-bottom", "43px");
+    node.style.setProperty("--dialog-left", "21px");
+    node.style.setProperty("--dialog-right", "12px");
+    const { left, right, top, bottom } = node.getBoundingClientRect();
+    const touch = (clientX: number) =>
+      new Touch({ identifier: 0, target: node, clientX, clientY: 110 });
+    node.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, touches: [touch(110)] }));
+    node.dispatchEvent(new TouchEvent("touchend", { bubbles: true, changedTouches: [touch(290)] }));
+    return { left, top, right: innerWidth - right, bottom: innerHeight - bottom };
+  });
+  expect(result.left).toBeGreaterThanOrEqual(21);
+  expect(result.right).toBeGreaterThanOrEqual(12);
+  expect(result.top).toBeGreaterThanOrEqual(12);
+  expect(result.bottom).toBeGreaterThanOrEqual(43);
+  await expect(dialog).toBeVisible();
 });

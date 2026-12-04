@@ -69,3 +69,32 @@ export function parseSpotifyCommand(body: unknown): SpotifyCommandAction | null 
       return null;
   }
 }
+
+export async function readSpotifyCommand(request: Request): Promise<SpotifyCommandAction | null> {
+  const type = request.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
+  const declared = Number(request.headers.get("content-length") ?? 0);
+  if (type !== "application/json" || declared > MAX_COMMAND_BODY_BYTES || !request.body) {
+    return null;
+  }
+  const reader = request.body.getReader();
+  const bytes = new Uint8Array(MAX_COMMAND_BODY_BYTES);
+  let size = 0;
+  try {
+    while (true) {
+      const chunk = await reader.read();
+      if (chunk.done) break;
+      if (size + chunk.value.byteLength > bytes.byteLength) {
+        void reader.cancel().catch(() => {});
+        return null;
+      }
+      bytes.set(chunk.value, size);
+      size += chunk.value.byteLength;
+    }
+    const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes.subarray(0, size));
+    return parseSpotifyCommand(JSON.parse(text));
+  } catch {
+    return null;
+  } finally {
+    reader.releaseLock();
+  }
+}

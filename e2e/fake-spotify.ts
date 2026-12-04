@@ -144,6 +144,7 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
 
   if (path === "/api/token" && method === "POST") {
     await readBody(request);
+    if (state.tokenStatus === 429) return respondWithError(response, 429);
     if (state.tokenStatus !== 200) {
       return sendJson(response, state.tokenStatus, { error: state.tokenError ?? "invalid_grant" });
     }

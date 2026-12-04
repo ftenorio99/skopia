@@ -3,7 +3,7 @@
 import { createContext, useContext, useMemo } from "react";
 import type { ReactNode } from "react";
 
-type PanelScopeValue = { panelId: string; current: boolean };
+type PanelScopeValue = { panelId: string; current: boolean; nightModeActive?: boolean };
 
 const PanelScopeContext = createContext<PanelScopeValue | null>(null);
 
@@ -16,8 +16,12 @@ export function usePanelScope() {
 export function PanelScope({
   panelId,
   current,
+  nightModeActive = false,
   children,
 }: PanelScopeValue & { children: ReactNode }) {
-  const value = useMemo(() => ({ panelId, current }), [panelId, current]);
+  const value = useMemo(
+    () => ({ panelId, current, nightModeActive }),
+    [panelId, current, nightModeActive],
+  );
   return <PanelScopeContext value={value}>{children}</PanelScopeContext>;
 }

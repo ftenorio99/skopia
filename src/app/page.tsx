@@ -2,6 +2,7 @@ import { requireSession } from "@/lib/auth/session";
 import { resolvePanels } from "@/lib/panels/resolve-panels";
 import { getCurrentPreferences } from "@/lib/preferences/current";
 import { readProductivity } from "@/lib/productivity/store";
+import { readWindyEmbedUrl } from "@/lib/windy/config";
 
 import { PanelDeck } from "./panel-deck";
 import { buildPanelRegistry } from "./panels";
@@ -14,8 +15,9 @@ export default async function Home() {
     getCurrentPreferences(),
     readProductivity(session.user.id),
   ]);
+  const windyEmbedUrl = readWindyEmbedUrl();
   const { panels, initialIndex } = resolvePanels(
-    buildPanelRegistry(preferences.clocks, preferences.weatherLocation),
+    buildPanelRegistry(preferences.clocks, preferences.weatherLocation, windyEmbedUrl),
     preferences.panels,
   );
   return (

@@ -87,11 +87,12 @@ test("a página inicial mostra o carrossel com os painéis e o link Configuraç�
   expect(screen.getByRole("region", { name: "Painéis" })).toBeDefined();
   const groups = panelGroups();
   expect(groups.map((group) => group.getAttribute("aria-label"))).toEqual([
-    "1 de 5: Hoje",
-    "2 de 5: Agenda",
-    "3 de 5: Tarefas",
-    "4 de 5: Clima",
-    "5 de 5: Produtividade",
+    "1 de 6: Hoje",
+    "2 de 6: Agenda",
+    "3 de 6: Tarefas",
+    "4 de 6: Clima",
+    "5 de 6: Produtividade",
+    "6 de 6: Mapa Windy",
   ]);
   expect(
     groups
@@ -133,10 +134,11 @@ test("a página inicial segue a ordem, os ocultos e o painel inicial das prefer�
   render(await Home());
 
   expect(panelGroups().map((group) => group.getAttribute("aria-label"))).toEqual([
-    "1 de 4: Tarefas",
-    "2 de 4: Hoje",
-    "3 de 4: Clima",
-    "4 de 4: Produtividade",
+    "1 de 5: Tarefas",
+    "2 de 5: Hoje",
+    "3 de 5: Clima",
+    "4 de 5: Produtividade",
+    "5 de 5: Mapa Windy",
   ]);
   expect(
     screen

@@ -100,8 +100,9 @@ test.describe("carrossel e configurações (CA11)", () => {
     });
     await page.goto("/");
     const dots = page.getByRole("button", { name: /^Ir para o painel/ });
-    await expect(dots).toHaveCount(5);
-    await expect(dots.last()).toHaveAccessibleName("Ir para o painel Produtividade");
+    await expect(dots).toHaveCount(6);
+    await expect(dots.nth(4)).toHaveAccessibleName("Ir para o painel Produtividade");
+    await expect(dots.last()).toHaveAccessibleName("Ir para o painel Mapa Windy");
 
     await page.goto("/settings");
     await page.getByRole("button", { name: "Subir Produtividade" }).click();
@@ -122,7 +123,7 @@ test.describe("carrossel e configurações (CA11)", () => {
       page.getByRole("status").filter({ hasText: "Preferências salvas." }),
     ).toBeVisible();
     await page.goto("/");
-    await expect(dots).toHaveCount(4);
+    await expect(dots).toHaveCount(5);
     await expect(page.getByRole("button", { name: "Ir para o painel Produtividade" })).toHaveCount(
       0,
     );

@@ -1,28 +1,10 @@
 import { requireSession } from "@/lib/auth/session";
-import { executeSpotifyCommand, SpotifyApiError } from "@/lib/spotify/client";
-import { MAX_COMMAND_BODY_BYTES, parseSpotifyCommand } from "@/lib/spotify/command";
+import { executeSpotifyCommand } from "@/lib/spotify/client";
+import { readSpotifyCommand } from "@/lib/spotify/command";
 import { isTrustedMutationRequest } from "@/lib/spotify/origin";
+import { SPOTIFY_NO_STORE as NO_STORE, spotifyErrorResponse } from "@/lib/spotify/route-response";
 
 export const dynamic = "force-dynamic";
-
-const NO_STORE = { "Cache-Control": "no-store" };
-
-function isJson(request: Request) {
-  const type = request.headers.get("content-type") ?? "";
-  return type.split(";")[0].trim().toLowerCase() === "application/json";
-}
-
-async function readBody(request: Request): Promise<unknown> {
-  const declared = Number(request.headers.get("content-length") ?? 0);
-  if (!isJson(request) || declared > MAX_COMMAND_BODY_BYTES) return null;
-  const text = await request.text();
-  if (new TextEncoder().encode(text).length > MAX_COMMAND_BODY_BYTES) return null;
-  try {
-    return JSON.parse(text);
-  } catch {
-    return null;
-  }
-}
 
 export async function POST(request: Request) {
   let session;
@@ -36,7 +18,7 @@ export async function POST(request: Request) {
     return Response.json({ error: "forbidden_origin" }, { status: 403, headers: NO_STORE });
   }
 
-  const command = parseSpotifyCommand(await readBody(request));
+  const command = await readSpotifyCommand(request);
   if (!command) {
     return Response.json({ error: "invalid_request" }, { status: 400, headers: NO_STORE });
   }
@@ -45,21 +27,6 @@ export async function POST(request: Request) {
     await executeSpotifyCommand(session.user.id, command);
     return Response.json({ ok: true }, { headers: NO_STORE });
   } catch (error) {
-    if (error instanceof SpotifyApiError) {
-      const headers: Record<string, string> = { ...NO_STORE };
-      if (error.retryAfterSeconds !== undefined) {
-        headers["Retry-After"] = String(error.retryAfterSeconds);
-      }
-      return Response.json(
-        {
-          error: error.code,
-          ...(error.retryAfterSeconds !== undefined
-            ? { retryAfterSeconds: error.retryAfterSeconds }
-            : {}),
-        },
-        { status: error.status, headers },
-      );
-    }
-    return Response.json({ error: "internal" }, { status: 500, headers: NO_STORE });
+    return spotifyErrorResponse(error);
   }
 }

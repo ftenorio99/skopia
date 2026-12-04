@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
+import { usePanelScope } from "@/components/runtime/panel-scope";
 import { SourceStatus } from "@/components/runtime/source-status";
 import { useSource } from "@/components/runtime/use-source";
-import { stepVolumeDown, stepVolumeUp } from "@/lib/spotify/command";
+import { isSpotifyDeviceId, stepVolumeDown, stepVolumeUp } from "@/lib/spotify/command";
 import {
   sendSpotifyCommand,
   SpotifyFetchError,
@@ -14,6 +15,7 @@ import { spotifySource } from "@/lib/spotify/source";
 import type { SpotifyCommandAction, SpotifyRepeatState } from "@/lib/spotify/types";
 
 import { SpotifyLogo } from "./spotify-brand";
+import { SpotifyLibraryDialog } from "./spotify-library-dialog";
 
 const BASE_BUTTON_CLASS =
   "inline-flex min-h-11 min-w-11 items-center justify-center rounded-base border px-2.5 text-sm font-medium transition-colors focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-45";
@@ -35,6 +37,7 @@ const OAUTH_MESSAGES: Record<string, string> = {
   expired: "Solicitação de autorização expirada. Tente novamente.",
   error: "Não foi possível concluir a autorização do Spotify.",
   not_configured: "Spotify não configurado no servidor.",
+  scope_required: "Não foi possível confirmar as permissões do Spotify. Tente reconectar.",
 };
 
 function formatDuration(ms: number): string {
@@ -66,6 +69,8 @@ function mapCommandFailure(code: string, retryAfterSeconds?: number): string {
       return `Limite de requisições do Spotify atingido. Aguarde ${retryAfterSeconds ?? 30} s.`;
     case "spotify_unauthorized":
       return "Autorização do Spotify expirada. Reconecte sua conta.";
+    case "unauthorized":
+      return "Sua sessão do skopia expirou.";
     default:
       return "Não foi possível confirmar o comando. Aguardando estado atual do Spotify.";
   }
@@ -81,14 +86,58 @@ function readSpotifyParam(): string | null {
   return result && OAUTH_MESSAGES[result] ? OAUTH_MESSAGES[result] : null;
 }
 
+function subscribeVisibility(onChange: () => void) {
+  document.addEventListener("visibilitychange", onChange);
+  return () => document.removeEventListener("visibilitychange", onChange);
+}
+
+function pageVisible() {
+  return document.visibilityState === "visible";
+}
+
 export function SpotifyPanel() {
   const snapshot = useSource(spotifySource);
   const { state, data, error, refresh } = snapshot;
 
+  const scope = usePanelScope();
+  const visible = useSyncExternalStore(subscribeVisibility, pageVisible, () => false);
+  const [library, setLibrary] = useState<"playlists" | "devices" | null>(null);
+  const opener = useRef<HTMLButtonElement | null>(null);
+  const commandsLocked = useRef(false);
   const [pendingCommand, setPendingCommand] = useState(false);
-  const [commandNotice, setCommandNotice] = useState<string | null>(null);
+  const [authorizationRevoked, setAuthorizationRevoked] = useState(false);
+  const markAuthorizationRevoked = useCallback(() => setAuthorizationRevoked(true), []);
+  const [commandNotice, setCommandNotice] = useState<{ code: string; message: string } | null>(
+    null,
+  );
   const oauthNotice = useSyncExternalStore(subscribeLocation, readSpotifyParam, () => null);
   const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const unauthorized = authorizationRevoked || state === "unauthorized";
+  const sessionExpired = error instanceof SpotifyUnauthorizedError && error.origin === "session";
+  const showLibraryActions = !unauthorized && Boolean(data && data.status !== "disconnected");
+  const canOpenLibrary =
+    visible && (scope?.current ?? true) && !scope?.nightModeActive && state !== "paused";
+  if (!canOpenLibrary && library !== null) {
+    setLibrary(null);
+  }
+  const lostAuthorization = sessionExpired
+    ? "unauthorized"
+    : unauthorized || data?.status === "disconnected"
+      ? "spotify_unauthorized"
+      : undefined;
+  const rateLimit =
+    !unauthorized && error instanceof SpotifyFetchError && error.code === "spotify_rate_limited"
+      ? mapCommandFailure(error.code, error.retryAfterSeconds)
+      : null;
+  const activeDeviceId =
+    !unauthorized &&
+    state === "ready" &&
+    (data?.status === "playing" || data?.status === "paused") &&
+    !data.device.isRestricted &&
+    isSpotifyDeviceId(data.device.id)
+      ? data.device.id
+      : null;
 
   useEffect(() => {
     return () => {
@@ -97,31 +146,44 @@ export function SpotifyPanel() {
   }, []);
 
   async function runCommand(command: SpotifyCommandAction) {
-    if (pendingCommand) return;
+    if (commandsLocked.current) return null;
+    commandsLocked.current = true;
     setPendingCommand(true);
+    const explicitTarget =
+      command.action === "play_playlist" || command.action === "transfer_playback";
     setCommandNotice(null);
 
-    const result = await sendSpotifyCommand(command);
-    setPendingCommand(false);
+    try {
+      const result = await sendSpotifyCommand(command);
+      if (!result.ok) {
+        if (result.code === "spotify_unauthorized") markAuthorizationRevoked();
+        if (!explicitTarget) {
+          setCommandNotice({
+            code: result.code,
+            message: mapCommandFailure(result.code, result.retryAfterSeconds),
+          });
+        }
+        return result;
+      }
 
-    if (!result.ok) {
-      setCommandNotice(mapCommandFailure(result.code, result.retryAfterSeconds));
-      return;
+      if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
+      refreshTimerRef.current = setTimeout(refresh, 300);
+      return result;
+    } finally {
+      commandsLocked.current = false;
+      setPendingCommand(false);
     }
-
-    if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
-    refreshTimerRef.current = setTimeout(() => {
-      refresh();
-    }, 300);
   }
 
   function renderBody() {
-    if (state === "unauthorized") {
-      const isSession = error instanceof SpotifyUnauthorizedError && error.origin === "session";
-      if (isSession) {
+    if (unauthorized) {
+      if (sessionExpired) {
         return (
           <div className="flex flex-1 flex-col items-start justify-center gap-3">
             <p className="text-sm text-destructive">Sua sessão do skopia expirou.</p>
+            <a href="/login" className={PRIMARY_LINK_CLASS}>
+              Entrar novamente
+            </a>
           </div>
         );
       }
@@ -146,13 +208,15 @@ export function SpotifyPanel() {
           </div>
         );
       }
-      if (fetchErr?.code === "spotify_rate_limited") {
+      if (rateLimit) {
         return (
           <div className="flex flex-1 flex-col items-start justify-center gap-2">
-            <p className="text-sm text-destructive">
-              Limite de requisições do Spotify atingido. Aguarde {fetchErr.retryAfterSeconds ?? 30}{" "}
-              s.
+            <p role="status" className="text-sm text-destructive">
+              {rateLimit}
             </p>
+            <button type="button" onClick={refresh} className={BUTTON_CLASS}>
+              Tentar de novo
+            </button>
           </div>
         );
       }
@@ -382,7 +446,9 @@ export function SpotifyPanel() {
   }
 
   const deviceName =
-    data && (data.status === "playing" || data.status === "paused") ? data.device.name : null;
+    !unauthorized && (data?.status === "playing" || data?.status === "paused")
+      ? data.device.name
+      : null;
 
   return (
     <section
@@ -404,18 +470,87 @@ export function SpotifyPanel() {
           </p>
         ) : null}
 
-        {commandNotice ? (
-          <p role="alert" className="text-xs text-destructive">
-            {commandNotice}
-          </p>
+        {commandNotice &&
+        !unauthorized &&
+        !(rateLimit && commandNotice.code === "spotify_rate_limited") ? (
+          <div className="flex items-center gap-2">
+            <p role="alert" className="text-xs text-destructive">
+              {commandNotice.message}
+            </p>
+            {commandNotice.code === "unauthorized" ? (
+              <a href="/login" className={PRIMARY_LINK_CLASS}>
+                Entrar novamente
+              </a>
+            ) : commandNotice.code === "spotify_unauthorized" ? (
+              <a href="/api/spotify/auth/start?origin=panel" className={PRIMARY_LINK_CLASS}>
+                Reconectar Spotify
+              </a>
+            ) : null}
+          </div>
+        ) : null}
+        {rateLimit && data ? (
+          <div className="flex items-center gap-2">
+            <p role="status" className="text-xs text-destructive">
+              {rateLimit}
+            </p>
+            <button type="button" onClick={refresh} className={BUTTON_CLASS}>
+              Tentar de novo
+            </button>
+          </div>
         ) : null}
 
         {renderBody()}
 
-        <div className="flex min-h-5 items-center justify-end">
-          <SourceStatus snapshot={snapshot} />
+        <div className="flex min-h-5 items-center justify-between gap-1">
+          <div className="flex flex-wrap gap-1">
+            {showLibraryActions ? (
+              <>
+                <button
+                  type="button"
+                  className={BUTTON_CLASS}
+                  aria-haspopup="dialog"
+                  onClick={(event) => {
+                    if (!canOpenLibrary || !pageVisible()) return;
+                    opener.current = event.currentTarget;
+                    setLibrary("playlists");
+                  }}
+                >
+                  Playlists
+                </button>
+                <button
+                  type="button"
+                  className={BUTTON_CLASS}
+                  aria-haspopup="dialog"
+                  onClick={(event) => {
+                    if (!canOpenLibrary || !pageVisible()) return;
+                    opener.current = event.currentTarget;
+                    setLibrary("devices");
+                  }}
+                >
+                  Dispositivos
+                </button>
+              </>
+            ) : null}
+          </div>
+          <SourceStatus
+            snapshot={unauthorized ? { ...snapshot, state: "unauthorized" } : snapshot}
+          />
         </div>
       </div>
+      {library && canOpenLibrary ? (
+        <SpotifyLibraryDialog
+          kind={library}
+          activeDeviceId={activeDeviceId}
+          lostAuthorization={lostAuthorization}
+          onAuthorizationRevoked={markAuthorizationRevoked}
+          pendingCommand={pendingCommand}
+          runCommand={runCommand}
+          onClose={() => {
+            setLibrary(null);
+            opener.current?.focus();
+          }}
+        />
+      ) : null}
     </section>
   );
 }

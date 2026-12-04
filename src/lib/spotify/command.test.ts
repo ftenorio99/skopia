@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import { parseSpotifyCommand, stepVolumeDown, stepVolumeUp } from "./command";
+import { parseSpotifyCommand, readSpotifyCommand, stepVolumeDown, stepVolumeUp } from "./command";
 
 describe("parseSpotifyCommand e cálculo de volume", () => {
   test("aceita volume inteiro de 0 a 100 sem exigir múltiplo de 5", () => {
@@ -50,4 +50,41 @@ describe("parseSpotifyCommand e cálculo de volume", () => {
     });
     expect(parseSpotifyCommand({ action: "repeat", state: "all" })).toBeNull();
   });
+});
+
+test("CA6: aceita os comandos Connect e preserva IDs opacos válidos", () => {
+  expect(
+    parseSpotifyCommand({ action: "play_playlist", playlistId: "Q3z", deviceId: "d?e/f" }),
+  ).toEqual({ action: "play_playlist", playlistId: "Q3z", deviceId: "d?e/f" });
+  expect(parseSpotifyCommand({ action: "transfer_playback", deviceId: "device-1" })).toEqual({
+    action: "transfer_playback",
+    deviceId: "device-1",
+  });
+  for (const deviceId of ["", " a", "a ", "a\nb", "a\u007fb", 12, null]) {
+    expect(parseSpotifyCommand({ action: "transfer_playback", deviceId })).toBeNull();
+  }
+  for (const playlistId of ["", "spotify:playlist:X", "a\n", "a/b", 12]) {
+    expect(
+      parseSpotifyCommand({ action: "play_playlist", playlistId, deviceId: "device-1" }),
+    ).toBeNull();
+  }
+});
+
+test("CA6: mede os bytes recebidos, inclusive BOM e caracteres multibyte", async () => {
+  const command = { action: "transfer_playback", deviceId: "saída" };
+  const encoder = new TextEncoder();
+  const body = "\ufeff" + JSON.stringify(command);
+  const headers = { "Content-Type": "application/json" };
+  function requestOfSize(bytes: number) {
+    return new Request("http://127.0.0.1/api/spotify/player/command", {
+      method: "POST",
+      headers,
+      body: encoder.encode(body + " ".repeat(bytes - encoder.encode(body).byteLength)),
+    });
+  }
+  const exact = requestOfSize(1024);
+  expect(exact.headers.get("content-length")).toBeNull();
+  await expect(readSpotifyCommand(exact)).resolves.toEqual(command);
+  await expect(readSpotifyCommand(requestOfSize(1025))).resolves.toBeNull();
+  await expect(readSpotifyCommand(requestOfSize(1027))).resolves.toBeNull();
 });

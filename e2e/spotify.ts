@@ -7,7 +7,22 @@ export const SPOTIFY_CLIENT_SECRET = "fake-spotify-client-secret";
 // Chave fixa de 32 bytes apenas para o servidor E2E local.
 export const SPOTIFY_TEST_ENCRYPTION_KEY = "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=";
 
+export const LEGACY_SPOTIFY_SCOPES = "user-read-playback-state user-modify-playback-state";
+
+export type FakeSpotifyDevice = { id: string | null; name: string; is_restricted: boolean };
+export type FakePlaylistPage = {
+  status?: number;
+  items?: { id: string; name: string }[];
+  next?: string | null;
+};
+
 export type FakeSpotifyState = {
+  tokenScope?: string | null;
+  playlists?: Record<number, FakePlaylistPage>;
+  devices?: FakeSpotifyDevice[];
+  devicesStatus?: number;
+  activeDeviceId?: string;
+  delayActiveDevice?: boolean;
   authorizeOutcome?: "allow" | "deny";
   tokenStatus?: number;
   tokenError?: string;
@@ -26,6 +41,7 @@ export type FakeSpotifyCall = {
   method: string;
   path: string;
   query: string;
+  body?: unknown;
 };
 
 async function control(path: string, init?: RequestInit) {
@@ -44,4 +60,12 @@ export async function fakeSpotifyCalls(): Promise<FakeSpotifyCall[]> {
 
 export async function resetFakeSpotify() {
   await control("reset", { method: "POST" });
+}
+
+export async function holdFakeSpotify(path: string) {
+  await control("hold", { method: "POST", body: JSON.stringify({ path }) });
+}
+
+export async function releaseFakeSpotify(path: string) {
+  await control("release", { method: "POST", body: JSON.stringify({ path }) });
 }

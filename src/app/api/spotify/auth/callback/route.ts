@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { requireSession } from "@/lib/auth/session";
-import { exchangeAuthorizationCode } from "@/lib/spotify/client";
+import { exchangeAuthorizationCode, SpotifyApiError } from "@/lib/spotify/client";
 import { getSpotifyConfig, getTrustedAppOrigin } from "@/lib/spotify/config";
 import { buildReturnUrl } from "@/lib/spotify/origin";
 import { consumeOAuthState, saveOAuthTokens } from "@/lib/spotify/store";
@@ -78,7 +78,10 @@ export async function GET(request: Request) {
     }
 
     return redirectWithNoReferrer(buildReturnUrl(origin, "connected", trustedOrigin));
-  } catch {
+  } catch (failure) {
+    if (failure instanceof SpotifyApiError && failure.code === "spotify_playlist_scope_required") {
+      return redirectWithNoReferrer(buildReturnUrl(origin, "scope_required", trustedOrigin));
+    }
     return redirectWithNoReferrer(buildReturnUrl(origin, "error", trustedOrigin));
   }
 }

@@ -21,6 +21,7 @@ const OAUTH_MESSAGES: Record<string, string> = {
   expired: "Solicitação de autorização expirada. Tente novamente.",
   error: "Não foi possível concluir a autorização do Spotify.",
   not_configured: "Spotify não configurado no servidor.",
+  scope_required: "Não foi possível confirmar as permissões do Spotify. Tente reconectar.",
 };
 
 function subscribeLocation() {
@@ -82,6 +83,15 @@ export function SpotifySettingsSection({
         <p role="status" className="text-sm text-muted-foreground">
           {message}
         </p>
+      ) : null}
+
+      {oauthMessage === OAUTH_MESSAGES.scope_required && connected ? (
+        <a
+          href="/api/spotify/auth/start?origin=settings&consent=playlists"
+          className={PRIMARY_LINK_CLASS}
+        >
+          Reconectar Spotify
+        </a>
       ) : null}
 
       {revocationHint ? (

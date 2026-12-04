@@ -222,3 +222,60 @@ describe("SpotifyPanel", () => {
     ).toBe(true);
   });
 });
+
+test("CA10: fecha a lista ao entrar no modo noturno e descarta a leitura pendente", async () => {
+  const { prototype } = HTMLDialogElement;
+  const original = Object.getOwnPropertyDescriptors(prototype);
+  Object.defineProperties(prototype, {
+    showModal: {
+      configurable: true,
+      value(this: HTMLDialogElement) {
+        this.open = true;
+      },
+    },
+    close: {
+      configurable: true,
+      value(this: HTMLDialogElement) {
+        this.open = false;
+      },
+    },
+  });
+  try {
+    const response = Promise.withResolvers<Response>();
+    let signal: AbortSignal | null | undefined;
+    const fetchMock = vi.fn((url: string, init?: RequestInit) => {
+      if (url === "/api/spotify/player") return Promise.resolve(Response.json({ status: "idle" }));
+      signal = init?.signal;
+      return response.promise;
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    function tree(nightModeActive: boolean) {
+      return (
+        <RefreshRuntimeProvider userId="spotify-test">
+          <PanelScope panelId="spotify" current nightModeActive={nightModeActive}>
+            <SpotifyPanel />
+          </PanelScope>
+        </RefreshRuntimeProvider>
+      );
+    }
+    const view = render(tree(false));
+    fireEvent.click(await screen.findByRole("button", { name: "Playlists" }));
+    await screen.findByRole("dialog", { name: "Playlists" });
+    await waitFor(() => expect(signal?.aborted).toBe(false));
+    view.rerender(tree(true));
+    await waitFor(() => expect(signal?.aborted).toBe(true));
+    response.resolve(
+      Response.json({ items: [{ id: "Old1", name: "Resposta antiga" }], nextOffset: null }),
+    );
+    view.rerender(tree(false));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByText("Resposta antiga")).toBeNull();
+    view.unmount();
+  } finally {
+    for (const name of ["showModal", "close"]) {
+      if (original[name]) Object.defineProperty(prototype, name, original[name]);
+      else Reflect.deleteProperty(prototype, name);
+    }
+    vi.unstubAllGlobals();
+  }
+});

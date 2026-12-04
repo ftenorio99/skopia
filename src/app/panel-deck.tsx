@@ -52,7 +52,7 @@ export function PanelDeck({
   const scoped = panels.map((panel, position) => ({
     ...panel,
     content: (
-      <PanelScope panelId={panel.id} current={position === index}>
+      <PanelScope panelId={panel.id} current={position === index} nightModeActive={active}>
         {panel.content}
       </PanelScope>
     ),

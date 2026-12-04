@@ -10,6 +10,7 @@ import {
   SPOTIFY_URL,
 } from "./e2e/spotify";
 import { AUTH_FILE } from "./e2e/test-user";
+import { WINDY_EMBED_URL, WINDY_PORT } from "./e2e/windy";
 
 // Porta própria, para não conflitar com o `make dev` na 3000 (ADR 0003).
 const PORT = 3100;
@@ -82,6 +83,16 @@ export default defineConfig({
         FAKE_SPOTIFY_PORT: String(SPOTIFY_PORT),
       },
     },
+    // Windy falso, no lugar do embed real (SPEC-41).
+    {
+      command: "node e2e/fake-windy.ts",
+      port: WINDY_PORT,
+      reuseExistingServer: false,
+      timeout: 30_000,
+      env: {
+        FAKE_WINDY_PORT: String(WINDY_PORT),
+      },
+    },
     // Build de produção, como recomenda a doc do Next. Nunca reaproveita um servidor já de pé:
     // ele poderia estar ligado ao banco de desenvolvimento.
     {
@@ -107,6 +118,9 @@ export default defineConfig({
         SPOTIFY_TOKEN_ENCRYPTION_KEY: SPOTIFY_TEST_ENCRYPTION_KEY,
         SPOTIFY_ACCOUNTS_URL: SPOTIFY_URL,
         SPOTIFY_API_URL: SPOTIFY_URL,
+        // Sempre o Windy falso em ambiente de teste controlado (SPEC-41).
+        E2E_TEST: "1",
+        WINDY_EMBED_URL,
       },
     },
   ],

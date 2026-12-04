@@ -157,7 +157,7 @@ test("acessibilidade: alvos >= 44px, foco por teclado sem aprisionamento e contr
   // Seta esquerda no carrossel funciona fora do foco do iframe
   await prev.focus();
   await page.keyboard.press("ArrowLeft");
-  await expect(page.getByRole("region", { name: "Produtividade" })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("region", { name: "Spotify" })).toBeInViewport({ ratio: 1 });
 });
 
 type Box = { x: number; y: number; width: number; height: number };

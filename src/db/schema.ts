@@ -144,6 +144,40 @@ export const productivityTimers = pgTable(
   (table) => [primaryKey({ columns: [table.userId, table.kind] })],
 );
 
+// Conexão OAuth do Spotify (SPEC-39): uma linha por usuário mesmo quando desconectado,
+// preservando `generation` (barreira contra callbacks/refreshes atrasados) e `rateLimitedUntil`.
+export const spotifyConnections = pgTable("spotify_connections", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  generation: integer("generation").notNull().default(1),
+  accessTokenEnc: text("access_token_enc"),
+  refreshTokenEnc: text("refresh_token_enc"),
+  expiresAt: timestamp("expires_at", { withTimezone: true }),
+  scope: text("scope"),
+  rateLimitedUntil: timestamp("rate_limited_until", { withTimezone: true }),
+  connectedAt: timestamp("connected_at", { withTimezone: true }),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+// Estados OAuth pendentes do Spotify (SPEC-39): `stateHash` é SHA-256 do `state` aleatório,
+// consumido atomicamente com `userId` e `sessionId` (uso único).
+export const spotifyOauthStates = pgTable(
+  "spotify_oauth_states",
+  {
+    stateHash: text("state_hash").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    sessionId: text("session_id").notNull(),
+    origin: text("origin").notNull(),
+    expectedGeneration: integer("expected_generation").notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index("spotify_oauth_states_userId_idx").on(table.userId)],
+);
+
 export const userRelations = relations(user, ({ many, one }) => ({
   sessions: many(session),
   accounts: many(account),

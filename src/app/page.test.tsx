@@ -87,12 +87,13 @@ test("a página inicial mostra o carrossel com os painéis e o link Configuraç�
   expect(screen.getByRole("region", { name: "Painéis" })).toBeDefined();
   const groups = panelGroups();
   expect(groups.map((group) => group.getAttribute("aria-label"))).toEqual([
-    "1 de 6: Hoje",
-    "2 de 6: Agenda",
-    "3 de 6: Tarefas",
-    "4 de 6: Clima",
-    "5 de 6: Produtividade",
-    "6 de 6: Mapa Windy",
+    "1 de 7: Hoje",
+    "2 de 7: Agenda",
+    "3 de 7: Tarefas",
+    "4 de 7: Clima",
+    "5 de 7: Produtividade",
+    "6 de 7: Spotify",
+    "7 de 7: Mapa Windy",
   ]);
   expect(
     groups
@@ -109,11 +110,11 @@ test("a página inicial mostra o carrossel com os painéis e o link Configuraç�
     "/settings",
   );
   expect(screen.queryByRole("button", { name: "Sair" })).toBeNull();
-  // Com Hoje na tela, as fontes dele (compartilhadas com Agenda e Tarefas) iniciam a busca; a
-  // da Produtividade, fora da tela e sem outro assinante, fica pausada e não busca (SPEC-37).
+  // Com Hoje na tela, as fontes dele (compartilhadas com Agenda e Tarefas) iniciam a busca;
+  // Produtividade e Spotify, fora da tela e sem outro assinante, ficam pausadas e não buscam.
   expect(
     screen.getAllByRole("status", { hidden: true }).map((status) => status.textContent),
-  ).toEqual(["Carregando…", "Carregando…", "Carregando…", "Carregando…", "Pausado"]);
+  ).toEqual(["Carregando…", "Carregando…", "Carregando…", "Carregando…", "Pausado", "Pausado"]);
   expect(fetchFake).toHaveBeenCalledTimes(2);
   expect(requireSession).toHaveBeenCalledOnce();
 });
@@ -134,11 +135,12 @@ test("a página inicial segue a ordem, os ocultos e o painel inicial das prefer�
   render(await Home());
 
   expect(panelGroups().map((group) => group.getAttribute("aria-label"))).toEqual([
-    "1 de 5: Tarefas",
-    "2 de 5: Hoje",
-    "3 de 5: Clima",
-    "4 de 5: Produtividade",
-    "5 de 5: Mapa Windy",
+    "1 de 6: Tarefas",
+    "2 de 6: Hoje",
+    "3 de 6: Clima",
+    "4 de 6: Produtividade",
+    "5 de 6: Spotify",
+    "6 de 6: Mapa Windy",
   ]);
   expect(
     screen

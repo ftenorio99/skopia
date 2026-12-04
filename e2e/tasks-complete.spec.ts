@@ -26,7 +26,7 @@ const BASE: KairoState = {
 };
 
 function tasksPanel(page: Page) {
-  return page.locator('[aria-label="3 de 6: Tarefas"]');
+  return page.locator('[aria-label="3 de 7: Tarefas"]');
 }
 
 async function openTasks(page: Page) {

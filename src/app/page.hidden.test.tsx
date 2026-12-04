@@ -36,7 +36,7 @@ vi.mock("@/lib/preferences/current", () => ({
     accent: "green",
     panels: {
       order: [],
-      hidden: ["today", "agenda", "tasks", "weather", "productivity", "windy"],
+      hidden: ["today", "agenda", "tasks", "weather", "productivity", "spotify", "windy"],
       initial: "today",
     },
     clocks: [],

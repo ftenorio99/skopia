@@ -53,7 +53,7 @@ test("sem preferências, / abre em tema escuro, cor verde e painéis padrão, se
   });
   expect((await htmlState(page)).classes).toContain("dark");
   await expect(page.getByRole("region", { name: "Hoje" })).toBeInViewport();
-  await expect(page.getByRole("button", { name: /^Ir para o painel/ })).toHaveCount(6);
+  await expect(page.getByRole("button", { name: /^Ir para o painel/ })).toHaveCount(7);
   await expect(preferenceAlert(page)).toHaveCount(0);
 });
 
@@ -105,7 +105,7 @@ test("salvar grava as preferências, aplica tema e cor sem recarregar e / segue 
       theme: "light",
       accent: "blue",
       panels: {
-        order: ["tasks", "today", "agenda", "weather", "productivity", "windy"],
+        order: ["tasks", "today", "agenda", "weather", "productivity", "spotify", "windy"],
         hidden: ["agenda"],
         initial: "today",
       },
@@ -115,7 +115,7 @@ test("salvar grava as preferências, aplica tema e cor sem recarregar e / segue 
 
   await page.getByRole("link", { name: "Voltar" }).click();
   await expect(page).toHaveURL("/");
-  await expect(page.getByRole("button", { name: /^Ir para o painel/ })).toHaveCount(5);
+  await expect(page.getByRole("button", { name: /^Ir para o painel/ })).toHaveCount(6);
   expect(
     await page
       .getByRole("button", { name: /^Ir para o painel/ })
@@ -125,6 +125,7 @@ test("salvar grava as preferências, aplica tema e cor sem recarregar e / segue 
     "Ir para o painel Hoje",
     "Ir para o painel Clima",
     "Ir para o painel Produtividade",
+    "Ir para o painel Spotify",
     "Ir para o painel Mapa Windy",
   ]);
   await expect.poll(() => currentDot(page)).toBe("Ir para o painel Hoje");
@@ -231,7 +232,7 @@ test("com campos inválidos, /settings vem com o padrão e salvar faz o alerta s
       theme: "light",
       accent: "green",
       panels: {
-        order: ["today", "agenda", "tasks", "weather", "productivity", "windy"],
+        order: ["today", "agenda", "tasks", "weather", "productivity", "spotify", "windy"],
         hidden: [],
         initial: "today",
       },
@@ -288,7 +289,15 @@ test("Subir e Descer ficam desabilitados nas pontas e têm alvo de 44 px (CA13)"
 
   await expect(page.getByRole("button", { name: "Subir Hoje" })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Descer Mapa Windy" })).toBeDisabled();
-  for (const title of ["Hoje", "Agenda", "Tarefas", "Clima", "Produtividade", "Mapa Windy"]) {
+  for (const title of [
+    "Hoje",
+    "Agenda",
+    "Tarefas",
+    "Clima",
+    "Produtividade",
+    "Spotify",
+    "Mapa Windy",
+  ]) {
     await expectMinTarget(page, page.getByRole("button", { name: `Subir ${title}` }));
     await expectMinTarget(page, page.getByRole("button", { name: `Descer ${title}` }));
   }

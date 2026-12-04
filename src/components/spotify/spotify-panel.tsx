@@ -113,26 +113,25 @@ export function SpotifyPanel() {
   const oauthNotice = useSyncExternalStore(subscribeLocation, readSpotifyParam, () => null);
   const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const connected = Boolean(data && data.status !== "disconnected");
-  const showLibraryActions = connected && state !== "unauthorized";
+  const unauthorized = authorizationRevoked || state === "unauthorized";
+  const sessionExpired = error instanceof SpotifyUnauthorizedError && error.origin === "session";
+  const showLibraryActions = !unauthorized && Boolean(data && data.status !== "disconnected");
   const canOpenLibrary =
     visible && (scope?.current ?? true) && !scope?.nightModeActive && state !== "paused";
   if (!canOpenLibrary && library !== null) {
     setLibrary(null);
   }
-  const lostAuthorization =
-    state === "unauthorized" && error instanceof SpotifyUnauthorizedError
-      ? error.origin === "session"
-        ? "unauthorized"
-        : "spotify_unauthorized"
-      : data?.status === "disconnected"
-        ? "spotify_unauthorized"
-        : undefined;
+  const lostAuthorization = sessionExpired
+    ? "unauthorized"
+    : unauthorized || data?.status === "disconnected"
+      ? "spotify_unauthorized"
+      : undefined;
   const rateLimit =
-    error instanceof SpotifyFetchError && error.code === "spotify_rate_limited"
+    !unauthorized && error instanceof SpotifyFetchError && error.code === "spotify_rate_limited"
       ? mapCommandFailure(error.code, error.retryAfterSeconds)
       : null;
   const activeDeviceId =
+    !unauthorized &&
     state === "ready" &&
     (data?.status === "playing" || data?.status === "paused") &&
     !data.device.isRestricted &&
@@ -177,9 +176,8 @@ export function SpotifyPanel() {
   }
 
   function renderBody() {
-    if (state === "unauthorized" || (authorizationRevoked && data?.status === "disconnected")) {
-      const isSession = error instanceof SpotifyUnauthorizedError && error.origin === "session";
-      if (isSession) {
+    if (unauthorized) {
+      if (sessionExpired) {
         return (
           <div className="flex flex-1 flex-col items-start justify-center gap-3">
             <p className="text-sm text-destructive">Sua sessão do skopia expirou.</p>
@@ -448,7 +446,9 @@ export function SpotifyPanel() {
   }
 
   const deviceName =
-    data && (data.status === "playing" || data.status === "paused") ? data.device.name : null;
+    !unauthorized && (data?.status === "playing" || data?.status === "paused")
+      ? data.device.name
+      : null;
 
   return (
     <section
@@ -471,12 +471,7 @@ export function SpotifyPanel() {
         ) : null}
 
         {commandNotice &&
-        state !== "unauthorized" &&
-        !(
-          authorizationRevoked &&
-          data?.status === "disconnected" &&
-          commandNotice.code === "spotify_unauthorized"
-        ) &&
+        !unauthorized &&
         !(rateLimit && commandNotice.code === "spotify_rate_limited") ? (
           <div className="flex items-center gap-2">
             <p role="alert" className="text-xs text-destructive">
@@ -537,7 +532,9 @@ export function SpotifyPanel() {
               </>
             ) : null}
           </div>
-          <SourceStatus snapshot={snapshot} />
+          <SourceStatus
+            snapshot={unauthorized ? { ...snapshot, state: "unauthorized" } : snapshot}
+          />
         </div>
       </div>
       {library && canOpenLibrary ? (

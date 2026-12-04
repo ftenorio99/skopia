@@ -410,7 +410,7 @@ test("SPEC-40 CA1/CA8: listas paginadas, repetição de uma página e lista vazi
   await dialog.getByRole("button", { name: "Fechar" }).click();
   await setFakeSpotifyState({ playlists: {} });
   await openLibrary(page, "Playlists");
-  await expect(dialog.getByText("Nenhuma playlist encontrada.")).toBeVisible();
+  await expect(dialog.getByRole("status")).toHaveText("Nenhuma playlist encontrada.");
 });
 
 test("SPEC-40 CA2: toca diretamente no ativo ou no destino escolhido e cancela sem enviar", async ({
@@ -485,7 +485,7 @@ for (const isPlaying of [true, false]) {
 
     await setFakeSpotifyState({ devices: [] });
     await openLibrary(page, "Dispositivos");
-    await expect(dialog.getByText(/Abra o Spotify em um aparelho disponível/)).toBeVisible();
+    await expect(dialog.getByRole("status")).toHaveText(/Abra o Spotify em um aparelho disponível/);
   });
 }
 
@@ -764,9 +764,18 @@ test("SPEC-40 CA5: a reconexão continua visível após polling confirmar a desc
 }) => {
   await page.clock.install();
   await connectSpotify(page);
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
   await setFakeSpotifyState({ devicesStatus: 401, tokenStatus: 400 });
   const dialog = await openLibrary(page, "Dispositivos");
   await expect(dialog.getByRole("link", { name: "Reconectar Spotify" })).toBeVisible();
+  const readsBeforeClose = (await callsTo(transferPath)).length;
+  await dialog.getByRole("button", { name: "Fechar" }).click();
+  const region = spotifyRegion(page);
+  await expect(region.getByRole("link", { name: "Reconectar Spotify" })).toBeVisible();
+  await expect(region.getByRole("status").last()).toHaveText("Sem autorização");
+  await expect(region.getByRole("button", { name: "Próxima faixa" })).toHaveCount(0);
+  expect(await callsTo(transferPath)).toHaveLength(readsBeforeClose);
+
   const disconnected = page.waitForResponse(
     async (response) =>
       response.url().endsWith("/api/spotify/player") &&
@@ -775,9 +784,7 @@ test("SPEC-40 CA5: a reconexão continua visível após polling confirmar a desc
   );
   await page.clock.fastForward(5000);
   await disconnected;
-  await expect(dialog.getByRole("link", { name: "Reconectar Spotify" })).toBeVisible();
-  await dialog.getByRole("button", { name: "Fechar" }).click();
-  await expect(spotifyRegion(page).getByRole("link", { name: "Reconectar Spotify" })).toBeVisible();
+  await expect(region.getByRole("link", { name: "Reconectar Spotify" })).toBeVisible();
 });
 
 test("SPEC-40 CA7: resposta truncada após o envio mantém o efeito sem confirmação", async ({

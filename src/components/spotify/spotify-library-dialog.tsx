@@ -135,6 +135,9 @@ function FailureNotice({
     case "spotify_target_unavailable":
       message = transfer ? "Dispositivo indisponível." : "Playlist ou dispositivo indisponível.";
       break;
+    case "command_unconfirmed":
+      message = "Não foi possível confirmar o comando. Confira o estado do Spotify.";
+      break;
     default:
       message = "Spotify temporariamente indisponível.";
   }
@@ -161,6 +164,7 @@ export function SpotifyLibraryDialog({
   kind,
   activeDeviceId,
   lostAuthorization,
+  onAuthorizationRevoked,
   pendingCommand,
   runCommand,
   onClose,
@@ -168,6 +172,7 @@ export function SpotifyLibraryDialog({
   kind: "playlists" | "devices";
   activeDeviceId: string | null;
   lostAuthorization?: "unauthorized" | "spotify_unauthorized";
+  onAuthorizationRevoked: () => void;
   pendingCommand: boolean;
   runCommand: (command: SpotifyCommandAction) => Promise<SpotifyCommandResult | null>;
   onClose: () => void;
@@ -273,6 +278,24 @@ export function SpotifyLibraryDialog({
     ? { code: lostAuthorization }
     : (query.failure ?? commandFailure);
   const blocked = needsActionOutsideList(failure?.code);
+  const authorizationRevoked = failure?.code === "spotify_unauthorized";
+  let listStatus = "";
+  if (query.pending && !lostAuthorization) {
+    listStatus = viewingPlaylists ? "Carregando playlists…" : "Carregando dispositivos…";
+  } else if (
+    !failure &&
+    viewingPlaylists &&
+    playlists.data?.items.length === 0 &&
+    playlists.data.nextOffset === null
+  ) {
+    listStatus = "Nenhuma playlist encontrada.";
+  } else if (!failure && !viewingPlaylists && devices.data && !canChoose) {
+    listStatus = "Abra o Spotify em um aparelho disponível e atualize a lista.";
+  }
+
+  useEffect(() => {
+    if (authorizationRevoked) onAuthorizationRevoked();
+  }, [authorizationRevoked, onAuthorizationRevoked]);
 
   function refreshList() {
     setCommandFailure(null);
@@ -321,11 +344,9 @@ export function SpotifyLibraryDialog({
         {playlist ? (
           <p className="text-sm [overflow-wrap:anywhere]">Tocar {playlist.name} em</p>
         ) : null}
-        {query.pending && !lostAuthorization ? (
-          <p role="status" className="text-sm">
-            Carregando {viewingPlaylists ? "playlists" : "dispositivos"}…
-          </p>
-        ) : null}
+        <p role="status" className={listStatus ? "text-sm" : "sr-only"}>
+          {listStatus}
+        </p>
         {failure ? (
           <FailureNotice
             failure={failure}
@@ -368,9 +389,6 @@ export function SpotifyLibraryDialog({
                 </li>
               ))}
             </ul>
-            {!playlists.data.items.length && playlists.data.nextOffset === null && !failure ? (
-              <p className="text-sm">Nenhuma playlist encontrada.</p>
-            ) : null}
             {playlists.data.nextOffset !== null && !playlists.failure ? (
               <button
                 type="button"
@@ -430,11 +448,6 @@ export function SpotifyLibraryDialog({
                 </li>
               ))}
             </ul>
-            {!canChoose && !devices.pending ? (
-              <p className="text-sm">
-                Abra o Spotify em um aparelho disponível e atualize a lista.
-              </p>
-            ) : null}
             <button
               type="button"
               className={controlClass}

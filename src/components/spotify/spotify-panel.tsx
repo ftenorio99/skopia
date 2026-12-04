@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { usePanelScope } from "@/components/runtime/panel-scope";
 import { SourceStatus } from "@/components/runtime/source-status";
@@ -105,6 +105,8 @@ export function SpotifyPanel() {
   const opener = useRef<HTMLButtonElement | null>(null);
   const commandsLocked = useRef(false);
   const [pendingCommand, setPendingCommand] = useState(false);
+  const [authorizationRevoked, setAuthorizationRevoked] = useState(false);
+  const markAuthorizationRevoked = useCallback(() => setAuthorizationRevoked(true), []);
   const [commandNotice, setCommandNotice] = useState<{ code: string; message: string } | null>(
     null,
   );
@@ -155,6 +157,7 @@ export function SpotifyPanel() {
     try {
       const result = await sendSpotifyCommand(command);
       if (!result.ok) {
+        if (result.code === "spotify_unauthorized") markAuthorizationRevoked();
         if (!explicitTarget) {
           setCommandNotice({
             code: result.code,
@@ -174,7 +177,7 @@ export function SpotifyPanel() {
   }
 
   function renderBody() {
-    if (state === "unauthorized") {
+    if (state === "unauthorized" || (authorizationRevoked && data?.status === "disconnected")) {
       const isSession = error instanceof SpotifyUnauthorizedError && error.origin === "session";
       if (isSession) {
         return (
@@ -469,6 +472,11 @@ export function SpotifyPanel() {
 
         {commandNotice &&
         state !== "unauthorized" &&
+        !(
+          authorizationRevoked &&
+          data?.status === "disconnected" &&
+          commandNotice.code === "spotify_unauthorized"
+        ) &&
         !(rateLimit && commandNotice.code === "spotify_rate_limited") ? (
           <div className="flex items-center gap-2">
             <p role="alert" className="text-xs text-destructive">
@@ -537,6 +545,7 @@ export function SpotifyPanel() {
           kind={library}
           activeDeviceId={activeDeviceId}
           lostAuthorization={lostAuthorization}
+          onAuthorizationRevoked={markAuthorizationRevoked}
           pendingCommand={pendingCommand}
           runCommand={runCommand}
           onClose={() => {

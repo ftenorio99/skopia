@@ -767,15 +767,33 @@ test("SPEC-40 CA5: a reconexão continua visível após polling confirmar a desc
   await setFakeSpotifyState({ devicesStatus: 401, tokenStatus: 400 });
   const dialog = await openLibrary(page, "Dispositivos");
   await expect(dialog.getByRole("link", { name: "Reconectar Spotify" })).toBeVisible();
+  const disconnected = page.waitForResponse(
+    async (response) =>
+      response.url().endsWith("/api/spotify/player") &&
+      response.status() === 200 &&
+      (await response.json()).status === "disconnected",
+  );
   await page.clock.fastForward(5000);
-  await expect(
-    spotifyRegion(page).getByRole("link", {
-      name: "Conectar Spotify",
-      exact: true,
-      includeHidden: true,
-    }),
-  ).toHaveCount(1);
+  await disconnected;
   await expect(dialog.getByRole("link", { name: "Reconectar Spotify" })).toBeVisible();
+  await dialog.getByRole("button", { name: "Fechar" }).click();
+  await expect(spotifyRegion(page).getByRole("link", { name: "Reconectar Spotify" })).toBeVisible();
+});
+
+test("SPEC-40 CA7: resposta truncada após o envio mantém o efeito sem confirmação", async ({
+  page,
+}) => {
+  await connectSpotify(page);
+  await page.route("**/api/spotify/player/command", async (route) => {
+    const server = await route.fetch();
+    expect(server.status()).toBe(200);
+    await route.fulfill({ response: server, body: "{" });
+  });
+  const dialog = await openLibrary(page, "Playlists");
+  await dialog.getByRole("button", { name: "Tocar Minha playlist privada" }).click();
+  await expect(dialog.getByRole("alert")).toHaveText(/Não foi possível confirmar o comando/);
+  expect(await callsTo(playPath, "PUT")).toHaveLength(1);
+  await expect(dialog.getByRole("button", { name: "Atualizar playlists" })).toBeEnabled();
 });
 
 test("SPEC-40 CA7: transferências com falha mantêm a lista e não repetem o comando", async ({

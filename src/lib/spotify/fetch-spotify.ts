@@ -119,9 +119,12 @@ export async function sendSpotifyCommand(
     return { ok: false, status: 0, code: "network_error" };
   }
 
-  if (response.status === 200) return { ok: true };
-
   const body = await readJson(response);
+  if (response.status === 200) {
+    return body?.ok === true
+      ? { ok: true }
+      : { ok: false, status: 200, code: "command_unconfirmed" };
+  }
   const code = typeof body?.error === "string" ? body.error : "unknown";
   const retryAfterSeconds =
     typeof body?.retryAfterSeconds === "number" ? body.retryAfterSeconds : undefined;

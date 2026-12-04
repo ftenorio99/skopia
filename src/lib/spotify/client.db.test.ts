@@ -349,6 +349,21 @@ describe("cliente Spotify (single-flight, 204, 429, invalid_grant, sem retry)", 
     const db = getDb();
     await seedConnectedUser(10);
 
+    let bothRead!: () => void;
+    const bothReadPromise = new Promise<void>((resolve) => {
+      bothRead = resolve;
+    });
+    let readCount = 0;
+    const origRead = store.readSpotifyConnection;
+    vi.spyOn(store, "readSpotifyConnection").mockImplementation(async (uid, targetDb) => {
+      const conn = await origRead(uid, targetDb);
+      readCount += 1;
+      if (readCount >= 2) {
+        bothRead();
+      }
+      return conn;
+    });
+
     const origApply = store.applyRefreshedTokens;
     vi.spyOn(store, "applyRefreshedTokens").mockImplementationOnce(async (params, targetDb) => {
       const res = await origApply(params, targetDb);
@@ -376,6 +391,7 @@ describe("cliente Spotify (single-flight, 204, 429, invalid_grant, sem retry)", 
         const url = String(input);
         if (url.endsWith("/api/token")) {
           tokenCalls += 1;
+          await bothReadPromise;
           return new Response(JSON.stringify({ access_token: "token-A", expires_in: 3600 }), {
             status: 200,
             headers: { "Content-Type": "application/json" },

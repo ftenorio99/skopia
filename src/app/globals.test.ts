@@ -42,3 +42,9 @@ test("o verde também é o --accent dos tokens base dos dois temas", () => {
   expect(token(block(":root"), "accent")).toBe(EXPECTED.green.light);
   expect(token(block(".dark"), "accent")).toBe(EXPECTED.green.dark);
 });
+
+test("html e body recebem background-color: var(--background) (CA6)", () => {
+  const htmlBody = block("html");
+  expect(htmlBody).toMatch(/background-color:\s*var\(--background\);/);
+  expect(css).toMatch(/html,\s*\nbody\s*\{[^}]*background-color:\s*var\(--background\);/);
+});

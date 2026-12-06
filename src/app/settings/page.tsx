@@ -38,7 +38,7 @@ export default async function SettingsPage() {
     : (panels.find((panel) => panel.visible) ?? panels[0]).id;
 
   return (
-    <main className="min-h-dvh px-[max(1rem,env(safe-area-inset-left))] pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+    <main className="min-h-dvh pt-[max(0.5rem,env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1.5rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))]">
       <Link href="/" className={GHOST_LINK_CLASS}>
         Voltar
       </Link>

@@ -153,7 +153,7 @@ export function Carousel({
       <section
         aria-roledescription="carrossel"
         aria-label="Painéis"
-        className="flex h-dvh w-dvw items-center justify-center"
+        className="flex h-dvh w-dvw items-center justify-center pt-[max(1rem,env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))]"
       >
         <p className="text-sm text-muted-foreground">Nenhum painel para mostrar.</p>
       </section>

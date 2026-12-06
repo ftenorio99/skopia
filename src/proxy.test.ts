@@ -36,12 +36,27 @@ describe("config.matcher", () => {
   // O Next aplica o matcher ao caminho inteiro, como um regex ancorado.
   const matcher = new RegExp(`^${config.matcher[0]}$`);
 
-  it.each(["/", "/login", "/api/x", "/api/healthz", "/api/authx"])(
-    "passa %s pelo proxy",
-    (path) => {
-      expect(matcher.test(path)).toBe(true);
-    },
-  );
+  it.each([
+    "/",
+    "/login",
+    "/settings",
+    "/api/x",
+    "/api/healthz",
+    "/api/authx",
+    "/manifest.webmanifest/extra",
+    "/manifest.webmanifest.bak",
+    "/icons",
+    "/icons/",
+    "/icons/outro.png",
+    "/icons/icon-192.png/extra",
+    "/icons/../settings",
+    "/icons-privado",
+    "/api/icons/icon-192.png",
+    "/favicon.ico/x",
+    "/_next/static-fake",
+  ])("passa %s pelo proxy", (path) => {
+    expect(matcher.test(path)).toBe(true);
+  });
 
   it.each([
     "/api/health",
@@ -50,6 +65,12 @@ describe("config.matcher", () => {
     "/_next/static/a.js",
     "/_next/image",
     "/favicon.ico",
+    "/manifest.webmanifest",
+    "/icons/icon-192.png",
+    "/icons/icon-512.png",
+    "/icons/icon-maskable-512.png",
+    "/icons/apple-touch-icon.png",
+    "/icons/icon.svg",
   ])("deixa %s fora do proxy", (path) => {
     expect(matcher.test(path)).toBe(false);
   });

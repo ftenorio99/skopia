@@ -22,7 +22,7 @@ export function NightModeLayer({ now, weatherLocation, userId }: NightModeLayerP
   return (
     <section
       aria-label="Modo noturno"
-      className="fixed inset-0 z-20 flex flex-col items-center justify-center gap-4 overflow-hidden bg-night-background px-[max(1rem,env(safe-area-inset-left))] pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] text-night-foreground"
+      className="fixed inset-0 z-20 flex flex-col items-center justify-center gap-4 overflow-hidden bg-night-background pt-[max(1rem,env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] text-night-foreground"
     >
       <h2 className="sr-only">Modo noturno</h2>
       <time

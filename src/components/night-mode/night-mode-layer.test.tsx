@@ -64,3 +64,16 @@ it("com falha e sem dado, mostra Clima indisponível (CA13)", async () => {
   expect(await screen.findByText("Clima indisponível.")).toBeDefined();
   expect(screen.getByText("22:30")).toBeDefined();
 });
+
+it("aplica os quatro safe-area-inset-* independentemente na camada noturna (CA6)", () => {
+  render(<NightModeLayer now={NOW} weatherLocation={null} userId="A" />);
+
+  const region = screen.getByRole("region", { name: "Modo noturno" });
+  const classes = region.className.split(/\s+/);
+
+  expect(classes).toContain("pt-[max(1rem,env(safe-area-inset-top))]");
+  expect(classes).toContain("pr-[max(1rem,env(safe-area-inset-right))]");
+  expect(classes).toContain("pb-[max(1rem,env(safe-area-inset-bottom))]");
+  expect(classes).toContain("pl-[max(1rem,env(safe-area-inset-left))]");
+  expect(region.className).not.toContain("px-[max(1rem,env(safe-area-inset-left))]");
+});

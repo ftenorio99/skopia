@@ -49,6 +49,8 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Fora: rotas do Better Auth, o healthcheck e os arquivos estáticos.
-  matcher: ["/((?!api/auth(?:/|$)|api/health(?:/|$)|_next/static|_next/image|favicon.ico).*)"],
+  // Fora: rotas do Better Auth, o healthcheck, os ativos estáticos do Next e os ativos públicos da PWA.
+  matcher: [
+    "/((?!api/auth(?:/|$)|api/health(?:/|$)|_next/static(?:/|$)|_next/image(?:/|$)|favicon\\.ico$|manifest\\.webmanifest$|icons/(?:icon-192\\.png|icon-512\\.png|icon-maskable-512\\.png|apple-touch-icon\\.png|icon\\.svg)$).*)",
+  ],
 };

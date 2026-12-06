@@ -6,7 +6,7 @@ import { DEFAULT_NIGHT_MODE } from "@/lib/preferences/night-mode";
 import { DEFAULT_POMODORO_DURATIONS } from "@/lib/preferences/pomodoro-durations";
 import { DEFAULT_PRODUCTIVITY_ALERTS } from "@/lib/preferences/productivity-alerts";
 
-import RootLayout from "./layout";
+import RootLayout, { metadata, viewport } from "./layout";
 import { PreferencesAlert } from "./preferences-alert";
 
 vi.mock("next/font/google", () => ({
@@ -72,4 +72,33 @@ test("passa os campos inválidos ao alerta (CA8)", async () => {
   const { alert } = await renderLayout();
 
   expect(alert?.props.invalid).toEqual(["theme"]);
+});
+
+test("exporta viewport com viewport-fit=cover, theme-color e sem bloquear zoom (CA3)", () => {
+  expect(viewport.width).toBe("device-width");
+  expect(viewport.initialScale).toBe(1);
+  expect(viewport.viewportFit).toBe("cover");
+  expect(viewport.themeColor).toBe("#010101");
+  expect(viewport.userScalable).not.toBe(false);
+  expect(viewport.maximumScale).toBeUndefined();
+});
+
+test("exporta metadados e ícones de PWA/iOS no layout raiz (CA3)", () => {
+  expect(metadata.applicationName).toBe("skopia");
+  expect(metadata.appleWebApp).toEqual({
+    capable: true,
+    title: "skopia",
+    statusBarStyle: "black-translucent",
+  });
+  expect(metadata.other).toEqual({
+    "apple-mobile-web-app-capable": "yes",
+  });
+  expect(metadata.icons).toEqual({
+    icon: [
+      { url: "/icons/icon.svg", type: "image/svg+xml" },
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  });
 });

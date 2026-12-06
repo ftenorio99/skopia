@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Atkinson_Hyperlegible_Mono, Atkinson_Hyperlegible_Next } from "next/font/google";
 import type { ReactNode } from "react";
 
@@ -22,9 +22,35 @@ const mono = Atkinson_Hyperlegible_Mono({
   variable: "--font-atkinson-mono",
 });
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#010101",
+};
+
 export const metadata: Metadata = {
   title: "skopia",
   description: "Painel de mesa para um celular em modo paisagem.",
+  applicationName: "skopia",
+  appleWebApp: {
+    capable: true,
+    title: "skopia",
+    statusBarStyle: "black-translucent",
+  },
+  icons: {
+    icon: [
+      { url: "/icons/icon.svg", type: "image/svg+xml" },
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
+  // No Next.js 16.4.6, appleWebApp.capable emite apenas mobile-web-app-capable;
+  // declaramos a tag legada da Apple para compatibilidade com iOS 16 (iPhone 8).
+  other: {
+    "apple-mobile-web-app-capable": "yes",
+  },
 };
 
 // O tema e a cor de ação vêm do servidor já no HTML, sem piscar (SPEC-10). Sem sessão

@@ -113,7 +113,11 @@
   --font-mono: var(--font-atkinson-mono);
 }
 
+html,
 body {
   background-color: var(--background);
+}
+
+body {
   color: var(--foreground);
 }

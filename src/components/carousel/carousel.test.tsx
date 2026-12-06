@@ -299,10 +299,17 @@ describe("Carousel", () => {
     expect(screen.getByRole("group", { name: "1 de 1: Um" }).hasAttribute("inert")).toBe(false);
   });
 
-  it("com a lista vazia, mostra a mensagem sem setas nem pontos", () => {
+  it("com a lista vazia, mostra a mensagem sem setas nem pontos e respeita safe-area-inset-* (CA6)", () => {
     render(<Carousel panels={[]} />);
 
     expect(screen.getByText("Nenhum painel para mostrar.")).toBeDefined();
     expect(screen.queryAllByRole("button")).toHaveLength(0);
+
+    const region = screen.getByRole("region", { name: "Painéis" });
+    const classes = region.className.split(/\s+/);
+    expect(classes).toContain("pt-[max(1rem,env(safe-area-inset-top))]");
+    expect(classes).toContain("pr-[max(1rem,env(safe-area-inset-right))]");
+    expect(classes).toContain("pb-[max(1rem,env(safe-area-inset-bottom))]");
+    expect(classes).toContain("pl-[max(1rem,env(safe-area-inset-left))]");
   });
 });

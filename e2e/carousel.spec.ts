@@ -141,3 +141,177 @@ test("setas e pontos têm alvo de toque de pelo menos 44 px", async ({ page }) =
     expect(box?.height).toBeGreaterThanOrEqual(44);
   }
 });
+
+type Box = { x: number; y: number; width: number; height: number };
+
+function overlaps(a: Box, b: Box): boolean {
+  return !(
+    a.x + a.width <= b.x ||
+    b.x + b.width <= a.x ||
+    a.y + a.height <= b.y ||
+    b.y + b.height <= a.y
+  );
+}
+
+test.describe("isolamento de falhas por painel (SPEC-50)", () => {
+  test("isola falha no painel Clima, registra no console, respeita layout 667x375, navega e recupera sem recarregar (CA1, CA2, CA3, CA4, CA6, CA8)", async ({
+    page,
+  }) => {
+    const consoleErrors: string[] = [];
+    page.on("console", (msg) => {
+      if (msg.type() === "error") consoleErrors.push(msg.text());
+    });
+
+    await page.goto("/?panel=weather&e2eFailPanel=weather");
+    await expectCurrent(page, 3);
+
+    // Marca a instância atual da página para provar que a recuperação não recarrega o documento.
+    await page.evaluate(() => {
+      (window as unknown as { __skopiaNoReload?: string }).__skopiaNoReload = "alive";
+    });
+
+    const weatherPanel = panel(page, 3);
+    const alert = weatherPanel.getByRole("alert");
+    await expect(alert).toBeVisible();
+    await expect(alert).toContainText("Clima");
+    await expect(alert).toContainText("Erro ao exibir este painel.");
+    await expect(alert).toContainText("Os outros painéis continuam funcionando normalmente.");
+    await expect(alert).not.toContainText("Falha simulada E2E");
+    await expect(alert).not.toContainText("E2EPanelFault");
+
+    await expect
+      .poll(() =>
+        consoleErrors.some(
+          (line) => line.includes("PanelErrorBoundary") && line.includes("weather"),
+        ),
+      )
+      .toBe(true);
+
+    // CA8: sem overflow, botão >= 44x44 px e cartão sem sobrepor setas, pontos nem Configurações.
+    const sizes = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      scrollHeight: document.documentElement.scrollHeight,
+      innerWidth: window.innerWidth,
+      innerHeight: window.innerHeight,
+    }));
+    expect(sizes.scrollWidth).toBeLessThanOrEqual(sizes.innerWidth);
+    expect(sizes.scrollHeight).toBeLessThanOrEqual(sizes.innerHeight);
+
+    const retryButton = weatherPanel.getByRole("button", { name: "Tentar novamente" });
+    const retryBox = await retryButton.boundingBox();
+    expect(retryBox).not.toBeNull();
+    expect(retryBox!.width).toBeGreaterThanOrEqual(44);
+    expect(retryBox!.height).toBeGreaterThanOrEqual(44);
+
+    const cardBox = await alert.boundingBox();
+    const prevArrowBox = await page.getByRole("button", { name: "Painel anterior" }).boundingBox();
+    const nextArrowBox = await page.getByRole("button", { name: "Próximo painel" }).boundingBox();
+    const settingsBox = await page.getByRole("link", { name: "Configurações" }).boundingBox();
+    const weatherDotBox = await page
+      .getByRole("button", { name: "Ir para o painel Clima" })
+      .boundingBox();
+
+    expect(cardBox).not.toBeNull();
+    expect(overlaps(cardBox!, prevArrowBox!)).toBe(false);
+    expect(overlaps(cardBox!, nextArrowBox!)).toBe(false);
+    expect(overlaps(cardBox!, settingsBox!)).toBe(false);
+    expect(overlaps(cardBox!, weatherDotBox!)).toBe(false);
+
+    // CA6: navegação intacta por setas, teclado, swipe e pontos, além do link Configurações.
+    await expect(page.getByRole("link", { name: "Configurações" })).toBeVisible();
+    await page.getByRole("button", { name: "Painel anterior" }).click();
+    await expectCurrent(page, 2);
+    await expect(panel(page, 2).getByRole("button", { name: /^Próximas/ })).toBeInViewport();
+
+    await page.getByRole("button", { name: "Ir para o painel Hoje" }).click();
+    await expectCurrent(page, 0);
+    await expect(page.getByRole("heading", { name: "Hoje" })).toBeVisible();
+
+    await swipe(panel(page, 0), -200);
+    await expectCurrent(page, 1);
+
+    await page.keyboard.press("ArrowRight");
+    await expectCurrent(page, 2);
+    await page.keyboard.press("ArrowRight");
+    await expectCurrent(page, 3);
+
+    // CA4: Tentar novamente recupera o painel Clima sem recarregar a página.
+    await retryButton.click();
+    await expect(alert).toBeHidden();
+    await expect(weatherPanel.getByText("Local do clima não configurado.")).toBeVisible();
+
+    const marker = await page.evaluate(
+      () => (window as unknown as { __skopiaNoReload?: string }).__skopiaNoReload,
+    );
+    expect(marker).toBe("alive");
+  });
+
+  test("mantém fallback estável em falha persistente com cliques repetidos (CA5)", async ({
+    page,
+  }) => {
+    await page.goto("/?panel=weather&e2eFailPanel=weather&e2eFailMode=always");
+    await expectCurrent(page, 3);
+
+    const weatherPanel = panel(page, 3);
+    const alert = weatherPanel.getByRole("alert");
+    const retryButton = weatherPanel.getByRole("button", { name: "Tentar novamente" });
+
+    await expect(alert).toBeVisible();
+    await retryButton.click();
+    await expect(alert).toBeVisible();
+    await retryButton.click();
+    await expect(alert).toBeVisible();
+
+    // Navegação continua operável após múltiplas tentativas falhas.
+    await page.getByRole("button", { name: "Ir para o painel Hoje" }).click();
+    await expectCurrent(page, 0);
+    await expect(page.getByRole("heading", { name: "Hoje" })).toBeVisible();
+  });
+
+  test("ignora valores vazios ou maliciosos em e2eFailPanel sem derrubar painéis nem injetar script (CA9)", async ({
+    page,
+  }) => {
+    let dialogOpened = false;
+    page.on("dialog", async (dialog) => {
+      dialogOpened = true;
+      await dialog.dismiss();
+    });
+
+    await page.goto("/?e2eFailPanel=");
+    await expectCurrent(page, 0);
+    await expect(page.getByRole("heading", { name: "Hoje" })).toBeVisible();
+    await expect(page.getByText("Erro ao exibir este painel.")).toHaveCount(0);
+    await expect(panel(page, 0).getByRole("alert")).toHaveCount(0);
+
+    await page.goto("/?e2eFailPanel=%3Cscript%3Ealert(1)%3C%2Fscript%3E");
+    await expectCurrent(page, 0);
+    await expect(page.getByRole("heading", { name: "Hoje" })).toBeVisible();
+    await expect(page.getByText("Erro ao exibir este painel.")).toHaveCount(0);
+    await expect(panel(page, 0).getByRole("alert")).toHaveCount(0);
+    expect(dialogOpened).toBe(false);
+  });
+
+  test("bloqueia /?e2eFailPanel=weather sem sessão ou com cookie inválido (CA10)", async ({
+    playwright,
+    baseURL,
+  }) => {
+    const anonymous = await playwright.request.newContext({
+      baseURL,
+      storageState: { cookies: [], origins: [] },
+    });
+    try {
+      const noSession = await anonymous.get("/?e2eFailPanel=weather", { maxRedirects: 0 });
+      expect(noSession.status()).toBe(307);
+      expect(noSession.headers()["location"]).toContain("/login");
+
+      const invalidSession = await anonymous.get("/?e2eFailPanel=weather", {
+        maxRedirects: 0,
+        headers: { Cookie: "better-auth.session_token=token-invalido-expirado" },
+      });
+      expect(invalidSession.status()).toBe(307);
+      expect(invalidSession.headers()["location"]).toContain("/login");
+    } finally {
+      await anonymous.dispose();
+    }
+  });
+});

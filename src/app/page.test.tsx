@@ -1,6 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
+import { resetE2EPanelFaults } from "@/components/carousel/e2e-panel-fault";
 import { requireSession } from "@/lib/auth/session";
 import { getCurrentPreferences } from "@/lib/preferences/current";
 import { DEFAULT_NIGHT_MODE } from "@/lib/preferences/night-mode";
@@ -57,6 +58,8 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  resetE2EPanelFaults();
+  vi.unstubAllEnvs();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
@@ -149,3 +152,27 @@ test("a página inicial segue a ordem, os ocultos e o painel inicial das prefer�
       .map((dot) => dot.getAttribute("aria-label")),
   ).toEqual(["Ir para o painel Hoje"]);
 });
+
+test("ignora e2eFailPanel fora de E2E_TEST=1 e renderiza o painel normalmente (CA9)", async () => {
+  vi.stubEnv("E2E_TEST", "");
+
+  render(await Home({ searchParams: Promise.resolve({ e2eFailPanel: "today" }) }));
+
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(screen.getByRole("heading", { name: "Hoje" })).toBeDefined();
+});
+
+test.each(["", "inexistente", "<script>alert(1)</script>"])(
+  "sob E2E_TEST=1, valor inválido ou malicioso (%s) em e2eFailPanel não derruba nenhum painel (CA9)",
+  async (value) => {
+    vi.stubEnv("E2E_TEST", "1");
+
+    const { container } = render(
+      await Home({ searchParams: Promise.resolve({ e2eFailPanel: value }) }),
+    );
+
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByRole("heading", { name: "Hoje" })).toBeDefined();
+    expect(container.querySelector("script")).toBeNull();
+  },
+);

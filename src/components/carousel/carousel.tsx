@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode, TouchEvent } from "react";
 
 import { clampIndex, swipeDirection } from "./carousel-state";
+import { PanelErrorBoundary } from "./panel-error-boundary";
 
 export type Panel = {
   id: string;
@@ -185,7 +186,9 @@ export function Carousel({
             inert={position !== index}
             className="h-dvh w-dvw shrink-0"
           >
-            {panel.content}
+            <PanelErrorBoundary panelId={panel.id} panelTitle={panel.title}>
+              {panel.content}
+            </PanelErrorBoundary>
           </div>
         ))}
       </div>

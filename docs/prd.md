@@ -134,11 +134,11 @@ Itens de 1 a 2 dias de trabalho humano, agrupados por marco e em ordem de depend
 ### M5 · Consolidação operacional (base, F2, F6, F10, F11)
 Próxima prioridade do produto (D03): substituir efetivamente o Focus Dock em uso diário, sem exigir redesign abrangente dos painéis. A homologação integrada identifica problemas concretos de legibilidade, composição, interação e comportamento visual no dispositivo físico (tratando os que comprometam o uso adequado e registrando melhorias estéticas não bloqueantes como oportunidades futuras). O ajuste noturno por toque (F6) permanece apenas como melhoria opcional não bloqueante, sem item numerado.
 
-- **20.** PWA standalone e compatibilidade com iOS: manifesto, ícones, meta tags, safe areas e liberação de ativos públicos no proxy (base, F10) · depende de 2
-- **21.** Isolamento de falhas de renderização por painel no carrossel (`ErrorBoundary` por painel com recuperação) (base, F2) · depende de 3
-- **22.** Documentação operacional, backup, recuperação e rollback: runbook de deploy manual, preservação de segredos, backup e restauração do PostgreSQL, compatibilidade de migrações e rollback da aplicação (base) · depende de 1, 2
-- **23.** Deploy produtivo e configuração das integrações reais (kairo, Open-Meteo, Spotify OAuth em HTTPS, Windy e usuário único) (base, F8, F10) · depende de 20, 21, 22
-- **24.** Homologação integrada em dispositivo físico (iPhone 8 LCD em modo standalone: sessão, interrupções e recuperação de rede, ciclo completo dia/noite, verificação visual e de uso) e aprovação humana da substituição do Focus Dock (base, F1–F12) · depende de 23
+- **20.** PWA standalone e compatibilidade com iOS: manifesto, ícones, meta tags, safe areas e liberação de ativos públicos no proxy (base, F10) · depende de 2 · #49
+- **21.** Isolamento de falhas de renderização por painel no carrossel (`ErrorBoundary` por painel com recuperação) (base, F2) · depende de 3 · #50
+- **22.** Documentação operacional, backup, recuperação e rollback: runbook de deploy manual, preservação de segredos, backup e restauração do PostgreSQL, compatibilidade de migrações e rollback da aplicação (base) · depende de 1, 2 · #51
+- **23.** Deploy produtivo e configuração das integrações reais (kairo, Open-Meteo, Spotify OAuth em HTTPS, Windy e usuário único) (base, F8, F10) · depende de 20, 21, 22 · #52
+- **24.** Homologação integrada em dispositivo físico (iPhone 8 LCD em modo standalone: sessão, interrupções e recuperação de rede, ciclo completo dia/noite, verificação visual e de uso) e aprovação humana da substituição do Focus Dock (base, F1–F12) · depende de 23 · #53
 
 **Critérios de encerramento do M5:**
 - PWA standalone homologada no dispositivo físico de referência.

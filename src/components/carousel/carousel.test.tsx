@@ -1,4 +1,5 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { Carousel, type Panel } from "./carousel";
@@ -9,10 +10,13 @@ const panels: Panel[] = [
   { id: "c", title: "Três", content: <p>conteúdo três</p> },
 ];
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 function track() {
-  return screen.getByRole("group", { name: "1 de 3: Um" }).parentElement as HTMLElement;
+  return screen.getAllByRole("group", { hidden: true })[0].parentElement as HTMLElement;
 }
 
 // Painel atual: o único sem `inert`.
@@ -311,5 +315,197 @@ describe("Carousel", () => {
     expect(classes).toContain("pr-[max(1rem,env(safe-area-inset-right))]");
     expect(classes).toContain("pb-[max(1rem,env(safe-area-inset-bottom))]");
     expect(classes).toContain("pl-[max(1rem,env(safe-area-inset-left))]");
+  });
+
+  describe("isolamento de falhas por painel (SPEC-50)", () => {
+    function StatefulPanel({ label }: { label: string }) {
+      const [count, setCount] = useState(0);
+      return (
+        <div>
+          <p>{label}</p>
+          <button type="button" onClick={() => setCount((value) => value + 1)}>
+            {label}: {count}
+          </button>
+        </div>
+      );
+    }
+
+    function BrokenPanel({
+      shouldThrow,
+      recoveredLabel,
+    }: {
+      shouldThrow: () => boolean;
+      recoveredLabel: string;
+    }) {
+      if (shouldThrow()) {
+        throw new Error(`Erro interno em ${recoveredLabel}`);
+      }
+      return <p>{recoveredLabel}</p>;
+    }
+
+    it("isola falha de um painel, preserva o estado dos irmãos e recupera só o painel afetado (CA1, CA4)", () => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      let failSecond = true;
+
+      render(
+        <Carousel
+          panels={[
+            { id: "a", title: "Um", content: <StatefulPanel label="Estado Um" /> },
+            {
+              id: "b",
+              title: "Dois",
+              content: (
+                <BrokenPanel
+                  shouldThrow={() => failSecond}
+                  recoveredLabel="Conteúdo Dois recuperado"
+                />
+              ),
+            },
+            { id: "c", title: "Três", content: <StatefulPanel label="Estado Três" /> },
+          ]}
+        />,
+      );
+
+      // Interage com o painel saudável 1 para criar estado interno.
+      fireEvent.click(screen.getByRole("button", { name: "Estado Um: 0" }));
+      expect(screen.getByRole("button", { name: "Estado Um: 1" })).toBeDefined();
+
+      // Navega para o painel 2 em falha: exibe fallback isolado.
+      fireEvent.click(screen.getByRole("button", { name: "Próximo painel" }));
+      expect(currentPanel()).toBe("2 de 3: Dois");
+      const secondGroup = screen.getByRole("group", { name: "2 de 3: Dois" });
+      expect(within(secondGroup).getByRole("alert").textContent).toContain(
+        "Erro ao exibir este painel.",
+      );
+
+      // Navega para o painel 3 saudável e altera estado interno dele.
+      fireEvent.click(screen.getByRole("button", { name: "Próximo painel" }));
+      expect(currentPanel()).toBe("3 de 3: Três");
+      fireEvent.click(screen.getByRole("button", { name: "Estado Três: 0" }));
+      expect(screen.getByRole("button", { name: "Estado Três: 1" })).toBeDefined();
+
+      // Volta ao painel 2 e aciona recuperação isolada.
+      fireEvent.click(screen.getByRole("button", { name: "Painel anterior" }));
+      failSecond = false;
+      fireEvent.click(within(secondGroup).getByRole("button", { name: "Tentar novamente" }));
+      expect(within(secondGroup).getByText("Conteúdo Dois recuperado")).toBeDefined();
+
+      // Confirma que os painéis 1 e 3 mantiveram o estado sem desmontar.
+      fireEvent.click(screen.getByRole("button", { name: "Painel anterior" }));
+      expect(screen.getByRole("button", { name: "Estado Um: 1" })).toBeDefined();
+      fireEvent.click(screen.getByRole("button", { name: "Ir para o painel Três" }));
+      expect(screen.getByRole("button", { name: "Estado Três: 1" })).toBeDefined();
+    });
+
+    it("mantém swipe, teclado, setas, pontos e regras de ponta funcionais com painel em fallback (CA6)", () => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+
+      const { unmount } = render(
+        <Carousel
+          panels={[
+            {
+              id: "first",
+              title: "Primeiro",
+              content: <BrokenPanel shouldThrow={() => true} recoveredLabel="ok" />,
+            },
+            { id: "middle", title: "Meio", content: <p>Meio saudável</p> },
+            {
+              id: "last",
+              title: "Último",
+              content: <BrokenPanel shouldThrow={() => true} recoveredLabel="ok" />,
+            },
+          ]}
+        />,
+      );
+
+      // Falha no primeiro painel: seta anterior desabilitada, navegação por swipe/teclado/setas/pontos ativa.
+      expect(
+        (screen.getByRole("button", { name: "Painel anterior" }) as HTMLButtonElement).disabled,
+      ).toBe(true);
+      swipe(-200);
+      expect(currentPanel()).toBe("2 de 3: Meio");
+      fireEvent.keyDown(window, { key: "ArrowRight" });
+      expect(currentPanel()).toBe("3 de 3: Último");
+      expect(
+        (screen.getByRole("button", { name: "Próximo painel" }) as HTMLButtonElement).disabled,
+      ).toBe(true);
+      fireEvent.click(screen.getByRole("button", { name: "Ir para o painel Meio" }));
+      expect(currentPanel()).toBe("2 de 3: Meio");
+      fireEvent.click(screen.getByRole("button", { name: "Painel anterior" }));
+      expect(currentPanel()).toBe("1 de 3: Primeiro");
+      unmount();
+
+      // Falha no único painel: ambas as setas desabilitadas e fallback visível.
+      render(
+        <Carousel
+          panels={[
+            {
+              id: "solo",
+              title: "Único",
+              content: <BrokenPanel shouldThrow={() => true} recoveredLabel="ok" />,
+            },
+          ]}
+        />,
+      );
+      expect(
+        (screen.getByRole("button", { name: "Painel anterior" }) as HTMLButtonElement).disabled,
+      ).toBe(true);
+      expect(
+        (screen.getByRole("button", { name: "Próximo painel" }) as HTMLButtonElement).disabled,
+      ).toBe(true);
+      expect(screen.getByRole("alert").textContent).toContain("Único");
+    });
+
+    it("mantém painel fora da tela em falha sob inert e isola falhas simultâneas em dois painéis (CA7)", () => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      let failTwo = true;
+      const failThree = true;
+
+      render(
+        <Carousel
+          panels={[
+            { id: "a", title: "Um", content: <p>Painel Um saudável</p> },
+            {
+              id: "b",
+              title: "Dois",
+              content: <BrokenPanel shouldThrow={() => failTwo} recoveredLabel="Dois recuperado" />,
+            },
+            {
+              id: "c",
+              title: "Três",
+              content: (
+                <BrokenPanel shouldThrow={() => failThree} recoveredLabel="Três recuperado" />
+              ),
+            },
+          ]}
+        />,
+      );
+
+      const groups = screen.getAllByRole("group", { hidden: true });
+      expect(groups[0].hasAttribute("inert")).toBe(false);
+      expect(groups[1].hasAttribute("inert")).toBe(true);
+      expect(groups[2].hasAttribute("inert")).toBe(true);
+
+      // Painel atual segue saudável e os fallbacks fora da tela estão sob `inert`.
+      expect(within(groups[0]).getByText("Painel Um saudável")).toBeDefined();
+      expect(within(groups[1]).getByText("Erro ao exibir este painel.")).toBeDefined();
+      expect(within(groups[1]).getByText("Dois")).toBeDefined();
+      expect(within(groups[2]).getByText("Erro ao exibir este painel.")).toBeDefined();
+      expect(within(groups[2]).getByText("Três")).toBeDefined();
+
+      // Navega até o painel 2: `inert` sai e recuperar o painel 2 não altera o painel 3.
+      fireEvent.click(screen.getByRole("button", { name: "Ir para o painel Dois" }));
+      expect(groups[1].hasAttribute("inert")).toBe(false);
+      expect(groups[2].hasAttribute("inert")).toBe(true);
+
+      failTwo = false;
+      fireEvent.click(within(groups[1]).getByRole("button", { name: "Tentar novamente" }));
+      expect(within(groups[1]).getByText("Dois recuperado")).toBeDefined();
+
+      // Painel 3 continua em fallback com seu próprio título.
+      fireEvent.click(screen.getByRole("button", { name: "Ir para o painel Três" }));
+      expect(groups[2].hasAttribute("inert")).toBe(false);
+      expect(within(groups[2]).getByRole("alert").textContent).toContain("Três");
+    });
   });
 });

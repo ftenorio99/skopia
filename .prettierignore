@@ -10,6 +10,7 @@ next-env.d.ts
 *.md
 .claude/
 .fabrica/
+docs/referencias/cabine-v2/lab/
 
 # Migrações geradas pelo drizzle-kit.
 drizzle/

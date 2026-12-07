@@ -66,7 +66,9 @@ export function LoginForm() {
   const describedBy = error ? ERROR_ID : undefined;
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+    // method e action valem quando o handler não está ligado (antes da hidratação ou sem
+    // JavaScript): sem eles, o navegador manda e-mail e senha na URL (SPEC-59).
+    <form method="post" action="/login" onSubmit={handleSubmit} className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
         <label htmlFor="email" className={LABEL_CLASS}>
           E-mail

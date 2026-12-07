@@ -23,6 +23,15 @@ export function decide(pathname: string, hasSession: boolean): Decision {
 // protegida. Route handlers e Server Actions protegidos ainda chamam requireSession()
 // (ADR 0002).
 export async function proxy(request: NextRequest) {
+  // Envio nativo do formulário de login, sem o JavaScript: o 303 volta ao formulário por
+  // GET, sem ler o corpo. Vem antes da sessão, porque o 307 de quem já entrou reenviaria
+  // as credenciais para / (SPEC-59).
+  if (request.method === "POST" && request.nextUrl.pathname === "/login") {
+    const response = NextResponse.redirect(new URL("/login", request.url), 303);
+    response.headers.set("Cache-Control", "no-store");
+    return response;
+  }
+
   const session = await getSession(request.headers);
   const decision = decide(request.nextUrl.pathname, session !== null);
 

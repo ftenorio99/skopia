@@ -1,9 +1,12 @@
 // @vitest-environment node
-import { describe, expect, it, vi } from "vitest";
+import { NextRequest } from "next/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/auth/session", () => ({ getSession: vi.fn() }));
 
-import { config, decide } from "./proxy";
+import { getSession } from "@/lib/auth/session";
+
+import { config, decide, proxy } from "./proxy";
 
 describe("decide", () => {
   it("sem sessão, manda as páginas para /login e responde 401 na API", () => {
@@ -29,6 +32,36 @@ describe("decide", () => {
   it("abre /login sem sessão e manda para / quem já entrou", () => {
     expect(decide("/login", false)).toEqual({ action: "next" });
     expect(decide("/login", true)).toEqual({ action: "redirect", to: "/" });
+  });
+});
+
+describe("POST /login (envio nativo do formulário)", () => {
+  const getSessionMock = vi.mocked(getSession);
+
+  beforeEach(() => {
+    getSessionMock.mockReset();
+  });
+
+  // Com sessão, o redirecionamento 307 reenviaria o corpo para / (SPEC-59).
+  it.each([
+    ["sem sessão", null],
+    ["com sessão", {} as Awaited<ReturnType<typeof getSession>>],
+  ])("%s, responde 303 para /login sem ler o corpo", async (_label, session) => {
+    getSessionMock.mockResolvedValue(session);
+    const request = new NextRequest("https://skopia.exemplo.com/login?x=1", {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: "email=eu%40exemplo.com&password=senha-ficticia",
+    });
+
+    const response = await proxy(request);
+
+    expect(response.status).toBe(303);
+    expect(response.headers.get("location")).toBe("https://skopia.exemplo.com/login");
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(response.headers.get("set-cookie")).toBeNull();
+    expect(getSessionMock).not.toHaveBeenCalled();
+    expect(request.bodyUsed).toBe(false);
   });
 });
 

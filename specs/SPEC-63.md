@@ -94,9 +94,9 @@ O Cabine v1 continua igual: o `data-accent` do `<html>` e os tokens `--accent`/`
 | CA11 | Contraste das seis paletas, calculado de `oklch()` para sRGB pela fórmula da WCAG 2.x, com o limite inclusivo (4,5:1 passa). `--v2-foreground` e `--v2-muted` têm ≥ 4,5:1 sobre `--v2-canvas`, `--v2-surface`, `--v2-surface-raised` e `--v2-control`; `--v2-accent` e `--v2-danger`, ≥ 4,5:1 sobre `--v2-canvas` e `--v2-surface`; `--v2-on-accent` sobre `--v2-accent` e `--v2-on-danger` sobre `--v2-danger`, ≥ 4,5:1; `--v2-focus`, ≥ 3:1 sobre `--v2-canvas` e `--v2-surface`. Superfície com alfa (ex.: `--v2-surface` do `ambient`) é composta sobre `--v2-canvas` antes do cálculo. | unitário — `src/app/globals.test.ts` (conversão e fórmula em `src/lib/cabine-v2/contrast.ts`, com teste próprio contra pares conhecidos: `#000`/`#fff` = 21:1 e `#767676`/`#fff` ≈ 4,54:1) |
 | CA12 | As mesmas regras de `--v2-accent`, `--v2-on-accent` e `--v2-focus` do CA11 valem para cada uma das cinco cores explícitas em cada uma das seis paletas. | unitário — `src/app/globals.test.ts` |
 | CA13 | No navegador, uma amostra de `/cabine-v2` resolve o `--v2-accent` pela escolha: com `accent` nulo ou `identity`, é o acento da identidade da amostra; com `blue`, é o valor do bloco `[data-accent-choice="blue"]` daquela paleta. Uma amostra `.light` dentro de um `<html class="dark">` usa a paleta clara. | e2e — `e2e/cabine-v2.spec.ts` (estilo computado) |
-| CA14 | Em `/cabine-v2`, o display de cada amostra usa a fonte da identidade (Barlow Semi Condensed no `precision`, Geist no `ambient`, Newsreader no `cockpit`, conferido pelo `font-family` computado com o nome gerado pelo `next/font`), com o peso da tabela de tipografia. O corpo usa Atkinson Hyperlegible Next nas três. | e2e — `e2e/cabine-v2.spec.ts` |
+| CA14 | Em `/cabine-v2`, o display de cada amostra usa a fonte da identidade (JetBrains Mono no `precision`, pelo plano B tipográfico; Geist no `ambient`, Newsreader no `cockpit`, conferido pelo `font-family` computado com o nome gerado pelo `next/font`), com o peso da tabela de tipografia. O corpo usa Atkinson Hyperlegible Next nas três. | e2e — `e2e/cabine-v2.spec.ts` |
 | CA15 | Números display não pulam: em cada uma das três fontes display, com `tabular-nums`, as larguras renderizadas de `00:00` e `11:11` diferem no máximo 0,5 px. | e2e — `e2e/cabine-v2.spec.ts` |
-| CA16 | As fontes display não chegam às rotas atuais: o HTML e as folhas de estilo de `/`, `/settings` e `/login` não citam Barlow Semi Condensed, Geist nem Newsreader. | e2e — `e2e/cabine-v2.spec.ts` |
+| CA16 | As fontes display não chegam às rotas atuais: o HTML e as folhas de estilo de `/`, `/settings` e `/login` não citam JetBrains Mono, Geist nem Newsreader. | e2e — `e2e/cabine-v2.spec.ts` |
 | CA17 | Sem sessão, `GET /cabine-v2` redireciona para `/login`. | e2e — `e2e/cabine-v2.spec.ts` |
 | CA18 | `/cabine-v2` mostra as seis amostras com os cabeçalhos "Precision Instrument · Escuro", "Ambient Intelligence · Escuro", "Personal Cockpit · Escuro" e os três "· Claro", cada uma com o espécime tipográfico, as amostras de cor (nome + `oklch()`) e os quatro elementos de estado. Focar "Exemplo de foco" pelo teclado mostra o `outline` de 3 px na cor `--v2-focus`. Nem `/` nem `/settings` têm link para `/cabine-v2`. | e2e — `e2e/cabine-v2.spec.ts`; capturas em `e2e/telas/cabine-v2.spec.ts` (`make screenshots`) |
 | CA19 | `/cabine-v2` não tem rolagem horizontal do documento (`scrollWidth ≤ clientWidth`) em 667×375, 844×390, 390×844 e 1280×800. | e2e — `e2e/cabine-v2.spec.ts` |
@@ -113,6 +113,7 @@ O Cabine v1 continua igual: o `data-accent` do `<html>` e os tokens `--accent`/`
 - Modo noturno v2 e tokens de baixo brilho (#72).
 - Remover os tokens v1 (uma `refactor` depois que a última tela migrar, ADR 0008).
 - Validação no iPhone 8 físico e no Safari real (homologação do M7, #53). Aqui o e2e roda no Chromium (ADR 0003).
+- Otimização do peso e do carregamento das fontes display, como a Newsreader com peso fixo ou hospedada no repositório, e `preload: false` para as fontes das identidades inativas quando elas forem para o layout raiz. Fica para a #64, por decisão do operador.
 
 ## Desenho técnico
 **Arquivos e módulos:**
@@ -164,9 +165,9 @@ Pontos de partida dos valores escuros: a tabela do DESIGN-SKOPIA-002 §3 (Lab v0
 
 | Identidade | Display (relógio, temperatura, timer, títulos grandes) | Peso / espaçamento | Corpo e rótulos | Números pequenos |
 |---|---|---|---|---|
-| `precision` | Barlow Semi Condensed | 700 / 0 (rótulos em maiúsculas com 0,08em) | Atkinson Hyperlegible Next 400/600 | Atkinson Hyperlegible Mono |
+| `precision` | JetBrains Mono (plano B; era Barlow Semi Condensed) | 700 / 0 (rótulos em maiúsculas com 0,08em) | Atkinson Hyperlegible Next 400/600 | Atkinson Hyperlegible Mono |
 | `ambient` | Geist (variável) | 200 / -0,01em | Atkinson Hyperlegible Next 400/600 | Atkinson Hyperlegible Mono |
-| `cockpit` | Newsreader (variável, eixo `opsz`) | 300, `opsz` 72 / -0,01em | Atkinson Hyperlegible Next 400/600 | Atkinson Hyperlegible Mono |
+| `cockpit` | Newsreader (variável, eixo `opsz`) | 300, `opsz` automático pelo tamanho / -0,01em | Atkinson Hyperlegible Next 400/600 | Atkinson Hyperlegible Mono |
 
 **Decisões:**
 - **Tokens v2 sem colisão com os v1:** prefixo `--v2-`, em blocos `[data-identity]` com a classe de tema, e tokens v1 intactos. As telas atuais não mudam porque não usam esses nomes. O ADR 0008 detalha a decisão (recomendação da triagem). Alternativa descartada: substituir os tokens atuais e congelar o v1 por outro mecanismo.
@@ -174,24 +175,25 @@ Pontos de partida dos valores escuros: a tabela do DESIGN-SKOPIA-002 §3 (Lab v0
 - **Atributo próprio para o acento do v2 (`data-accent-choice`):** o `data-accent` e o `Preferences.accent` seguem com a semântica de hoje, que o v1, o `/settings` e os e2e existentes esperam (nulo → `green`). Só um valor separado distingue "nunca escolheu" de "escolheu verde", e é isso que a decisão (a) do operador precisa no v2. Alternativa descartada: mudar o padrão de `accent` para `identity`, o que altera o `data-accent` atual e quebra o `/settings` de quem nunca salvou.
 - **Prova visual numa página de amostra protegida:** `/cabine-v2`, sem link, autenticada pelo `src/proxy.ts`, como evidência do portão estético. O PRD manda "prototipar tipografia, OKLCH e tema claro na fundação (item 28) antes de congelar tokens" (tabela de riscos) (recomendação da triagem). Alternativa descartada: só capturas geradas por teste, sem rota, o que impede o operador de abrir a amostra no iPhone 8.
 - **Tipografia: Atkinson no corpo, display próprio por identidade:** o corpo segue em Atkinson Hyperlegible Next nas três identidades. O DESIGN-SKOPIA-002 §3 diz "não exigir troca da fonte atual sem evidência", a RES-SKOPIA-002 (Alternativa B) mantém a Atkinson no corpo pela legibilidade, e a crítica dela é ao display ("achata a hierarquia"). O display segue os mockups e a personalidade de cada identidade no PRD (F17):
-  - `precision` — Barlow Semi Condensed 700: grotesca industrial ao estilo DIN, com a geometria robusta e os rótulos técnicos de `mockups/precision/`;
+  - `precision` — JetBrains Mono 700: o instrumento robusto e tabular de `mockups/precision/`. A primeira escolha foi a Barlow Semi Condensed 700, uma grotesca industrial ao estilo DIN, mas ela falhou no CA15 e foi trocada pelo plano B (ver histórico);
   - `ambient` — Geist 200: a sans geométrica fina e contemplativa de `mockups/ambient/`, citada pela RES-SKOPIA-002;
-  - `cockpit` — Newsreader 300 com `opsz` 72: a serifa editorial do relógio de `mockups/cockpit/hoje.png`.
+  - `cockpit` — Newsreader 300 com `opsz` automático: a serifa editorial do relógio de `mockups/cockpit/hoje.png`. O `next/font` só aceita o eixo óptico com o peso variável. O operador aprovou o ajuste automático (≈60 em `text-6xl`), sem fixar 72.
 
-  Todas são OFL-1.1 (a confirmar e registrar no CA20), estão no catálogo do `next/font/google` (conferido) e cobrem PT-BR pelo subconjunto `latin`. Alternativas descartadas: Allo (fora da Google Fonts, exigiria versionar os arquivos e revisar a licença à mão, e a RES-SKOPIA-002 a põe como candidata a substituir a Atkinson também no corpo, o que o DESIGN não pede); JetBrains Mono ou Geist Mono no display das três (diferencia pouco as identidades, contra o pedido do operador); Fraunces no `cockpit` (eixos `WONK`/`SOFT` mais expressivos que o mockup); Chakra Petch no `precision` (só 5 pesos e sem variante condensada); Atkinson Hyperlegible Next 200 no `ambient` (o zero cortado pesa no relógio grande, crítica da RES-SKOPIA-002).
-- **Plano B tipográfico:** se uma fonte display falhar no CA15 (sem `tnum`) ou o operador a recusar no CA21, a troca se limita àquela identidade, entre as alternativas acima, registrada no histórico da spec.
+  Todas são OFL (licença conferida nos METADATA.pb da Google Fonts e registrada no CA20), estão no catálogo do `next/font/google` (conferido) e cobrem PT-BR pelo subconjunto `latin`. Alternativas descartadas: Allo (fora da Google Fonts, exigiria versionar os arquivos e revisar a licença à mão, e a RES-SKOPIA-002 a põe como candidata a substituir a Atkinson também no corpo, o que o DESIGN não pede); JetBrains Mono ou Geist Mono no display das três (diferencia pouco as identidades, contra o pedido do operador; a JetBrains Mono ficou só no `precision`, pelo plano B); Fraunces no `cockpit` (eixos `WONK`/`SOFT` mais expressivos que o mockup); Chakra Petch no `precision` (só 5 pesos e sem variante condensada; testada no plano B, também falhou no CA15 com 165 × 101 px); Barlow Semi Condensed no `precision` (o arquivo `latin` servido ao `next/font` falhou no CA15: `00:00` = 147 px, `11:11` = 143 px); Atkinson Hyperlegible Next 200 no `ambient` (o zero cortado pesa no relógio grande, crítica da RES-SKOPIA-002).
+- **Plano B tipográfico:** se uma fonte display falhar no CA15 (sem `tnum`) ou o operador a recusar no CA21, a troca se limita àquela identidade, entre as alternativas acima, registrada no histórico da spec. Aplicado em 2026-12-07 ao `precision`: JetBrains Mono.
 - **OKLCH sem fallback sRGB:** o piso de navegadores do projeto já é o do Tailwind CSS 4 (Safari 16.4+, Chrome 111+, Firefox 128+), e todos eles têm `oklch()`. O iOS 15 está fora por decisão do mantenedor (#59). O operador condicionou o fallback a essa matriz. Alternativa descartada: hex sRGB duplicado, sem navegador suportado que precise dele.
 - **Fontes display só na página de amostra:** carregadas por `src/lib/cabine-v2/fonts.ts`, importado só por `src/app/cabine-v2/page.tsx`. Pela doc do `next/font`, uma fonte chamada numa página só é pré-carregada na rota dela. Elas sobem para o layout raiz na primeira issue de tela compartilhada (#64). Alternativa descartada: declarar no layout raiz já, o que obrigaria todas as rotas a baixar três famílias sem uso.
 - **Contraste calculado por teste, a partir do CSS:** o teste lê os valores `oklch()` do `globals.css`, converte e mede, em vez de confiar numa tabela à mão. Assim o `docs/design.md` e o CSS não divergem em silêncio. Alternativa descartada: só a tabela de contraste no `docs/design.md`, como na SPEC-10, que só confere os valores.
 
 **Fontes da documentação:**
-- next 16.4.6 — doc local `node_modules/next/dist/docs/01-app/03-api-reference/02-components/font.md` (seções `weight`, `axes`, `preload` e "Preloading": fonte chamada numa página só é pré-carregada na rota dela) e catálogo `node_modules/next/dist/compiled/@next/font/dist/google/font-data.json` (Barlow Semi Condensed: pesos 100–900 estáticos, `latin`; Geist: variável `wght` 100–900, `latin`; Newsreader: variável `wght` 200–800 e `opsz` 6–72, `latin`; Atkinson Hyperlegible Next/Mono: variáveis 200–800). A licença das fontes não foi verificada nesta etapa: conferir na página da Google Fonts (CA20).
+- next 16.4.6 — doc local `node_modules/next/dist/docs/01-app/03-api-reference/02-components/font.md` (seções `weight`, `axes`, `preload` e "Preloading": fonte chamada numa página só é pré-carregada na rota dela) e catálogo `node_modules/next/dist/compiled/@next/font/dist/google/font-data.json` (Barlow Semi Condensed: pesos 100–900 estáticos, `latin`; Geist: variável `wght` 100–900, `latin`; Newsreader: variável `wght` 200–800 e `opsz` 6–72, `latin`; Atkinson Hyperlegible Next/Mono: variáveis 200–800; JetBrains Mono: variável `wght` 100–800, `latin`). A mesma doc diz que `axes` só vale com o peso `variable` ou omitido.
+- Google Fonts — `METADATA.pb` de `ofl/jetbrainsmono`, `ofl/geist` e `ofl/newsreader` no repositório `google/fonts`: `license: "OFL"` e subconjunto `latin`.
 - tailwindcss 4.3.5 — Context7 `/tailwindlabs/tailwindcss.com`, "Browser support" (Safari 16.4+, Chrome 111+, Firefox 128+). Versão não confirmada: o Context7 não tem a 4.3 indexada e serviu a documentação atual da v4.
 - Suporte a `oklch()` no Safari desde a 15.4 — não verificada (conhecimento do modelo). Dentro do piso do Tailwind 4, não muda a decisão.
 - drizzle-kit 0.31.11 — sem API nova: a migração sai do `make db-generate` já usado no projeto.
 - gh 2.106.0 — o desenho técnico não cita comando do `gh`.
 
-**ADR:** [docs/adr/0008-tokens-do-cabine-v2-por-identidade.md](../docs/adr/0008-tokens-do-cabine-v2-por-identidade.md) (proposto)
+**ADR:** [docs/adr/0008-tokens-do-cabine-v2-por-identidade.md](../docs/adr/0008-tokens-do-cabine-v2-por-identidade.md) (aceito)
 
 ## Testes
 - `make test`:
@@ -221,7 +223,8 @@ Pontos de partida dos valores escuros: a tabela do DESIGN-SKOPIA-002 §3 (Lab v0
 
 ## Riscos e dúvidas
 - **Tamanho:** a issue está no limite do G (seis paletas, três fontes, página, preferência e migração). Se os ajustes do portão estético passarem de uma rodada, vale levar a calibração fina das variantes claras para a #64, preservando os CA11–CA12.
-- **`tnum` nas fontes display:** não confirmei que Barlow Semi Condensed e Newsreader têm algarismos tabulares. O CA15 pega a falta, e o plano B troca só a fonte daquela identidade.
+- **`tnum` nas fontes display:** confirmado pelo CA15. A Barlow Semi Condensed falhou e foi trocada pelo plano B. A Geist e a Newsreader passaram.
+- **Peso da Newsreader:** o arquivo `latin` variável (`wght` + `opsz`) tem 132 KB, contra 22 KB da JetBrains Mono e 13 KB da Geist. A otimização fica para a #64 (ver "Fora de escopo").
 - **Gama sRGB:** valores `oklch()` fora da gama são recortados pelo navegador. O teste de contraste usa a mesma conversão com recorte, para medir o que aparece na tela.
 - **Superfície translúcida do `ambient`:** o contraste é medido contra o canvas sólido. Os fundos atmosféricos (gradientes) da #64 precisarão medir de novo sobre o pior ponto do gradiente.
 - **Quem nunca salvou Configurações e salva na #63:** o formulário grava `green` explicitamente, como já faz hoje. Pela decisão do operador (preferência existente preservada), essa pessoa verá verde nas telas v2 até escolher "Cor da identidade" na #64. Para o usuário único atual, que já salvou Configurações, nada muda.
@@ -229,3 +232,4 @@ Pontos de partida dos valores escuros: a tabela do DESIGN-SKOPIA-002 §3 (Lab v0
 
 ## Histórico
 - 2026-12-07: criação.
+- 2026-12-07: mudança (alterar) — plano B tipográfico, aprovado pelo operador na issue. A Barlow Semi Condensed falhou no CA15 (`00:00` = 147 px, `11:11` = 143 px), e a Chakra Petch também (165 × 101 px). O `precision` passa à JetBrains Mono 700 (180 × 180 px). A Newsreader mantém o `opsz` automático, sem fixar 72, e a otimização tipográfica fica para a #64. CAs: incluídos nenhum; removidos nenhum; alterados CA14, CA16. Implementação afetada: `src/lib/cabine-v2/fonts.ts`, `e2e/cabine-v2.spec.ts` e `docs/design.md`, que já seguem o ajuste.

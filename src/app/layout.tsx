@@ -54,13 +54,16 @@ export const metadata: Metadata = {
 };
 
 // O tema e a cor de ação vêm do servidor já no HTML, sem piscar (SPEC-10). Sem sessão
-// (ex.: /login), valem os padrões.
+// (ex.: /login), valem os padrões. `data-identity` e `data-accent-choice` alimentam só os
+// tokens --v2-* do Cabine v2 (SPEC-63, ADR 0008); as telas atuais seguem `data-accent`.
 export default async function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
-  const { theme, accent, invalid } = await getCurrentPreferences();
+  const { theme, accent, identity, accentChoice, invalid } = await getCurrentPreferences();
   return (
     <html
       lang="pt-BR"
       data-accent={accent}
+      data-identity={identity}
+      data-accent-choice={accentChoice}
       className={`${theme} ${sans.variable} ${mono.variable}`}
     >
       <body className="bg-background font-sans text-foreground antialiased">

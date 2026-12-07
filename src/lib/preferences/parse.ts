@@ -5,10 +5,16 @@ import type { PanelConfig } from "@/lib/panels/resolve-panels";
 import { isValidTimeZone, MAX_CLOCK_LABEL_LENGTH, MAX_CLOCKS, type ClockConfig } from "./clocks";
 import {
   DEFAULT_ACCENT,
+  DEFAULT_IDENTITY,
   DEFAULT_THEME,
+  IDENTITY_ACCENT,
   isAccent,
+  isIdentity,
+  isStoredAccent,
   isTheme,
   type Accent,
+  type AccentChoice,
+  type Identity,
   type Theme,
 } from "./options";
 
@@ -44,6 +50,7 @@ import {
 export type InvalidField =
   | "theme"
   | "accent"
+  | "identity"
   | "panels"
   | "clocks"
   | "weatherLocation"
@@ -61,6 +68,7 @@ export type PreferencesRow = {
   nightMode?: unknown;
   pomodoroDurations?: unknown;
   productivityAlerts?: unknown;
+  identity?: string | null;
 };
 
 export type Preferences = {
@@ -72,11 +80,18 @@ export type Preferences = {
   nightMode: NightModeConfig;
   pomodoroDurations: PomodoroDurations;
   productivityAlerts: ProductivityAlertsConfig;
+  // Cabine v2 (SPEC-63): identidade resolvida e escolha de acento. `accent` acima segue o
+  // Cabine v1 (nulo e `identity` valem verde); `accentChoice` distingue "nunca escolheu" ou
+  // "Cor da identidade" (`identity`) de uma cor explícita.
+  identity: Identity;
+  accentChoice: AccentChoice;
   // Campos com valor guardado que o app não reconhece: usam o padrão e aparecem no alerta.
   invalid: InvalidField[];
 };
 
-export type PreferencesValue = Omit<Preferences, "invalid">;
+// O que o formulário de /settings grava. A identidade e a escolha de acento do v2 ficam de
+// fora: o formulário não tem esses campos e a gravação preserva a coluna `identity`.
+export type PreferencesValue = Omit<Preferences, "invalid" | "identity" | "accentChoice">;
 
 function isStringArray(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((item) => typeof item === "string");
@@ -120,9 +135,20 @@ export function parsePreferences(
   }
 
   let accent = DEFAULT_ACCENT;
+  let accentChoice: AccentChoice = IDENTITY_ACCENT;
   if (row?.accent != null) {
-    if (isAccent(row.accent)) accent = row.accent;
-    else invalid.push("accent");
+    if (isStoredAccent(row.accent)) {
+      accentChoice = row.accent;
+      if (isAccent(row.accent)) accent = row.accent;
+    } else {
+      invalid.push("accent");
+    }
+  }
+
+  let identity = DEFAULT_IDENTITY;
+  if (row?.identity != null) {
+    if (isIdentity(row.identity)) identity = row.identity;
+    else invalid.push("identity");
   }
 
   let panels = defaultPanels;
@@ -194,6 +220,8 @@ export function parsePreferences(
     nightMode,
     pomodoroDurations,
     productivityAlerts,
+    identity,
+    accentChoice,
     invalid,
   };
 }

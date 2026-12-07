@@ -20,13 +20,19 @@ vi.mock("@/lib/preferences/current", () => ({
     nightMode: DEFAULT_NIGHT_MODE,
     pomodoroDurations: DEFAULT_POMODORO_DURATIONS,
     productivityAlerts: DEFAULT_PRODUCTIVITY_ALERTS,
+    identity: "cockpit",
+    accentChoice: "identity",
     invalid: [],
   })),
 }));
 vi.mock("@/lib/spotify/config", () => ({ getSpotifyConfig: () => null }));
 vi.mock("@/lib/spotify/store", () => ({ readSpotifyConnection: vi.fn(async () => null) }));
 vi.mock("./actions", () => ({ savePreferences: vi.fn() }));
-vi.mock("./settings-form", () => ({ SettingsForm: () => <div data-testid="settings-form" /> }));
+vi.mock("./settings-form", () => ({
+  SettingsForm: ({ accent }: { accent: string }) => (
+    <div data-testid="settings-form" data-accent={accent} />
+  ),
+}));
 vi.mock("@/components/spotify/spotify-settings-section", () => ({
   SpotifySettingsSection: () => <div data-testid="spotify-settings" />,
 }));
@@ -47,4 +53,10 @@ test("aplica os quatro safe-area-inset-* independentemente no <main> de /setting
   expect(classes).toContain("pb-[max(1.5rem,env(safe-area-inset-bottom))]");
   expect(classes).toContain("pl-[max(1rem,env(safe-area-inset-left))]");
   expect(main.className).not.toContain("px-[max(1rem,env(safe-area-inset-left))]");
+});
+
+test("com a Cor da identidade guardada, o formulário recebe a cor do Cabine atual (verde) (CA5 da SPEC-63)", async () => {
+  render(await SettingsPage());
+
+  expect(screen.getByTestId("settings-form").getAttribute("data-accent")).toBe("green");
 });

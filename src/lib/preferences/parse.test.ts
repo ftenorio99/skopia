@@ -14,6 +14,62 @@ const DEFAULT_PANELS: PanelConfig = {
 };
 const PANEL_IDS = ["today", "agenda", "tasks"];
 
+describe("parsePreferences — identidade do Cabine v2 (SPEC-63)", () => {
+  it.each([null, undefined])("identidade %s vale cockpit sem alerta (CA2)", (identity) => {
+    const result = parsePreferences(
+      { theme: null, accent: null, panels: null, identity },
+      DEFAULT_PANELS,
+    );
+    expect(result.identity).toBe("cockpit");
+    expect(result.invalid).toEqual([]);
+  });
+
+  it.each(["precision", "ambient", "cockpit"] as const)(
+    "usa a identidade %s salva (CA2)",
+    (identity) => {
+      const result = parsePreferences(
+        { theme: null, accent: null, panels: null, identity },
+        DEFAULT_PANELS,
+      );
+      expect(result.identity).toBe(identity);
+      expect(result.invalid).toEqual([]);
+    },
+  );
+
+  it.each(["neon", "", "Cockpit", " cockpit"])(
+    "identidade desconhecida %j vale cockpit e entra em invalid (CA2)",
+    (identity) => {
+      const result = parsePreferences(
+        { theme: null, accent: null, panels: null, identity },
+        DEFAULT_PANELS,
+      );
+      expect(result.identity).toBe("cockpit");
+      expect(result.invalid).toEqual(["identity"]);
+    },
+  );
+});
+
+describe("parsePreferences — cor de ação e escolha de acento (SPEC-63)", () => {
+  it.each([
+    ["sem linha", undefined, "green", "identity", []],
+    ["nula", null, "green", "identity", []],
+    ["Cor da identidade", "identity", "green", "identity", []],
+    ["verde", "green", "green", "green", []],
+    ["azul", "blue", "blue", "blue", []],
+    ["âmbar", "amber", "amber", "amber", []],
+    ["violeta", "violet", "violet", "violet", []],
+    ["ciano", "cyan", "cyan", "cyan", []],
+    ["desconhecida", "neon", "green", "identity", ["accent"]],
+    ["maiúscula", "Identity", "green", "identity", ["accent"]],
+  ])("cor %s → accent %s / accentChoice (CA4)", (_name, stored, accent, accentChoice, invalid) => {
+    const row = stored === undefined ? undefined : { theme: null, accent: stored, panels: null };
+    const result = parsePreferences(row, DEFAULT_PANELS);
+    expect(result.accent).toBe(accent);
+    expect(result.accentChoice).toBe(accentChoice);
+    expect(result.invalid).toEqual(invalid);
+  });
+});
+
 describe("parsePreferences", () => {
   it("sem linha, vale o padrão sem erro (CA2)", () => {
     expect(parsePreferences(undefined, DEFAULT_PANELS)).toEqual({
@@ -25,6 +81,8 @@ describe("parsePreferences", () => {
       nightMode: DEFAULT_NIGHT_MODE,
       pomodoroDurations: DEFAULT_POMODORO_DURATIONS,
       productivityAlerts: DEFAULT_PRODUCTIVITY_ALERTS,
+      identity: "cockpit",
+      accentChoice: "identity",
       invalid: [],
     });
   });
@@ -44,6 +102,8 @@ describe("parsePreferences", () => {
       nightMode: DEFAULT_NIGHT_MODE,
       pomodoroDurations: DEFAULT_POMODORO_DURATIONS,
       productivityAlerts: DEFAULT_PRODUCTIVITY_ALERTS,
+      identity: "cockpit",
+      accentChoice: "identity",
       invalid: [],
     });
   });
@@ -74,6 +134,8 @@ describe("parsePreferences", () => {
       nightMode: DEFAULT_NIGHT_MODE,
       pomodoroDurations: DEFAULT_POMODORO_DURATIONS,
       productivityAlerts: DEFAULT_PRODUCTIVITY_ALERTS,
+      identity: "cockpit",
+      accentChoice: "blue",
       invalid: [],
     });
   });
@@ -470,6 +532,8 @@ describe("parsePreferencesForm", () => {
     ["tema ausente", { ...VALID, theme: undefined }, "o tema escolhido é inválido"],
     ["cor vazia", { ...VALID, accent: "" }, "a cor de ação escolhida é inválida"],
     ["cor ausente", { ...VALID, accent: undefined }, "a cor de ação escolhida é inválida"],
+    // SPEC-63 (CA5): "Cor da identidade" ainda não entra pelo formulário (#64).
+    ["cor da identidade", { ...VALID, accent: "identity" }, "a cor de ação escolhida é inválida"],
     [
       "ordem com id repetido",
       { ...VALID, order: ["today", "today", "agenda", "tasks"] },

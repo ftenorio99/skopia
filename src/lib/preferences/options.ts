@@ -27,3 +27,29 @@ export function isTheme(value: unknown): value is Theme {
 export function isAccent(value: unknown): value is Accent {
   return ACCENTS.some((accent) => accent.code === value);
 }
+
+// Cor de ação guardada: as cinco cores ou "Cor da identidade" (SPEC-63). O valor `identity`
+// é aceito na leitura, mas ainda não entra no formulário de /settings: a opção chega com o
+// seletor de identidades (#64).
+export const IDENTITY_ACCENT = "identity";
+export type AccentChoice = Accent | typeof IDENTITY_ACCENT;
+
+export function isStoredAccent(value: unknown): value is AccentChoice {
+  return value === IDENTITY_ACCENT || isAccent(value);
+}
+
+// Identidades visuais do Cabine v2 (SPEC-63, ADR 0008). Os tokens de cada uma ficam no
+// src/app/globals.css, nos blocos `[data-identity="<código>"]`.
+export const IDENTITIES = [
+  { code: "precision", label: "Precision Instrument" },
+  { code: "ambient", label: "Ambient Intelligence" },
+  { code: "cockpit", label: "Personal Cockpit" },
+] as const;
+
+export type Identity = (typeof IDENTITIES)[number]["code"];
+
+export const DEFAULT_IDENTITY: Identity = "cockpit";
+
+export function isIdentity(value: unknown): value is Identity {
+  return IDENTITIES.some((identity) => identity.code === value);
+}

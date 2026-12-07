@@ -1,7 +1,7 @@
 # SPEC-59: impede exposição de credenciais na URL pelo formulário de login
 
 **Issue:** #59 · **PRD:** F10 · **Fonte do escopo:** — · **Classe:** implementacao-complexa · **Tamanho:** M
-**Status:** rascunho · **Atualizada em:** 2026-12-07
+**Status:** aprovada · **Atualizada em:** 2026-12-07
 
 ## Contexto
 Na homologação produtiva da #52, um iPhone 7 com iOS 15.8.8 enviou o formulário de login por GET, com e-mail e senha na URL. O `<form>` de `src/app/login/login-form.tsx` não declara `method` nem `action` e depende só do `event.preventDefault()` do handler, que não existe antes da hidratação nem quando o JavaScript falha. A correção protege o login (F10) e precede a homologação integrada da #53.
@@ -108,3 +108,4 @@ O caminho sem JavaScript **não autentica**: o login continua exigindo JavaScrip
 
 ## Histórico
 - 2026-12-07: criação.
+- 2026-12-07: aprovada.

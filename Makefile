@@ -9,7 +9,7 @@ export NODE_VERSION
 
 IMAGE := skopia:local
 
-.PHONY: install dev lint format test e2e screenshots build image up down db-up db-down db-migrate db-generate user-create
+.PHONY: install dev lint format test e2e screenshots build image prod-image up down db-up db-down db-migrate db-generate user-create
 
 install:
 	pnpm install --frozen-lockfile
@@ -45,6 +45,11 @@ build:
 
 image:
 	docker build --build-arg NODE_VERSION=$(NODE_VERSION) -t $(IMAGE) .
+
+# Gera a imagem skopia-prod:<sha-curto> para o servidor (linux/arm64), sem emulação:
+# o estágio build roda em $BUILDPLATFORM. Precisa do docker buildx.
+prod-image:
+	docker buildx build --platform linux/arm64 --build-arg NODE_VERSION=$(NODE_VERSION) -t skopia-prod:$$(git rev-parse --short HEAD) --load .
 
 # Sobe o banco, aplica as migrações (serviço migrate) e o app, esperando o healthcheck.
 up:

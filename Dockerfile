@@ -6,7 +6,10 @@
 # check=skip acima, que desliga o aviso de ARG sem valor padrão).
 ARG NODE_VERSION
 
-FROM node:${NODE_VERSION}-alpine AS build
+# O estágio `build` roda na plataforma de quem gera a imagem ($BUILDPLATFORM);
+# o `runtime` só copia arquivos JS/estáticos puros, permitindo gerar linux/arm64
+# a partir de x86_64 sem emulação.
+FROM --platform=$BUILDPLATFORM node:${NODE_VERSION}-alpine AS build
 ARG NODE_VERSION
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1

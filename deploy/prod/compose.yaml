@@ -1,0 +1,86 @@
+# Pilha de produção do skopia atrás do Nginx Proxy Manager (padrão produtivo do kairo).
+# Os valores reais ficam apenas no .env ao lado deste arquivo no servidor (veja .env.example).
+# A imagem é construída fora do servidor para linux/arm64 (`make prod-image`) e carregada via `docker load`.
+name: skopia-prod
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
+x-app-env: &app-env
+  DATABASE_URL: postgres://${POSTGRES_USER:-skopia}:${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}@db:5432/${POSTGRES_DB:-skopia}
+  BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?defina BETTER_AUTH_SECRET no .env}
+  BETTER_AUTH_URL: ${BETTER_AUTH_URL:?defina BETTER_AUTH_URL no .env}
+  AUTH_IP_HEADER: x-real-ip
+  # Integração com o kairo (ADR 0006): vazias, só a chamada ao kairo falha.
+  KAIRO_API_URL: ${KAIRO_API_URL:-}
+  KAIRO_API_TOKEN: ${KAIRO_API_TOKEN:-}
+  # Open-Meteo (ADR 0006): vazia em produção para usar https://api.open-meteo.com.
+  OPEN_METEO_URL: ${OPEN_METEO_URL:-}
+  # Spotify (ADR 0006, SPEC-39): vazias, o app sobe sem a integração habilitada.
+  SPOTIFY_CLIENT_ID: ${SPOTIFY_CLIENT_ID:-}
+  SPOTIFY_CLIENT_SECRET: ${SPOTIFY_CLIENT_SECRET:-}
+  SPOTIFY_REDIRECT_URI: ${SPOTIFY_REDIRECT_URI:-}
+  SPOTIFY_TOKEN_ENCRYPTION_KEY: ${SPOTIFY_TOKEN_ENCRYPTION_KEY:-}
+  SPOTIFY_ACCOUNTS_URL: ${SPOTIFY_ACCOUNTS_URL:-}
+  SPOTIFY_API_URL: ${SPOTIFY_API_URL:-}
+
+services:
+  app:
+    image: skopia-prod:${SKOPIA_TAG:?defina SKOPIA_TAG no .env}
+    container_name: skopia-prod-app
+    restart: unless-stopped
+    environment: *app-env
+    # Sem `ports`: o app só é alcançável pelo Nginx Proxy Manager na rede npm_default.
+    networks: [npm_default, internal]
+    mem_limit: 384m
+    logging: *logging
+    depends_on:
+      db:
+        condition: service_healthy
+    # O healthcheck vem do HEALTHCHECK do Dockerfile.
+
+  # Roda as migrações com a imagem nova antes de trocar o app; não sobe com `up`.
+  migrate:
+    image: skopia-prod:${SKOPIA_TAG:?defina SKOPIA_TAG no .env}
+    profiles: [tools]
+    command: ["node", "tools/migrate.mjs"]
+    environment: *app-env
+    networks: [internal]
+    mem_limit: 256m
+    logging: *logging
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:19-alpine
+    container_name: skopia-prod-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-skopia}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}
+      POSTGRES_DB: ${POSTGRES_DB:-skopia}
+    volumes:
+      # Desde o Postgres 18 o volume aponta para /var/lib/postgresql, não para .../data.
+      - pgdata:/var/lib/postgresql
+    # Só na rede interna: o banco não é alcançável pelo proxy nem por outros containers.
+    networks: [internal]
+    mem_limit: 256m
+    logging: *logging
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  pgdata:
+    name: skopia-prod-pgdata
+
+networks:
+  internal: {}
+  npm_default:
+    external: true

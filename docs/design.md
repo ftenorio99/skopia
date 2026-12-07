@@ -173,6 +173,139 @@ O skopia é um instrumento de mesa: um celular deitado em paisagem, lido de rela
 - Produtividade em um cartão, com "Foco", "Pausa curta" e "Pausa longa" (`type="number"`, 1 a 180, sufixo "min", números em mono) e a ajuda de que uma duração nova vale a partir da próxima fase; abaixo de um fio em `--border`, o grupo de rádios "Alertas" ("Só visual", "Visual e vibração", "Visual e som"), o botão "Testar som" com o estado local do áudio, a caixa "Notificação do navegador" com o estado da permissão e o botão "Permitir notificações" quando não solicitada; todo controle com alvo de pelo menos 44 px.
 - Um botão primário "Salvar" grava tudo junto ("Salvando…" durante o envio). Sucesso: "Preferências salvas." em `--muted-foreground`, com `role="status"`. Erro: no formato de "Mensagem de erro de formulário".
 
+## Cabine v2 (fundações)
+
+Contrato visual do Cabine v2 (PRD, F17 e F12; SPEC-63; ADR 0008). Ele convive com as seções acima: **cada tela segue o Cabine atual até a issue dela migrar** (#64 a #72), e só então passa a usar os tokens `--v2-*` desta seção. Referências de origem: `docs/referencias/cabine-v2/` (DESIGN-SKOPIA-002, RES-SKOPIA-002, mockups e Lab v0.3).
+
+### Identidades e invariantes
+
+| Identidade | Código (`data-identity`) | Personalidade | Linguagem |
+| --- | --- | --- | --- |
+| Precision Instrument | `precision` | técnica, industrial | geometria angular, display robusto, laranja funcional, superfícies carvão |
+| Ambient Intelligence | `ambient` | contemplativa, imersiva | display leve, superfícies suaves e translúcidas, pêssego e lavanda |
+| Personal Cockpit (padrão) | `cockpit` | editorial, contemporânea | composição modular, display serifado, azul-marinho e violeta |
+
+- Uma identidade muda só a apresentação: nunca permissões, regras, dados, integrações nem o significado dos estados. A marca, a ordem de navegação, os controles essenciais e os nomes acessíveis são os mesmos nas três, sem três árvores de componentes.
+- A identidade vem do servidor (`user_preferences.identity`). Nula, vale `cockpit`; valor desconhecido também vale `cockpit` e entra no alerta de preferência inválida como "Identidade visual".
+- O tema claro/escuro continua independente da identidade: são seis paletas.
+- Trocar de identidade não reinicia sessão, timer nem reprodução.
+
+### Aplicação
+
+- O `<html>` leva `data-identity`, a classe de tema (`dark`/`light`) e `data-accent-choice`. Os blocos `[data-identity="<id>"].dark|.light` do `src/app/globals.css` definem os tokens, e qualquer elemento que declare os três atributos resolve a própria paleta. Assim a amostra mostra as seis lado a lado.
+- No Tailwind: `bg-v2-canvas`, `text-v2-muted`, `rounded-v2-card`, `font-v2-display` etc.
+- Cores em `oklch()` no código-fonte. O build (Lightning CSS, pelo Tailwind 4) já gera sozinho um fallback hex e a versão `lab()` sob `@supports`. O piso de navegadores é o do Tailwind CSS 4 (Safari 16.4+, Chrome 111+, Firefox 128+); o iOS 15 está fora (#59).
+- Contraste conferido por teste a partir do próprio CSS (`src/app/globals.test.ts`, com `src/lib/cabine-v2/contrast.ts`): texto ≥ 4,5:1, foco ≥ 3:1, e superfície translúcida composta sobre o `--v2-canvas`. Toda cor cabe na gama sRGB.
+
+### Tokens
+
+| Token | Papel |
+| --- | --- |
+| `--v2-canvas` | fundo dominante (sólido) |
+| `--v2-surface` | cartão ou módulo (translúcido no `ambient`) |
+| `--v2-surface-raised` | camada acima do cartão |
+| `--v2-control` | fundo de controle (botão secundário, aba, campo) |
+| `--v2-border` | fio decorativo; nunca é o único meio de identificar um controle |
+| `--v2-foreground` / `--v2-muted` | texto principal / secundário e rótulos |
+| `--v2-accent` / `--v2-on-accent` | acento (estado ativo, ação principal) / texto sobre ele |
+| `--v2-danger` / `--v2-on-danger` | erro e ação destrutiva / texto sobre ele |
+| `--v2-focus` | anel de foco: `var(--v2-accent)`, 3 px, afastado 2 px |
+| `--v2-radius-card` / `--v2-radius-control` | raio de cartão / de controle |
+| `--v2-font-display`, `--v2-display-weight`, `--v2-display-tracking` | display da identidade |
+
+**Escuro**
+
+| Token | `precision` | `ambient` | `cockpit` |
+| --- | --- | --- | --- |
+| `--v2-canvas` | `oklch(0.145 0.002 60)` | `oklch(0.19 0.035 290)` | `oklch(0.165 0.018 268)` |
+| `--v2-surface` | `oklch(0.195 0.003 60)` | `oklch(0.28 0.04 294 / 0.8)` | `oklch(0.23 0.028 266)` |
+| `--v2-surface-raised` | `oklch(0.235 0.004 60)` | `oklch(0.33 0.042 300 / 0.85)` | `oklch(0.27 0.032 266)` |
+| `--v2-control` | `oklch(0.275 0.005 60)` | `oklch(0.35 0.045 300)` | `oklch(0.31 0.036 268)` |
+| `--v2-border` | `oklch(0.39 0.006 60)` | `oklch(0.47 0.05 326)` | `oklch(0.36 0.038 268)` |
+| `--v2-foreground` | `oklch(0.962 0.006 270)` | `oklch(0.962 0.008 280)` | `oklch(0.962 0.008 279)` |
+| `--v2-muted` | `oklch(0.79 0.004 60)` | `oklch(0.87 0.03 314)` | `oklch(0.82 0.028 268)` |
+| `--v2-accent` | `oklch(0.76 0.165 58)` | `oklch(0.84 0.075 52)` | `oklch(0.76 0.125 282)` |
+| `--v2-on-accent` | `oklch(0.17 0.02 58)` | `oklch(0.2 0.04 290)` | `oklch(0.18 0.03 280)` |
+| `--v2-danger` | `oklch(0.68 0.19 25)` | `oklch(0.74 0.15 22)` | `oklch(0.7 0.18 22)` |
+| `--v2-on-danger` | `oklch(0.17 0.02 25)` | `oklch(0.2 0.04 290)` | `oklch(0.18 0.03 280)` |
+
+**Claro**
+
+| Token | `precision` | `ambient` | `cockpit` |
+| --- | --- | --- | --- |
+| `--v2-canvas` | `oklch(0.955 0.004 80)` | `oklch(0.95 0.018 300)` | `oklch(0.965 0.006 265)` |
+| `--v2-surface` | `oklch(0.985 0.002 80)` | `oklch(0.99 0.004 300 / 0.75)` | `oklch(0.99 0.004 265)` |
+| `--v2-surface-raised` | `oklch(1 0 0)` | `oklch(1 0 0 / 0.85)` | `oklch(1 0 0)` |
+| `--v2-control` | `oklch(0.915 0.005 80)` | `oklch(0.91 0.025 300)` | `oklch(0.925 0.012 265)` |
+| `--v2-border` | `oklch(0.82 0.006 80)` | `oklch(0.82 0.03 310)` | `oklch(0.85 0.016 266)` |
+| `--v2-foreground` | `oklch(0.2 0.004 60)` | `oklch(0.24 0.04 290)` | `oklch(0.22 0.03 266)` |
+| `--v2-muted` | `oklch(0.44 0.006 60)` | `oklch(0.45 0.04 300)` | `oklch(0.45 0.03 266)` |
+| `--v2-accent` | `oklch(0.53 0.14 50)` | `oklch(0.52 0.12 40)` | `oklch(0.5 0.16 280)` |
+| `--v2-on-accent` | `oklch(0.99 0.003 80)` | `oklch(0.99 0.004 300)` | `oklch(0.99 0.004 265)` |
+| `--v2-danger` | `oklch(0.5 0.18 28)` | `oklch(0.5 0.18 25)` | `oklch(0.5 0.18 25)` |
+| `--v2-on-danger` | `oklch(0.99 0.003 80)` | `oklch(0.99 0.004 300)` | `oklch(0.99 0.004 265)` |
+
+**Formas e display** (iguais nos dois temas)
+
+| | `precision` | `ambient` | `cockpit` |
+| --- | --- | --- | --- |
+| Raio cartão / controle | 5 / 4 px | 24 / 16 px | 18 / 12 px |
+| Display | JetBrains Mono 700, espaçamento 0 | Geist 200, -0,01em | Newsreader 300 (`opsz` automático), -0,01em |
+
+**Contraste** (WCAG 2.x; as superfícies translúcidas foram compostas sobre o canvas)
+
+| Par | precision escuro | precision claro | ambient escuro | ambient claro | cockpit escuro | cockpit claro |
+| --- | --- | --- | --- | --- | --- | --- |
+| foreground / canvas | 17,72 | 15,88 | 16,61 | 14,27 | 17,25 | 15,66 |
+| foreground / surface | 16,38 | 17,35 | 13,92 | 15,63 | 15,13 | 16,85 |
+| foreground / surface-raised | 14,94 | 18,11 | 11,92 | 16,22 | 13,51 | 17,34 |
+| foreground / control | 13,29 | 14,07 | 10,27 | 12,62 | 11,81 | 13,89 |
+| muted / canvas | 10,23 | 6,82 | 12,40 | 6,50 | 11,03 | 6,73 |
+| muted / surface | 9,45 | 7,45 | 10,40 | 7,11 | 9,68 | 7,24 |
+| muted / surface-raised | 8,62 | 7,78 | 8,90 | 7,38 | 8,64 | 7,45 |
+| muted / control | 7,67 | 6,04 | 7,67 | 5,74 | 7,55 | 5,97 |
+| accent (e foco) / canvas | 8,82 | 4,89 | 11,15 | 5,00 | 8,75 | 5,72 |
+| accent (e foco) / surface | 8,15 | 5,34 | 9,35 | 5,47 | 7,67 | 6,15 |
+| danger / canvas | 6,30 | 5,77 | 7,54 | 5,67 | 6,65 | 5,96 |
+| danger / surface | 5,82 | 6,30 | 6,32 | 6,21 | 5,83 | 6,41 |
+| on-accent / accent | 8,54 | 5,42 | 10,95 | 5,64 | 8,56 | 6,15 |
+| on-danger / danger | 6,11 | 6,40 | 7,40 | 6,40 | 6,50 | 6,41 |
+
+### Cor de ação × identidade
+
+- Sem cor escolhida (`accent` nulo) ou com "Cor da identidade" (`accent = 'identity'`), vale o `--v2-accent` da identidade. O `data-accent-choice` fica `identity`.
+- Com uma das cinco cores de ação, ela vale em qualquer identidade. Os blocos `[data-identity].<tema>[data-accent-choice="<cor>"]` trocam `--v2-accent` e `--v2-on-accent` pelos pares abaixo (os mesmos do Cabine atual, em OKLCH), e o foco segue a cor.
+- Uma cor guardada continua valendo até o usuário trocá-la: nenhuma preferência é resetada. Nas telas atuais, `identity` aparece como verde (o padrão do Cabine atual). A opção "Cor da identidade" entra em `/settings` com o seletor de identidades (#64).
+
+| Cor | Escuro (`--v2-accent` / `--v2-on-accent`) | Contraste mínimo nas três identidades | Claro | Contraste mínimo |
+| --- | --- | --- | --- | --- |
+| Verde | `oklch(0.725 0.184 153.7)` / `oklch(0.17 0 0)` | 6,89 | `oklch(0.507 0.136 151.3)` / `oklch(0.99 0 0)` | 4,70 |
+| Azul | `oklch(0.698 0.159 258.4)` / `oklch(0.17 0 0)` | 5,73 | `oklch(0.505 0.171 259.6)` / `oklch(0.99 0 0)` | 5,18 |
+| Âmbar | `oklch(0.763 0.155 77.3)` / `oklch(0.17 0 0)` | 7,18 | `oklch(0.494 0.109 66.9)` / `oklch(0.99 0 0)` | 5,45 |
+| Violeta | `oklch(0.713 0.166 293.7)` / `oklch(0.17 0 0)` | 5,79 | `oklch(0.496 0.195 293.1)` / `oklch(0.99 0 0)` | 5,76 |
+| Ciano | `oklch(0.739 0.123 210.5)` / `oklch(0.17 0 0)` | 7,01 | `oklch(0.492 0.087 215.3)` / `oklch(0.99 0 0)` | 5,17 |
+
+O contraste mínimo é o da cor sobre o canvas ou o cartão. No escuro, o pior caso é sempre o cartão do `ambient`; no claro, o canvas do `ambient`. O texto sobre a cor fica entre 5,31 e 8,82.
+
+### Tipografia
+
+- **Corpo, rótulos e títulos:** Atkinson Hyperlegible Next 400/600 nas três identidades, como no Cabine atual. Números pequenos em Atkinson Hyperlegible Mono com `tabular-nums`.
+- **Display** (relógio, temperatura, timer e números grandes): uma fonte por identidade, sempre com `tabular-nums`. Os dígitos têm a mesma largura (teste: `00:00` e `11:11` diferem no máximo 0,5 px).
+
+| Identidade | Fonte | Origem | Licença | Pesos carregados | Subconjunto | Tamanho do `.woff2` `latin` |
+| --- | --- | --- | --- | --- | --- | --- |
+| `precision` | JetBrains Mono | `next/font/google` | OFL (metadados da Google Fonts) | 700 | `latin` | 21,5 KB (21 964 B) |
+| `ambient` | Geist | `next/font/google` | OFL (metadados da Google Fonts) | 200 | `latin` | 12,9 KB (13 232 B) |
+| `cockpit` | Newsreader | `next/font/google` | OFL (metadados da Google Fonts) | variável (`wght` 200–800, `opsz` 6–72), usado em 300 | `latin` | 128,8 KB (131 848 B) |
+
+- **Glifos PT-BR:** o subconjunto `latin` cobre U+0000–00FF (á, ã, â, à, ç, é, ê, í, ó, õ, ô, ú, ü) nas três fontes.
+- **Carga:** `src/lib/cabine-v2/fonts.ts`, importado só pelas rotas que já adotaram o Cabine v2. Por enquanto é só `/cabine-v2`, e as telas atuais não baixam estas famílias. Elas sobem para o layout raiz quando a primeira tela compartilhada adotar o v2 (#64). Os tamanhos acima são do arquivo `latin`, o único que a rota pré-carrega; o navegador baixa os outros subconjuntos só se a página usar aqueles caracteres.
+- **Por que estas:** a JetBrains Mono dá ao `precision` o instrumento robusto e tabular dos mockups. Ela substituiu a Barlow Semi Condensed e a Chakra Petch, que não têm algarismos tabulares. A Geist 200 dá ao `ambient` o relógio fino e contemplativo. A Newsreader dá ao `cockpit` a serifa editorial do mockup; o eixo óptico exige carregar a fonte variável, que é a mais pesada das três.
+
+### Amostra
+
+- `/cabine-v2` mostra as seis paletas, a tipografia, os tokens com o valor e os estados (acento, erro, foco). A rota é autenticada e não tem link na navegação. É a referência da aprovação estética do Cabine v2 e pode ser aberta no iPhone 8.
+
 ## Histórico
 
 - 2026-11-24: primeira versão (issue #6).
@@ -182,3 +315,4 @@ O skopia é um instrumento de mesa: um celular deitado em paisagem, lido de rela
 - 2026-11-27: modo noturno, com a escada de baixo brilho e o bloco em Configurações (issue #25).
 - 2026-11-27: painel Produtividade (pomodoro e timer) e bloco de durações em Configurações (issue #37).
 - 2026-12-01: destaque de conclusão e aviso global da produtividade, e controles de alerta em Configurações (issue #38).
+- 2026-12-07: fundações do Cabine v2: identidades, seis paletas OKLCH, cor de ação × identidade, tipografia display e amostra `/cabine-v2` (issue #63).

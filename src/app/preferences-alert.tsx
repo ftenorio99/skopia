@@ -6,6 +6,7 @@ import type { InvalidField } from "@/lib/preferences/parse";
 const FIELDS: Record<InvalidField, { name: string; fallback: string }> = {
   theme: { name: "Tema", fallback: "Escuro" },
   accent: { name: "Cor de ação", fallback: "Verde" },
+  identity: { name: "Identidade visual", fallback: "Personal Cockpit" },
   panels: { name: "Painéis", fallback: "ordem original, abrindo no Hoje" },
   clocks: { name: "Relógios", fallback: "nenhum relógio adicional" },
   weatherLocation: { name: "Local do clima", fallback: "nenhum local configurado" },

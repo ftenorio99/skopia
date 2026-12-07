@@ -60,6 +60,16 @@ test("mostra o tema, a cor e os painéis atuais", () => {
   expect(screen.getByRole("radio", { name: "Tarefas inicial" })).toHaveProperty("checked", true);
 });
 
+test("mostra só as cinco cores, sem Cor da identidade, com Verde marcado no padrão (CA5 da SPEC-63)", () => {
+  renderForm({ accent: "green" });
+
+  expect(screen.getAllByRole("radio", { name: /^(Verde|Azul|Âmbar|Violeta|Ciano)$/ })).toHaveLength(
+    5,
+  );
+  expect(screen.queryByRole("radio", { name: /identidade/i })).toBeNull();
+  expect(screen.getByRole("radio", { name: "Verde" })).toHaveProperty("checked", true);
+});
+
 test("Subir e Descer trocam a posição, e ficam desabilitados nas pontas (CA13)", () => {
   renderForm();
 

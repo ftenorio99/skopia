@@ -44,6 +44,8 @@ vi.mock("@/lib/preferences/current", () => ({
     nightMode: DEFAULT_NIGHT_MODE,
     pomodoroDurations: DEFAULT_POMODORO_DURATIONS,
     productivityAlerts: DEFAULT_PRODUCTIVITY_ALERTS,
+    identity: "cockpit",
+    accentChoice: "identity",
     invalid: [],
   })),
 }));
@@ -132,6 +134,8 @@ test("a p√°gina inicial segue a ordem, os ocultos e o painel inicial das prefer√
     nightMode: DEFAULT_NIGHT_MODE,
     pomodoroDurations: DEFAULT_POMODORO_DURATIONS,
     productivityAlerts: DEFAULT_PRODUCTIVITY_ALERTS,
+    identity: "cockpit",
+    accentChoice: "identity",
     invalid: [],
   });
 

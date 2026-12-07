@@ -43,3 +43,11 @@ test("mostra uma linha por campo inválido num único alerta, com link para Conf
     expect(link.getAttribute("href")).toBe("/settings");
   }
 });
+
+test("identidade inválida mostra a linha Identidade visual com o padrão Personal Cockpit (CA3 da SPEC-63)", () => {
+  render(<PreferencesAlert invalid={["identity"]} />);
+
+  expect(screen.getByRole("alert").textContent).toBe(
+    'A preferência "Identidade visual" tem um valor que o skopia não reconhece. Está valendo o padrão (Personal Cockpit). Para corrigir, salve suas preferências em Configurações.',
+  );
+});

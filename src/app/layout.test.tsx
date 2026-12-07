@@ -19,7 +19,14 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-type HtmlProps = { lang: string; className: string; "data-accent": string; children: ReactNode };
+type HtmlProps = {
+  lang: string;
+  className: string;
+  "data-accent": string;
+  "data-identity": string;
+  "data-accent-choice": string;
+  children: ReactNode;
+};
 type BodyProps = { children: ReactNode[] };
 
 function preferences(overrides: Partial<Awaited<ReturnType<typeof getCurrentPreferences>>>) {
@@ -32,6 +39,8 @@ function preferences(overrides: Partial<Awaited<ReturnType<typeof getCurrentPref
     nightMode: DEFAULT_NIGHT_MODE,
     pomodoroDurations: DEFAULT_POMODORO_DURATIONS,
     productivityAlerts: DEFAULT_PRODUCTIVITY_ALERTS,
+    identity: "cockpit",
+    accentChoice: "identity",
     invalid: [],
     ...overrides,
   });
@@ -65,6 +74,22 @@ test("aplica o tema claro e a cor salvos no <html> (CA4, CA5)", async () => {
   expect(classes).toContain("light");
   expect(classes).not.toContain("dark");
   expect(html.props["data-accent"]).toBe("blue");
+});
+
+test("declara data-identity e data-accent-choice sem mudar data-accent nem o tema (CA7 da SPEC-63)", async () => {
+  preferences({});
+  const padrao = (await renderLayout()).html;
+  expect(padrao.props["data-identity"]).toBe("cockpit");
+  expect(padrao.props["data-accent-choice"]).toBe("identity");
+  expect(padrao.props["data-accent"]).toBe("green");
+  expect(padrao.props.className.split(" ")).toContain("dark");
+
+  preferences({ theme: "light", accent: "blue", identity: "ambient", accentChoice: "blue" });
+  const escolhido = (await renderLayout()).html;
+  expect(escolhido.props["data-identity"]).toBe("ambient");
+  expect(escolhido.props["data-accent-choice"]).toBe("blue");
+  expect(escolhido.props["data-accent"]).toBe("blue");
+  expect(escolhido.props.className.split(" ")).toContain("light");
 });
 
 test("passa os campos inválidos ao alerta (CA8)", async () => {

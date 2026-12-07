@@ -110,6 +110,9 @@ export const userPreferences = pgTable("user_preferences", {
   // { alertMode: "visual" | "visual-vibration" | "visual-sound", notifyOnComplete: boolean },
   // validado em src/lib/preferences/.
   productivityAlerts: jsonb("productivity_alerts"),
+  // Identidade visual do Cabine v2: "precision" | "ambient" | "cockpit" (SPEC-63, ADR 0008),
+  // validada em src/lib/preferences/; nulo vale "cockpit".
+  identity: text("identity"),
   updatedAt: timestamp("updated_at")
     .defaultNow()
     .$onUpdate(() => /* @__PURE__ */ new Date())

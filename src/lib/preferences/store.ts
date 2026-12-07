@@ -17,13 +17,16 @@ export async function getUserPreferences(userId: string): Promise<PreferencesRow
       nightMode: userPreferences.nightMode,
       pomodoroDurations: userPreferences.pomodoroDurations,
       productivityAlerts: userPreferences.productivityAlerts,
+      identity: userPreferences.identity,
     })
     .from(userPreferences)
     .where(eq(userPreferences.userId, userId));
   return row;
 }
 
-// Cria a linha ou atualiza a existente: nunca há duas linhas por usuário (ADR 0005).
+// Cria a linha ou atualiza a existente: nunca há duas linhas por usuário (ADR 0005). A coluna
+// `identity` fica de fora: o formulário de /settings não a tem, e a gravação a preserva
+// (SPEC-63).
 export async function saveUserPreferences(userId: string, value: PreferencesValue): Promise<void> {
   const columns = {
     theme: value.theme,

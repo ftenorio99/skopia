@@ -51,6 +51,7 @@ describe("preferências no banco (CA1, CA3)", () => {
       nightMode: { enabled: true, start: "22:00", end: "06:00" },
       pomodoroDurations: { focus: 50, shortBreak: 10, longBreak: 30 },
       productivityAlerts: { alertMode: "visual-vibration", notifyOnComplete: true },
+      identity: null,
     });
 
     const [before] = await getDb().select().from(userPreferences);
@@ -100,6 +101,7 @@ describe("preferências no banco (CA1, CA3)", () => {
         nightMode: "invalido",
         pomodoroDurations: { focus: "abc" },
         productivityAlerts: "invalido",
+        identity: "neon",
       });
     expect(await getUserPreferences(USER_ID)).toEqual({
       theme: "sepia",
@@ -110,6 +112,7 @@ describe("preferências no banco (CA1, CA3)", () => {
       nightMode: "invalido",
       pomodoroDurations: { focus: "abc" },
       productivityAlerts: "invalido",
+      identity: "neon",
     });
   });
 
@@ -126,5 +129,29 @@ describe("preferências no banco (CA1, CA3)", () => {
     });
     await getDb().delete(user).where(eq(user.id, USER_ID));
     expect(await getDb().select().from(userPreferences)).toHaveLength(0);
+  });
+
+  it("lê a identidade guardada e a preserva ao salvar o formulário de /settings (CA1, CA6 da SPEC-63)", async () => {
+    await getDb()
+      .insert(userPreferences)
+      .values({ userId: USER_ID, identity: "ambient", accent: "identity" });
+    expect(await getUserPreferences(USER_ID)).toMatchObject({
+      identity: "ambient",
+      accent: "identity",
+    });
+
+    await saveUserPreferences(USER_ID, {
+      theme: "dark",
+      accent: "cyan",
+      panels: { order: ["today", "agenda", "tasks"], hidden: [], initial: "today" },
+      clocks: [],
+      weatherLocation: null,
+      nightMode: { enabled: false, start: "22:00", end: "06:00" },
+      pomodoroDurations: { focus: 25, shortBreak: 5, longBreak: 15 },
+      productivityAlerts: { alertMode: "visual-sound", notifyOnComplete: false },
+    });
+
+    const [row] = await getDb().select().from(userPreferences);
+    expect(row).toMatchObject({ identity: "ambient", accent: "cyan" });
   });
 });

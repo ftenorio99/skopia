@@ -91,6 +91,168 @@
   --ring: #1fbfd6;
 }
 
+/* Cabine v2 (SPEC-63, ADR 0008): tokens das três identidades × tema, em OKLCH, com o prefixo
+   --v2- para não colidir com os tokens acima. Cada bloco vale no elemento que declara
+   `data-identity` e a classe de tema (o <html>, posto por src/app/layout.tsx, ou uma amostra de
+   /cabine-v2). Só as telas que já adotaram o v2 usam estes tokens (docs/design.md, "Cabine v2").
+   Os blocos `[data-accent-choice="<cor>"]` trocam o acento da identidade pela cor de ação
+   explícita, nas três identidades. Os valores se repetem em src/lib/cabine-v2/tokens.ts, e o
+   src/app/globals.test.ts confere os dois e o contraste de cada par. */
+[data-identity="precision"].dark {
+  --v2-canvas: oklch(0.145 0.002 60);
+  --v2-surface: oklch(0.195 0.003 60);
+  --v2-surface-raised: oklch(0.235 0.004 60);
+  --v2-control: oklch(0.275 0.005 60);
+  --v2-border: oklch(0.39 0.006 60);
+  --v2-foreground: oklch(0.962 0.006 270);
+  --v2-muted: oklch(0.79 0.004 60);
+  --v2-accent: oklch(0.76 0.165 58);
+  --v2-on-accent: oklch(0.17 0.02 58);
+  --v2-danger: oklch(0.68 0.19 25);
+  --v2-on-danger: oklch(0.17 0.02 25);
+  --v2-radius-card: 5px;
+  --v2-radius-control: 4px;
+  --v2-display-weight: 700;
+  --v2-display-tracking: 0;
+  --v2-focus: var(--v2-accent);
+  --v2-font-display: var(--font-v2-precision, system-ui), system-ui, sans-serif;
+}
+[data-identity="precision"].light {
+  --v2-canvas: oklch(0.955 0.004 80);
+  --v2-surface: oklch(0.985 0.002 80);
+  --v2-surface-raised: oklch(1 0 0);
+  --v2-control: oklch(0.915 0.005 80);
+  --v2-border: oklch(0.82 0.006 80);
+  --v2-foreground: oklch(0.2 0.004 60);
+  --v2-muted: oklch(0.44 0.006 60);
+  --v2-accent: oklch(0.53 0.14 50);
+  --v2-on-accent: oklch(0.99 0.003 80);
+  --v2-danger: oklch(0.5 0.18 28);
+  --v2-on-danger: oklch(0.99 0.003 80);
+  --v2-radius-card: 5px;
+  --v2-radius-control: 4px;
+  --v2-display-weight: 700;
+  --v2-display-tracking: 0;
+  --v2-focus: var(--v2-accent);
+  --v2-font-display: var(--font-v2-precision, system-ui), system-ui, sans-serif;
+}
+[data-identity="ambient"].dark {
+  --v2-canvas: oklch(0.19 0.035 290);
+  --v2-surface: oklch(0.28 0.04 294 / 0.8);
+  --v2-surface-raised: oklch(0.33 0.042 300 / 0.85);
+  --v2-control: oklch(0.35 0.045 300);
+  --v2-border: oklch(0.47 0.05 326);
+  --v2-foreground: oklch(0.962 0.008 280);
+  --v2-muted: oklch(0.87 0.03 314);
+  --v2-accent: oklch(0.84 0.075 52);
+  --v2-on-accent: oklch(0.2 0.04 290);
+  --v2-danger: oklch(0.74 0.15 22);
+  --v2-on-danger: oklch(0.2 0.04 290);
+  --v2-radius-card: 24px;
+  --v2-radius-control: 16px;
+  --v2-display-weight: 200;
+  --v2-display-tracking: -0.01em;
+  --v2-focus: var(--v2-accent);
+  --v2-font-display: var(--font-v2-ambient, system-ui), system-ui, sans-serif;
+}
+[data-identity="ambient"].light {
+  --v2-canvas: oklch(0.95 0.018 300);
+  --v2-surface: oklch(0.99 0.004 300 / 0.75);
+  --v2-surface-raised: oklch(1 0 0 / 0.85);
+  --v2-control: oklch(0.91 0.025 300);
+  --v2-border: oklch(0.82 0.03 310);
+  --v2-foreground: oklch(0.24 0.04 290);
+  --v2-muted: oklch(0.45 0.04 300);
+  --v2-accent: oklch(0.52 0.12 40);
+  --v2-on-accent: oklch(0.99 0.004 300);
+  --v2-danger: oklch(0.5 0.18 25);
+  --v2-on-danger: oklch(0.99 0.004 300);
+  --v2-radius-card: 24px;
+  --v2-radius-control: 16px;
+  --v2-display-weight: 200;
+  --v2-display-tracking: -0.01em;
+  --v2-focus: var(--v2-accent);
+  --v2-font-display: var(--font-v2-ambient, system-ui), system-ui, sans-serif;
+}
+[data-identity="cockpit"].dark {
+  --v2-canvas: oklch(0.165 0.018 268);
+  --v2-surface: oklch(0.23 0.028 266);
+  --v2-surface-raised: oklch(0.27 0.032 266);
+  --v2-control: oklch(0.31 0.036 268);
+  --v2-border: oklch(0.36 0.038 268);
+  --v2-foreground: oklch(0.962 0.008 279);
+  --v2-muted: oklch(0.82 0.028 268);
+  --v2-accent: oklch(0.76 0.125 282);
+  --v2-on-accent: oklch(0.18 0.03 280);
+  --v2-danger: oklch(0.7 0.18 22);
+  --v2-on-danger: oklch(0.18 0.03 280);
+  --v2-radius-card: 18px;
+  --v2-radius-control: 12px;
+  --v2-display-weight: 300;
+  --v2-display-tracking: -0.01em;
+  --v2-focus: var(--v2-accent);
+  --v2-font-display: var(--font-v2-cockpit, system-ui), system-ui, sans-serif;
+}
+[data-identity="cockpit"].light {
+  --v2-canvas: oklch(0.965 0.006 265);
+  --v2-surface: oklch(0.99 0.004 265);
+  --v2-surface-raised: oklch(1 0 0);
+  --v2-control: oklch(0.925 0.012 265);
+  --v2-border: oklch(0.85 0.016 266);
+  --v2-foreground: oklch(0.22 0.03 266);
+  --v2-muted: oklch(0.45 0.03 266);
+  --v2-accent: oklch(0.5 0.16 280);
+  --v2-on-accent: oklch(0.99 0.004 265);
+  --v2-danger: oklch(0.5 0.18 25);
+  --v2-on-danger: oklch(0.99 0.004 265);
+  --v2-radius-card: 18px;
+  --v2-radius-control: 12px;
+  --v2-display-weight: 300;
+  --v2-display-tracking: -0.01em;
+  --v2-focus: var(--v2-accent);
+  --v2-font-display: var(--font-v2-cockpit, system-ui), system-ui, sans-serif;
+}
+[data-identity].dark[data-accent-choice="green"] {
+  --v2-accent: oklch(0.725 0.184 153.7);
+  --v2-on-accent: oklch(0.17 0 0);
+}
+[data-identity].dark[data-accent-choice="blue"] {
+  --v2-accent: oklch(0.698 0.159 258.4);
+  --v2-on-accent: oklch(0.17 0 0);
+}
+[data-identity].dark[data-accent-choice="amber"] {
+  --v2-accent: oklch(0.763 0.155 77.3);
+  --v2-on-accent: oklch(0.17 0 0);
+}
+[data-identity].dark[data-accent-choice="violet"] {
+  --v2-accent: oklch(0.713 0.166 293.7);
+  --v2-on-accent: oklch(0.17 0 0);
+}
+[data-identity].dark[data-accent-choice="cyan"] {
+  --v2-accent: oklch(0.739 0.123 210.5);
+  --v2-on-accent: oklch(0.17 0 0);
+}
+[data-identity].light[data-accent-choice="green"] {
+  --v2-accent: oklch(0.507 0.136 151.3);
+  --v2-on-accent: oklch(0.99 0 0);
+}
+[data-identity].light[data-accent-choice="blue"] {
+  --v2-accent: oklch(0.505 0.171 259.6);
+  --v2-on-accent: oklch(0.99 0 0);
+}
+[data-identity].light[data-accent-choice="amber"] {
+  --v2-accent: oklch(0.494 0.109 66.9);
+  --v2-on-accent: oklch(0.99 0 0);
+}
+[data-identity].light[data-accent-choice="violet"] {
+  --v2-accent: oklch(0.496 0.195 293.1);
+  --v2-on-accent: oklch(0.99 0 0);
+}
+[data-identity].light[data-accent-choice="cyan"] {
+  --v2-accent: oklch(0.492 0.087 215.3);
+  --v2-on-accent: oklch(0.99 0 0);
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -111,6 +273,22 @@
   --shadow-primary-hover: var(--shadow-primary-hover);
   --font-sans: var(--font-atkinson-next);
   --font-mono: var(--font-atkinson-mono);
+  /* Cabine v2: utilitários bg-v2-*, text-v2-*, rounded-v2-* e font-v2-display. */
+  --color-v2-canvas: var(--v2-canvas);
+  --color-v2-surface: var(--v2-surface);
+  --color-v2-surface-raised: var(--v2-surface-raised);
+  --color-v2-control: var(--v2-control);
+  --color-v2-border: var(--v2-border);
+  --color-v2-foreground: var(--v2-foreground);
+  --color-v2-muted: var(--v2-muted);
+  --color-v2-accent: var(--v2-accent);
+  --color-v2-on-accent: var(--v2-on-accent);
+  --color-v2-danger: var(--v2-danger);
+  --color-v2-on-danger: var(--v2-on-danger);
+  --color-v2-focus: var(--v2-focus);
+  --radius-v2-card: var(--v2-radius-card);
+  --radius-v2-control: var(--v2-radius-control);
+  --font-v2-display: var(--v2-font-display);
 }
 
 html,

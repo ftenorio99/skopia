@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { authClient } from "@/lib/auth/client";
@@ -50,6 +51,18 @@ describe("página de login", () => {
 
     expect(screen.getByRole("button", { name: "Entrar" })).toBeDefined();
     expect(screen.getByRole("heading", { level: 1, name: "skopia" })).toBeDefined();
+  });
+});
+
+describe("HTML do servidor", () => {
+  // Antes da hidratação, ou sem JavaScript, vale só o que está no HTML (SPEC-59).
+  it("envia o formulário por POST para /login, sem query", () => {
+    const container = document.createElement("div");
+    container.innerHTML = renderToString(<LoginForm />);
+
+    const form = container.querySelector("form");
+    expect(form?.getAttribute("method")).toBe("post");
+    expect(form?.getAttribute("action")).toBe("/login");
   });
 });
 

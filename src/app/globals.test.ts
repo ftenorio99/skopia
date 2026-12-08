@@ -224,15 +224,18 @@ test("contraste dos tokens v2 sobre a atmosfera, inclusive as cores explícitas 
       expectContrast(label(color), accent, atmosphere, 4.5, atmosphere);
       expectContrast(label(`foco ${color}`), accent, atmosphere, 3, atmosphere);
     }
+    // A superfície translúcida do ambient fica sobre a atmosfera: os cartões do painel Hoje
+    // (SPEC-65, CA14) põem nela texto, acento, erro, foco e as cores explícitas.
     const surface = resolveColor(get("surface"), atmosphere);
-    for (const fg of ["foreground", "muted"]) {
-      expectContrast(
-        `${identity}/${theme} ${fg} sobre surface na atmosphere`,
-        get(fg),
-        surface,
-        4.5,
-        surface,
-      );
+    const onSurface = (fg: string) => `${identity}/${theme} ${fg} sobre surface na atmosphere`;
+    for (const fg of ["foreground", "muted", "accent", "danger"]) {
+      expectContrast(onSurface(fg), get(fg), surface, 4.5, surface);
+    }
+    expectContrast(onSurface("focus"), get("accent"), surface, 3, surface);
+    for (const { code: color } of ACCENTS) {
+      const accent = v2Explicit(theme, color)("accent") ?? "";
+      expectContrast(onSurface(color), accent, surface, 4.5, surface);
+      expectContrast(onSurface(`foco ${color}`), accent, surface, 3, surface);
     }
   }
 });

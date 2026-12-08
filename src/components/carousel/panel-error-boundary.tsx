@@ -2,6 +2,8 @@
 
 import { Component, Fragment, type ErrorInfo, type ReactNode } from "react";
 
+import { PANEL_FRAME_CLASS } from "./panel-frame";
+
 export type PanelErrorBoundaryProps = {
   panelId: string;
   panelTitle: string;
@@ -55,7 +57,7 @@ export class PanelErrorBoundary extends Component<
     return (
       <section
         aria-label={this.props.panelTitle}
-        className="relative flex h-full flex-col items-center justify-center overflow-hidden pt-[max(0.5rem,env(safe-area-inset-top))] pr-[calc(max(0.5rem,env(safe-area-inset-right))+3rem)] pb-[calc(env(safe-area-inset-bottom)+2.75rem)] pl-[calc(max(0.5rem,env(safe-area-inset-left))+3rem)] portrait:pt-[calc(env(safe-area-inset-top)+4rem)]"
+        className={`relative flex h-full flex-col items-center justify-center overflow-hidden ${PANEL_FRAME_CLASS}`}
       >
         <div
           role="alert"

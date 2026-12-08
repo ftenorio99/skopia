@@ -163,6 +163,7 @@ O skopia é um instrumento de mesa: um celular deitado em paisagem, lido de rela
 
 ### Tela de configurações
 
+- Desde a #64, a tela segue o Cabine v2 (seção "Cabine v2", subseção "Configurações"). O que vem abaixo continua valendo para a estrutura e os controles; as cores e os raios são os do v2.
 - Em `/settings`, aberta pelo link fantasma "Configurações" no canto superior direito da página inicial. Não é painel: coluna centrada de no máximo 480 px, com rolagem vertical.
 - "Voltar" (link fantasma) no canto superior esquerdo; título de tela "Configurações"; "Sair" (botão fantasma) no fim, abaixo de um fio em `--border`.
 - Tema e cor de ação em grupos de rádios com rótulo de grupo de 12 px em maiúsculas; a opção marcada ganha fundo `--muted`, e cada cor mostra uma amostra redonda no próprio destaque.
@@ -275,7 +276,7 @@ Contrato visual do Cabine v2 (PRD, F17 e F12; SPEC-63; ADR 0008). Ele convive co
 
 - Sem cor escolhida (`accent` nulo) ou com "Cor da identidade" (`accent = 'identity'`), vale o `--v2-accent` da identidade. O `data-accent-choice` fica `identity`.
 - Com uma das cinco cores de ação, ela vale em qualquer identidade. Os blocos `[data-identity].<tema>[data-accent-choice="<cor>"]` trocam `--v2-accent` e `--v2-on-accent` pelos pares abaixo (os mesmos do Cabine atual, em OKLCH), e o foco segue a cor.
-- Uma cor guardada continua valendo até o usuário trocá-la: nenhuma preferência é resetada. Nas telas atuais, `identity` aparece como verde (o padrão do Cabine atual). A opção "Cor da identidade" entra em `/settings` com o seletor de identidades (#64).
+- Uma cor guardada continua valendo até o usuário trocá-la: nenhuma preferência é resetada. Nas telas ainda no Cabine atual, `identity` aparece como verde (o padrão do Cabine atual). Desde a #64, "Cor da identidade" é a primeira opção da cor de ação em `/settings` (subseção "Configurações").
 
 | Cor | Escuro (`--v2-accent` / `--v2-on-accent`) | Contraste mínimo nas três identidades | Claro | Contraste mínimo |
 | --- | --- | --- | --- | --- |
@@ -299,8 +300,58 @@ O contraste mínimo é o da cor sobre o canvas ou o cartão. No escuro, o pior c
 | `cockpit` | Newsreader | `next/font/google` | OFL (metadados da Google Fonts) | variável (`wght` 200–800, `opsz` 6–72), usado em 300 | `latin` | 128,8 KB (131 848 B) |
 
 - **Glifos PT-BR:** o subconjunto `latin` cobre U+0000–00FF (á, ã, â, à, ç, é, ê, í, ó, õ, ô, ú, ü) nas três fontes.
-- **Carga:** `src/lib/cabine-v2/fonts.ts`, importado só pelas rotas que já adotaram o Cabine v2. Por enquanto é só `/cabine-v2`, e as telas atuais não baixam estas famílias. Elas sobem para o layout raiz quando a primeira tela compartilhada adotar o v2 (#64). Os tamanhos acima são do arquivo `latin`, o único que a rota pré-carrega; o navegador baixa os outros subconjuntos só se a página usar aqueles caracteres.
+- **Carga:** `src/lib/cabine-v2/fonts.ts`, importado só pelas rotas que usam o display: `/cabine-v2` e `/settings` (as miniaturas do seletor, desde a #64). O `/` e o `/login` não baixam estas famílias: o shell do carrossel não usa o display. Elas sobem para o layout raiz quando o primeiro painel usar o display (#65), com a recomendação abaixo. Os tamanhos acima são do arquivo `latin`, o único que a rota pré-carrega; o navegador baixa os outros subconjuntos só se a página usar aqueles caracteres.
 - **Por que estas:** a JetBrains Mono dá ao `precision` o instrumento robusto e tabular dos mockups. Ela substituiu a Barlow Semi Condensed e a Chakra Petch, que não têm algarismos tabulares. A Geist 200 dá ao `ambient` o relógio fino e contemplativo. A Newsreader dá ao `cockpit` a serifa editorial do mockup; o eixo óptico exige carregar a fonte variável, que é a mais pesada das três.
+
+### Fontes display: avaliação de peso e carga
+
+Avaliação pedida pelo operador na #63, feita na #64 (SPEC-64). Nada mudou na #64: o `/` não carrega o display, e só `/settings` e `/cabine-v2` usam as três fontes ao mesmo tempo (cerca de 163 KB no total). Medições da Google Fonts em 2026-12-07, arquivo `latin`:
+
+| Arquivo da Newsreader | Tamanho |
+| --- | --- |
+| variável (`opsz` 6–72, `wght` 200–800), o atual | 132.000 B |
+| estática `wght` 300 com o `opsz` padrão | 22.976 B |
+| estática `opsz` 72 e `wght` 300 | 22.700 B |
+| estática `opsz` 60 e `wght` 300 | 23.348 B |
+
+- **Peso (recomendação para a #65):** a instância estática `opsz` 60/`wght` 300, perto do `opsz` automático aprovado no relógio, auto-hospedada pelo `next/font/local` com a licença OFL ao lado. Ela corta cerca de 82%. O `next/font/google` recusa `axes` com peso fixo, e a instância de `opsz` padrão é o desenho de texto, pior no relógio grande.
+- **Carga (recomendação para a #65):** com as fontes no layout raiz, `preload: false` nas três. Cada bloco `[data-identity]` só cita a própria família, e o navegador só baixa uma fonte do `@font-face` quando renderiza texto com ela; assim, só a fonte da identidade ativa chega ao `/`. Esse comportamento não foi verificado: a #65 confirma por e2e antes de depender dele.
+
+### Shell do carrossel
+
+Primeira tela no Cabine v2 (#64). Os painéis continuam no Cabine atual por dentro até as #65 a #71; só a moldura externa vem do shell.
+
+- **Duas formas, só por CSS, pela largura:**
+  - **larga (600 px ou mais, inclusive 600):** uma barra superior de 44 px abaixo do topo seguro, com a marca e o painel atual à esquerda, a navegação ao centro e a engrenagem à direita. Sem barra inferior.
+  - **estreita (até 599 px):** a barra superior mantém a marca, o painel e a engrenagem; a navegação desce para uma barra inferior de 44 px acima da base segura.
+- **Marca:** "skopia" em Atkinson 600, 14 px, `--v2-foreground`, seguido de " · " e do título do painel atual em 400, 14 px, `--v2-muted`. Truncado com reticências, nunca invade a navegação. É texto comum (nem `heading` nem região viva).
+- **Indicadores:** um por painel visível, botão de 44 × 44 px com o nome "Ir para o painel <título>". Desenho de 6 × 6 px em `--v2-muted`; no atual, pílula de 16 × 6 px em `--v2-accent` com `aria-current="true"` (forma, não só cor).
+- **Setas:** só com `(hover: hover) and (pointer: fine)` (variante `mouse` do Tailwind, no `src/app/globals.css`) **e** viewport larga. Ficam ao lado dos indicadores, sempre visíveis (sem depender de hover), com alvo de 44 × 44 px, ícone de 24 px em `--v2-muted` (hover: `--v2-foreground`) e 40% de opacidade quando desabilitadas na ponta. Em toque ou na estreita, `display: none`: fora do Tab e da árvore de acessibilidade. O mouse navega pelos indicadores e o teclado pelas setas.
+- **Engrenagem:** link "Configurações" (nome acessível, sem texto visível) para `/settings`, ícone de 20 px em `--v2-muted` e alvo de 44 × 44 px. Não aparece com o modo noturno ativo, que tem o próprio link.
+- **Foco:** anel de 3 px em `--v2-focus`, afastado 2 px. Ordem: marca, navegação, engrenagem e trilho.
+- **Reserva do shell:** as variáveis `--shell-inset-top|right|bottom|left` e `--shell-notice-top` do `src/app/globals.css`. Topo: área segura + 44 px. Base: área segura + 44 px na estreita e `max(0,5rem, área segura)` na larga. Laterais: `max(1rem, área segura)`. Avisos: área segura + 48 px. **Todo painel usa a moldura comum** `PANEL_FRAME_CLASS` (`src/components/carousel/panel-frame.ts`), inclusive o fallback do `ErrorBoundary`; nenhum painel repete a reserva. Em 667 × 375, a área do painel tem 635 × 323 px; em 390 × 844, 756 px de altura.
+- **Fundo atmosférico:** o `--v2-canvas` mais o `--v2-backdrop` da identidade (utilitário `bg-v2-backdrop`), estático e só com gradientes CSS entre `--v2-canvas` e `--v2-atmosphere`, a cor mais extrema: textura diagonal (`repeating-linear-gradient`) no `precision`, horizonte (`linear-gradient`) no `ambient` e luz radial (`radial-gradient`) no `cockpit`. No escuro, a atmosfera é mais clara que o canvas; no claro, mais clara também (um brilho), porque escurecer derrubaria o verde do Cabine atual abaixo de 4,5:1. As barras não têm fundo próprio. Contraste testado em `src/app/globals.test.ts`:
+
+| Paleta | `--v2-atmosphere` | Mínimo v2 sobre a atmosfera (texto, acentos, perigo) | Texto v2 sobre a superfície na atmosfera | Mínimo v1 sobre o canvas | Mínimo v1 sobre a atmosfera |
+| --- | --- | --- | --- | --- | --- |
+| precision escuro | `oklch(0.205 0.004 60)` | 5,70 | 9,45 | 5,44 | 4,92 |
+| precision claro | `oklch(0.985 0.003 80)` | 5,23 | 7,45 | 4,79 | 5,23 |
+| ambient escuro | `oklch(0.245 0.055 322)` | 6,08 | 10,11 | 5,10 | 4,54 |
+| ambient claro | `oklch(0.975 0.012 60)` | 5,07 | 7,25 | 4,70 | 5,07 |
+| cockpit escuro | `oklch(0.235 0.04 272)` | 5,77 | 9,68 | 5,30 | 4,60 |
+| cockpit claro | `oklch(0.99 0.004 265)` | 5,31 | 7,24 | 4,93 | 5,31 |
+
+  "v2" cobre `--v2-foreground`, `--v2-muted`, `--v2-accent` (da identidade e das cinco cores) e `--v2-danger`, todos ≥ 4,5:1, com o foco ≥ 3:1. "v1" cobre os tokens do Cabine atual que os painéis ainda usam por cima do fundo v2: `--foreground`, `--muted-foreground`, `--destructive` e as cinco cores de ação, todos ≥ 4,5:1.
+- **Movimento:** o trilho desliza em 200 ms `ease-out`, e a pílula muda de largura em 200 ms. Com `prefers-reduced-motion: reduce`, as duas valem 0 s. Nada mais no shell se move, e não há animação contínua.
+- **Avisos globais:** o alerta de preferência inválida e o aviso de conclusão da produtividade ficam logo abaixo da barra (`--shell-notice-top`), centrados, com largura máxima de 100% − 2 rem, sem cobrir controles do shell. O alerta de preferência inválida usa o v2: fundo `--v2-canvas` sólido, fio de 1 px em `--v2-border`, raio `--v2-radius-card`, texto em `--v2-danger` e link sublinhado em `--v2-foreground`. O aviso de produtividade muda de visual na #68.
+- **Lista vazia:** barra com marca e engrenagem, sem navegação, e "Nenhum painel para mostrar." em `--v2-muted`.
+
+### Configurações
+
+- `/settings` inteira no Cabine v2 (#64), sobre `--v2-canvas` sólido, sem fundo atmosférico, com a estrutura da seção "Tela de configurações". Rótulos de grupo em `--v2-muted`; cartões em `--v2-surface` com `--v2-border` e `--v2-radius-card`; campos e opções marcadas em `--v2-control`; "Salvar" em `--v2-accent` com `--v2-on-accent`; erro em `--v2-danger`; foco em `--v2-focus`. As classes reaproveitadas ficam em `src/lib/cabine-v2/classes.ts`.
+- **Identidade visual** (primeiro grupo): três cartões lado a lado em toda viewport, um por identidade (Precision Instrument, "Técnica e industrial"; Ambient Intelligence, "Contemplativa e imersiva"; Personal Cockpit, "Editorial e contemporânea"), com rádio visualmente oculto (`name="identity"`), nome acessível e descrição. Cada cartão traz uma miniatura decorativa e estática (`aria-hidden`): "skopia · Hoje", o relógio `10:46` na fonte display da identidade (com `clamp()` para caber), a data, um módulo com `23°` e a pílula "Em foco", e três indicadores. A miniatura declara a própria identidade e o tema e a cor marcados no formulário (ainda não salvos). A opção marcada tem borda de 2 px em `--v2-accent` e um círculo preenchido com marca de verificação; as outras, borda de 1 px em `--v2-border` e círculo vazio. Na estreita, a marca fica acima do nome.
+- **Cor de ação:** seis opções, com "Cor da identidade" em primeiro. A amostra de cada uma usa o `--v2-accent` no escopo da identidade e do tema marcados; a de "Cor da identidade" acompanha a identidade marcada. Com `accent` nulo, vem marcada "Cor da identidade".
+- **Gravação:** "Salvar" grava tudo junto, inclusive a identidade, e aplica a identidade, o tema e a cor ao `<html>` sem recarregar. A prévia antes de salvar fica só nas miniaturas e nas amostras.
 
 ### Amostra
 
@@ -316,3 +367,4 @@ O contraste mínimo é o da cor sobre o canvas ou o cartão. No escuro, o pior c
 - 2026-11-27: painel Produtividade (pomodoro e timer) e bloco de durações em Configurações (issue #37).
 - 2026-12-01: destaque de conclusão e aviso global da produtividade, e controles de alerta em Configurações (issue #38).
 - 2026-12-07: fundações do Cabine v2: identidades, seis paletas OKLCH, cor de ação × identidade, tipografia display e amostra `/cabine-v2` (issue #63).
+- 2026-12-08: shell do carrossel e Configurações no Cabine v2: barra, indicadores, setas só com mouse, moldura comum, fundo atmosférico, seletor de identidades e "Cor da identidade"; avaliação das fontes display (issue #64).

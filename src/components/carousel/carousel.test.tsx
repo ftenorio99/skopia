@@ -102,14 +102,15 @@ describe("Carousel", () => {
     expect(groups[2].hasAttribute("inert")).toBe(true);
     for (const control of screen.getAllByRole("button")) {
       expect(control.className).toContain("size-11");
-      expect(control.className).toContain("focus-visible:outline-ring");
+      expect(control.className).toContain("focus-visible:outline-v2-focus");
     }
   });
 
-  it("troca o painel com transição de 300 ms, sem ela com movimento reduzido", () => {
+  it("troca o painel com transição de 200 ms, sem ela com movimento reduzido (CA11 da SPEC-64)", () => {
     render(<Carousel panels={panels} />);
 
-    expect(track().className).toContain("duration-300");
+    expect(track().className).toContain("duration-200");
+    expect(track().className).toContain("ease-out");
     expect(track().className).toContain("motion-reduce:transition-none");
     fireEvent.click(screen.getByRole("button", { name: "Próximo painel" }));
     expect(track().style.transform).toBe("translateX(-100%)");
@@ -236,9 +237,10 @@ describe("Carousel", () => {
       expect(currentDot()).toEqual(["Ir para o painel Três"]);
       const dot = screen.getByRole("button", { name: "Ir para o painel Três" });
       expect(dot.className).toContain("rounded-full");
-      expect(dot.querySelector("span")?.className).toContain("bg-accent");
+      expect(dot.querySelector("span")?.className).toContain("bg-v2-accent");
+      expect(dot.querySelector("span")?.className).toContain("w-4");
       const other = screen.getByRole("button", { name: "Ir para o painel Um" });
-      expect(other.querySelector("span")?.className).not.toContain("bg-accent");
+      expect(other.querySelector("span")?.className).not.toContain("bg-v2-accent");
     });
   });
 
@@ -311,10 +313,94 @@ describe("Carousel", () => {
 
     const region = screen.getByRole("region", { name: "Painéis" });
     const classes = region.className.split(/\s+/);
-    expect(classes).toContain("pt-[max(1rem,env(safe-area-inset-top))]");
-    expect(classes).toContain("pr-[max(1rem,env(safe-area-inset-right))]");
-    expect(classes).toContain("pb-[max(1rem,env(safe-area-inset-bottom))]");
-    expect(classes).toContain("pl-[max(1rem,env(safe-area-inset-left))]");
+    for (const side of ["top", "right", "bottom", "left"]) {
+      expect(classes).toContain(`p${side[0]}-(--shell-inset-${side})`);
+    }
+  });
+
+  describe("shell Cabine v2 (SPEC-64)", () => {
+    function brand() {
+      return screen.getByTestId("shell-brand");
+    }
+
+    it("o título da barra acompanha o painel atual por indicador, swipe, teclado, seta e índice inicial (CA2)", () => {
+      const { unmount } = render(<Carousel panels={panels} />);
+      expect(brand().textContent).toBe("skopia · Um");
+
+      fireEvent.click(screen.getByRole("button", { name: "Ir para o painel Três" }));
+      expect(brand().textContent).toBe("skopia · Três");
+      swipe(200);
+      expect(brand().textContent).toBe("skopia · Dois");
+      swipe(200);
+      expect(brand().textContent).toBe("skopia · Um");
+      fireEvent.keyDown(window, { key: "ArrowRight" });
+      expect(brand().textContent).toBe("skopia · Dois");
+      fireEvent.click(screen.getByRole("button", { name: "Próximo painel" }));
+      expect(brand().textContent).toBe("skopia · Três");
+      fireEvent.click(screen.getByRole("button", { name: "Painel anterior" }));
+      expect(brand().textContent).toBe("skopia · Dois");
+      unmount();
+
+      // O `?panel=` chega ao carrossel como índice inicial.
+      render(<Carousel panels={panels} initialIndex={2} />);
+      expect(brand().textContent).toBe("skopia · Três");
+    });
+
+    it("o título é texto comum, truncado, sem heading nem região viva (CA2)", () => {
+      render(<Carousel panels={panels} />);
+
+      expect(brand().tagName).toBe("P");
+      expect(brand().closest("[aria-live]")).toBeNull();
+      expect(screen.queryAllByRole("heading")).toHaveLength(0);
+      expect(brand().className.split(/\s+/)).toEqual(
+        expect.arrayContaining(["min-w-0", "truncate"]),
+      );
+    });
+
+    it("as setas só aparecem com mouse e viewport larga, pela variante mouse (CA4, CA5)", () => {
+      render(<Carousel panels={panels} />);
+
+      for (const name of ["Painel anterior", "Próximo painel"]) {
+        const classes = screen.getByRole("button", { name }).className.split(/\s+/);
+        expect(classes).toContain("hidden");
+        expect(classes).toContain("mouse:min-[600px]:flex");
+      }
+    });
+
+    it("os indicadores ficam entre as setas, com nome por painel e aria-current no atual (CA3)", () => {
+      render(<Carousel panels={panels} initialIndex={1} />);
+
+      const nav = screen.getByRole("navigation", { name: "Navegação entre painéis" });
+      expect(
+        within(nav)
+          .getAllByRole("button")
+          .map((b) => b.getAttribute("aria-label")),
+      ).toEqual([
+        "Painel anterior",
+        "Ir para o painel Um",
+        "Ir para o painel Dois",
+        "Ir para o painel Três",
+        "Próximo painel",
+      ]);
+      expect(currentDot()).toEqual(["Ir para o painel Dois"]);
+    });
+
+    it("o slot actions fica no fim da barra, depois da navegação (CA6)", () => {
+      render(<Carousel panels={panels} actions={<a href="/settings">Engrenagem</a>} />);
+
+      const nav = screen.getByRole("navigation", { name: "Navegação entre painéis" });
+      const action = screen.getByRole("link", { name: "Engrenagem" });
+      expect(nav.compareDocumentPosition(action) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(brand().compareDocumentPosition(nav) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it("com a lista vazia, a barra mostra a marca e as ações, sem navegação", () => {
+      render(<Carousel panels={[]} actions={<a href="/settings">Engrenagem</a>} />);
+
+      expect(brand().textContent).toBe("skopia");
+      expect(screen.getByRole("link", { name: "Engrenagem" })).toBeDefined();
+      expect(screen.queryByRole("navigation")).toBeNull();
+    });
   });
 
   describe("isolamento de falhas por painel (SPEC-50)", () => {

@@ -26,7 +26,7 @@ export function ProductivityGlobalNotice({
     <div
       role="status"
       aria-live="polite"
-      className="fixed top-[max(0.5rem,env(safe-area-inset-top))] left-1/2 z-20 flex max-w-[calc(100%-10rem)] -translate-x-1/2 items-center gap-2 rounded-card border border-border bg-card px-3 py-1 text-sm text-foreground"
+      className="fixed top-(--shell-notice-top) left-1/2 z-20 flex max-w-[calc(100%-2rem)] -translate-x-1/2 items-center gap-2 rounded-card border border-border bg-card px-3 py-1 text-sm text-foreground"
     >
       <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full bg-accent" />
       <span className="truncate">{text}</span>

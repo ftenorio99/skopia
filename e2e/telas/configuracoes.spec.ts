@@ -1,6 +1,31 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 
-import { clearPreferences, closeDb, setPreferences } from "../db";
+import { clearPreferences, closeDb, setPreferences, type StoredPreferences } from "../db";
+
+// Dados típicos do estado `padrao`, sem identidade nem cor: Personal Cockpit e "Cor da
+// identidade" marcados (SPEC-64).
+const TYPICAL: StoredPreferences = {
+  weatherLocation: {
+    name: "Brasília",
+    latitude: -15.79,
+    longitude: -47.88,
+    timeZone: "America/Sao_Paulo",
+  },
+  nightMode: { enabled: true, start: "22:00", end: "06:00" },
+  clocks: [
+    { timeZone: "America/New_York", label: "Nova York" },
+    { timeZone: "Europe/London", label: null },
+  ],
+  pomodoroDurations: { focus: 50, shortBreak: 10, longBreak: 30 },
+  productivityAlerts: { alertMode: "visual-sound", notifyOnComplete: true },
+};
+
+// Espera as três miniaturas com a fonte display carregada antes da captura.
+async function expectSelector(page: Page, identity: string) {
+  await expect(page.locator(`input[name="identity"][value="${identity}"]`)).toBeChecked();
+  await expect(page.getByTestId("identity-thumbnail")).toHaveCount(3);
+  await page.evaluate(() => document.fonts.ready);
+}
 
 async function shot(page: Page, testInfo: TestInfo, screen: string, state: string) {
   await page.screenshot({
@@ -19,21 +44,7 @@ test.afterAll(async () => {
 });
 
 test("configuracoes padrao", async ({ page }, testInfo) => {
-  await setPreferences({
-    weatherLocation: {
-      name: "Brasília",
-      latitude: -15.79,
-      longitude: -47.88,
-      timeZone: "America/Sao_Paulo",
-    },
-    nightMode: { enabled: true, start: "22:00", end: "06:00" },
-    clocks: [
-      { timeZone: "America/New_York", label: "Nova York" },
-      { timeZone: "Europe/London", label: null },
-    ],
-    pomodoroDurations: { focus: 50, shortBreak: 10, longBreak: 30 },
-    productivityAlerts: { alertMode: "visual-sound", notifyOnComplete: true },
-  });
+  await setPreferences(TYPICAL);
   await page.addInitScript(() => {
     Object.defineProperty(window, "Notification", {
       configurable: true,
@@ -60,7 +71,37 @@ test("configuracoes padrao", async ({ page }, testInfo) => {
   await expect(productivity.getByLabel("Foco")).toHaveValue("50");
   await expect(productivity.getByLabel("Pausa curta")).toHaveValue("10");
   await expect(productivity.getByLabel("Pausa longa")).toHaveValue("30");
+  await expectSelector(page, "cockpit");
+  await expect(page.getByRole("radio", { name: "Cor da identidade" })).toBeChecked();
   await shot(page, testInfo, "configuracoes", "padrao");
+});
+
+const VARIANTS: [string, StoredPreferences, string][] = [
+  ["precision", { identity: "precision" }, "precision"],
+  ["ambient", { identity: "ambient" }, "ambient"],
+  ["tema-claro", { theme: "light" }, "cockpit"],
+];
+for (const [state, preferences, identity] of VARIANTS) {
+  test(`configuracoes ${state}`, async ({ page }, testInfo) => {
+    await setPreferences({ ...TYPICAL, ...preferences });
+    await page.goto("/settings");
+    await expectSelector(page, identity);
+    await shot(page, testInfo, "configuracoes", state);
+  });
+}
+
+test("configuracoes previa", async ({ page }, testInfo) => {
+  await setPreferences(TYPICAL);
+  await page.goto("/settings");
+  await page.getByTestId("identity-option-ambient").click();
+  await page.getByRole("radio", { name: "Claro" }).check();
+  await page.getByRole("radio", { name: "Azul" }).check();
+  await expectSelector(page, "ambient");
+  await expect(page.getByTestId("identity-thumbnail").first()).toHaveAttribute(
+    "data-accent-choice",
+    "blue",
+  );
+  await shot(page, testInfo, "configuracoes", "previa");
 });
 
 test("configuracoes vazio", async ({ page }, testInfo) => {

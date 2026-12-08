@@ -129,35 +129,40 @@ test("exibe aviso de demora após 15s e permite tentar novamente (CA6)", async (
   await expect(region.getByTitle("Mapa meteorológico Windy")).toBeVisible();
 });
 
-test("acessibilidade: alvos >= 44px, foco por teclado sem aprisionamento e controles externos (CA7)", async ({
-  page,
-}) => {
-  await setPreferences({ weatherLocation: RECIFE });
-  await openWindy(page);
+// Com mouse, onde o shell mostra as setas da tela (SPEC-64).
+test.describe("com mouse", () => {
+  test.use({ hasTouch: false });
 
-  const region = page.getByRole("region", { name: "Mapa Windy" });
-  const retry = region.getByRole("button", { name: "Tentar novamente" });
-  const openExternal = region.getByRole("link", { name: "Abrir no Windy" });
-  const settings = page.getByRole("link", { name: "Configurações" });
-  const prev = page.getByRole("button", { name: "Painel anterior" });
+  test("acessibilidade: alvos >= 44px, foco por teclado sem aprisionamento e controles externos (CA7)", async ({
+    page,
+  }) => {
+    await setPreferences({ weatherLocation: RECIFE });
+    await openWindy(page);
 
-  for (const locator of [retry, openExternal, settings, prev]) {
-    const box = await locator.boundingBox();
-    expect(box).not.toBeNull();
-    expect(box!.width).toBeGreaterThanOrEqual(44);
-    expect(box!.height).toBeGreaterThanOrEqual(44);
-  }
+    const region = page.getByRole("region", { name: "Mapa Windy" });
+    const retry = region.getByRole("button", { name: "Tentar novamente" });
+    const openExternal = region.getByRole("link", { name: "Abrir no Windy" });
+    const settings = page.getByRole("link", { name: "Configurações" });
+    const prev = page.getByRole("button", { name: "Painel anterior" });
 
-  // Navegação por teclado sem aprisionamento de foco
-  await retry.focus();
-  await expect(retry).toBeFocused();
-  await page.keyboard.press("Tab");
-  await expect(openExternal).toBeFocused();
+    for (const locator of [retry, openExternal, settings, prev]) {
+      const box = await locator.boundingBox();
+      expect(box).not.toBeNull();
+      expect(box!.width).toBeGreaterThanOrEqual(44);
+      expect(box!.height).toBeGreaterThanOrEqual(44);
+    }
 
-  // Seta esquerda no carrossel funciona fora do foco do iframe
-  await prev.focus();
-  await page.keyboard.press("ArrowLeft");
-  await expect(page.getByRole("region", { name: "Spotify" })).toBeInViewport({ ratio: 1 });
+    // Navegação por teclado sem aprisionamento de foco
+    await retry.focus();
+    await expect(retry).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(openExternal).toBeFocused();
+
+    // Seta esquerda no carrossel funciona fora do foco do iframe
+    await prev.focus();
+    await page.keyboard.press("ArrowLeft");
+    await expect(page.getByRole("region", { name: "Spotify" })).toBeInViewport({ ratio: 1 });
+  });
 });
 
 type Box = { x: number; y: number; width: number; height: number };
@@ -182,7 +187,8 @@ for (const viewport of [
     const retry = region.getByRole("button", { name: "Tentar novamente" });
     const openExternal = region.getByRole("link", { name: "Abrir no Windy" });
     const settings = page.getByRole("link", { name: "Configurações" });
-    const prev = page.getByRole("button", { name: "Painel anterior" });
+    // Em toque não há setas (SPEC-64): o controle externo de navegação é o indicador.
+    const prev = page.getByRole("button", { name: "Ir para o painel Spotify" });
     const iframe = region.getByTitle("Mapa meteorológico Windy");
 
     const retryBox = await retry.boundingBox();

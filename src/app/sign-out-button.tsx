@@ -33,7 +33,7 @@ export function SignOutButton() {
       type="button"
       onClick={handleClick}
       disabled={pending}
-      className="min-h-11 rounded-base px-4 text-sm text-muted-foreground hover:text-foreground focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
+      className="min-h-11 rounded-v2-control px-4 text-sm text-v2-muted hover:text-v2-foreground focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-v2-focus disabled:cursor-not-allowed disabled:opacity-50"
     >
       {pending ? "Saindo…" : "Sair"}
     </button>

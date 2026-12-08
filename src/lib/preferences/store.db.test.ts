@@ -41,6 +41,7 @@ describe("preferências no banco (CA1, CA3)", () => {
       nightMode: { enabled: true, start: "22:00", end: "06:00" },
       pomodoroDurations: { focus: 50, shortBreak: 10, longBreak: 30 },
       productivityAlerts: { alertMode: "visual-vibration", notifyOnComplete: true },
+      identity: "precision",
     });
     expect(await getUserPreferences(USER_ID)).toEqual({
       theme: "light",
@@ -51,7 +52,7 @@ describe("preferências no banco (CA1, CA3)", () => {
       nightMode: { enabled: true, start: "22:00", end: "06:00" },
       pomodoroDurations: { focus: 50, shortBreak: 10, longBreak: 30 },
       productivityAlerts: { alertMode: "visual-vibration", notifyOnComplete: true },
-      identity: null,
+      identity: "precision",
     });
 
     const [before] = await getDb().select().from(userPreferences);
@@ -67,6 +68,7 @@ describe("preferências no banco (CA1, CA3)", () => {
       nightMode: { enabled: false, start: "23:00", end: "07:00" },
       pomodoroDurations: { focus: 1, shortBreak: 180, longBreak: 15 },
       productivityAlerts: { alertMode: "visual", notifyOnComplete: false },
+      identity: "cockpit",
     });
 
     const rows = await getDb().select().from(userPreferences);
@@ -84,6 +86,7 @@ describe("preferências no banco (CA1, CA3)", () => {
       nightMode: { enabled: false, start: "23:00", end: "07:00" },
       pomodoroDurations: { focus: 1, shortBreak: 180, longBreak: 15 },
       productivityAlerts: { alertMode: "visual", notifyOnComplete: false },
+      identity: "cockpit",
     });
     expect(rows[0].updatedAt.getTime()).toBeGreaterThanOrEqual(before.updatedAt.getTime());
   });
@@ -126,32 +129,48 @@ describe("preferências no banco (CA1, CA3)", () => {
       nightMode: { enabled: false, start: "22:00", end: "06:00" },
       pomodoroDurations: { focus: 25, shortBreak: 5, longBreak: 15 },
       productivityAlerts: { alertMode: "visual-sound", notifyOnComplete: false },
+      identity: "cockpit",
     });
     await getDb().delete(user).where(eq(user.id, USER_ID));
     expect(await getDb().select().from(userPreferences)).toHaveLength(0);
   });
 
-  it("lê a identidade guardada e a preserva ao salvar o formulário de /settings (CA1, CA6 da SPEC-63)", async () => {
+  it("grava a identidade e a cor de ação guardada, inclusive Cor da identidade (CA23)", async () => {
     await getDb()
       .insert(userPreferences)
-      .values({ userId: USER_ID, identity: "ambient", accent: "identity" });
+      .values({ userId: USER_ID, identity: "precision", accent: "green" });
     expect(await getUserPreferences(USER_ID)).toMatchObject({
-      identity: "ambient",
-      accent: "identity",
+      identity: "precision",
+      accent: "green",
     });
 
-    await saveUserPreferences(USER_ID, {
-      theme: "dark",
-      accent: "cyan",
+    const value = {
+      theme: "dark" as const,
+      accent: "identity" as const,
       panels: { order: ["today", "agenda", "tasks"], hidden: [], initial: "today" },
       clocks: [],
       weatherLocation: null,
       nightMode: { enabled: false, start: "22:00", end: "06:00" },
       pomodoroDurations: { focus: 25, shortBreak: 5, longBreak: 15 },
-      productivityAlerts: { alertMode: "visual-sound", notifyOnComplete: false },
-    });
+      productivityAlerts: { alertMode: "visual-sound" as const, notifyOnComplete: false },
+      identity: "ambient" as const,
+    };
+    await saveUserPreferences(USER_ID, value);
 
-    const [row] = await getDb().select().from(userPreferences);
-    expect(row).toMatchObject({ identity: "ambient", accent: "cyan" });
+    const rows = await getDb().select().from(userPreferences);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ identity: "ambient", accent: "identity", theme: "dark" });
+
+    // Sem linha antes: cria com as duas colunas.
+    await createUser("user-prefs-2");
+    await saveUserPreferences("user-prefs-2", { ...value, identity: "precision", accent: "blue" });
+    expect(await getUserPreferences("user-prefs-2")).toMatchObject({
+      identity: "precision",
+      accent: "blue",
+    });
+    expect(await getUserPreferences(USER_ID)).toMatchObject({
+      identity: "ambient",
+      accent: "identity",
+    });
   });
 });

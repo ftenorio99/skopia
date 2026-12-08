@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode, TouchEvent } from "react";
 
+import { ChevronIcon } from "@/components/cabine-v2/icons";
+
 import { clampIndex, swipeDirection } from "./carousel-state";
 import { PanelErrorBoundary } from "./panel-error-boundary";
 
@@ -24,16 +26,41 @@ type CarouselProps = {
   keyboardEnabled?: boolean;
   // Com a camada noturna por cima, o carrossel inteiro sai do foco e da árvore de acessibilidade.
   inactive?: boolean;
+  // Controles no fim da barra superior do shell, como a engrenagem de /settings (SPEC-64).
+  actions?: ReactNode;
 };
 
 type Point = { x: number; y: number };
 
-// Alvo de toque de 44 px e anel de foco do docs/design.md, comuns às setas e aos pontos.
+// Shell Cabine v2 (SPEC-64, docs/design.md "Shell do carrossel"). Alvo de toque de 44 px e anel
+// de foco de 3 px, comuns aos controles do shell.
 const CONTROL =
-  "flex size-11 items-center justify-center focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "flex size-11 shrink-0 items-center justify-center focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-v2-focus";
 
-// Setas da tela no estilo fantasma.
-const ARROW = `${CONTROL} absolute top-1/2 z-10 -translate-y-1/2 rounded-base text-muted-foreground hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:text-muted-foreground`;
+// Setas: só com mouse (hover e ponteiro fino) e viewport larga; fora disso, `display: none`.
+const ARROW = `${CONTROL} hidden rounded-v2-control text-v2-muted hover:text-v2-foreground disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:text-v2-muted mouse:min-[600px]:flex`;
+
+// Barra superior de 44 px abaixo do topo seguro, com as laterais da moldura dos painéis.
+const TOP_BAR =
+  "absolute inset-x-0 top-0 z-10 pt-[env(safe-area-inset-top)] pr-(--shell-inset-right) pl-(--shell-inset-left)";
+
+// Navegação: no centro da barra superior na viewport larga; na estreita, numa barra inferior
+// de 44 px acima da base segura. Uma só no DOM, trocada de lugar só por CSS.
+const NAV =
+  "fixed inset-x-0 bottom-[env(safe-area-inset-bottom)] flex h-11 items-center justify-center min-[600px]:static min-[600px]:shrink-0";
+
+function Brand({ title }: { title?: string }) {
+  return (
+    <p data-testid="shell-brand" className="min-w-0 flex-1 basis-0 truncate text-sm">
+      <span className="font-semibold text-v2-foreground">skopia</span>
+      {title !== undefined && <span className="text-v2-muted"> · {title}</span>}
+    </p>
+  );
+}
+
+function Actions({ children }: { children?: ReactNode }) {
+  return <div className="flex flex-1 basis-0 justify-end">{children}</div>;
+}
 
 // Campos em que as setas do teclado movem o cursor e não trocam de painel.
 function isTextEntry(target: EventTarget | null): boolean {
@@ -45,25 +72,9 @@ function isTextEntry(target: EventTarget | null): boolean {
   );
 }
 
-function Chevron({ direction }: { direction: "left" | "right" }) {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      className="size-6"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d={direction === "left" ? "M15 6l-6 6 6 6" : "M9 6l6 6-6 6"} />
-    </svg>
-  );
-}
-
-// Carrossel horizontal, um painel por tela (SPEC-7). O índice no estado é a fonte da verdade
-// para o trilho, as setas, os pontos, o teclado e o swipe; o carrossel para nas pontas.
+// Carrossel horizontal, um painel por tela (SPEC-7), dentro do shell Cabine v2 (SPEC-64). O índice
+// no estado é a fonte da verdade para o trilho, o título da barra, as setas, os indicadores, o
+// teclado e o swipe; o carrossel para nas pontas.
 export function Carousel({
   panels,
   initialIndex = 0,
@@ -71,6 +82,7 @@ export function Carousel({
   onIndexChange,
   keyboardEnabled = true,
   inactive = false,
+  actions,
 }: CarouselProps) {
   const count = panels.length;
   const [internalIndex, setInternalIndex] = useState(() => clampIndex(initialIndex, count));
@@ -154,9 +166,17 @@ export function Carousel({
       <section
         aria-roledescription="carrossel"
         aria-label="Painéis"
-        className="flex h-dvh w-dvw items-center justify-center pt-[max(1rem,env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))]"
+        aria-hidden={inactive || undefined}
+        inert={inactive}
+        className="relative flex h-dvh w-dvw items-center justify-center pt-(--shell-inset-top) pr-(--shell-inset-right) pb-(--shell-inset-bottom) pl-(--shell-inset-left)"
       >
-        <p className="text-sm text-muted-foreground">Nenhum painel para mostrar.</p>
+        <div className={TOP_BAR}>
+          <div className="flex h-11 items-center gap-2">
+            <Brand />
+            <Actions>{actions}</Actions>
+          </div>
+        </div>
+        <p className="text-sm text-v2-muted">Nenhum painel para mostrar.</p>
       </section>
     );
   }
@@ -169,8 +189,54 @@ export function Carousel({
       inert={inactive}
       className="relative h-dvh w-dvw overflow-hidden"
     >
+      <div className={TOP_BAR}>
+        <div className="flex h-11 items-center gap-2">
+          <Brand title={panels[index].title} />
+          <nav aria-label="Navegação entre painéis" className={NAV}>
+            <button
+              type="button"
+              aria-label="Painel anterior"
+              disabled={index === 0}
+              onClick={() => goTo(index - 1)}
+              className={ARROW}
+            >
+              <ChevronIcon direction="left" />
+            </button>
+            {panels.map((panel, position) => {
+              const current = position === index;
+              return (
+                <button
+                  key={panel.id}
+                  type="button"
+                  aria-label={`Ir para o painel ${panel.title}`}
+                  aria-current={current ? "true" : undefined}
+                  onClick={() => goTo(position)}
+                  className={`${CONTROL} group rounded-full`}
+                >
+                  <span
+                    aria-hidden="true"
+                    data-testid="shell-indicator"
+                    className={`h-1.5 rounded-full transition-[width] duration-200 ease-out motion-reduce:transition-none motion-reduce:duration-0 ${current ? "w-4 bg-v2-accent" : "w-1.5 bg-v2-muted group-hover:bg-v2-foreground"}`}
+                  />
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              aria-label="Próximo painel"
+              disabled={index === count - 1}
+              onClick={() => goTo(index + 1)}
+              className={ARROW}
+            >
+              <ChevronIcon direction="right" />
+            </button>
+          </nav>
+          <Actions>{actions}</Actions>
+        </div>
+      </div>
+
       <div
-        className="flex h-full w-full touch-pan-y transition-transform duration-300 motion-reduce:transition-none"
+        className="flex h-full w-full touch-pan-y transition-transform duration-200 ease-out motion-reduce:transition-none motion-reduce:duration-0"
         style={{ transform: `translateX(-${index * 100}%)` }}
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
@@ -191,46 +257,6 @@ export function Carousel({
             </PanelErrorBoundary>
           </div>
         ))}
-      </div>
-
-      <button
-        type="button"
-        aria-label="Painel anterior"
-        disabled={index === 0}
-        onClick={() => goTo(index - 1)}
-        className={`${ARROW} left-[max(0.5rem,env(safe-area-inset-left))]`}
-      >
-        <Chevron direction="left" />
-      </button>
-      <button
-        type="button"
-        aria-label="Próximo painel"
-        disabled={index === count - 1}
-        onClick={() => goTo(index + 1)}
-        className={`${ARROW} right-[max(0.5rem,env(safe-area-inset-right))]`}
-      >
-        <Chevron direction="right" />
-      </button>
-
-      <div className="absolute bottom-[env(safe-area-inset-bottom)] left-1/2 z-10 flex -translate-x-1/2">
-        {panels.map((panel, position) => {
-          const current = position === index;
-          return (
-            <button
-              key={panel.id}
-              type="button"
-              aria-label={`Ir para o painel ${panel.title}`}
-              aria-current={current ? "true" : undefined}
-              onClick={() => goTo(position)}
-              className={`${CONTROL} group rounded-full`}
-            >
-              <span
-                aria-hidden="true"
-                className={`size-2.5 rounded-full ${current ? "bg-accent" : "bg-muted-foreground group-hover:bg-foreground"}`}
-              />
-            </button>
-          );
-        })}
       </div>
     </section>
   );

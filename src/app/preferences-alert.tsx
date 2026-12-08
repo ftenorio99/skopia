@@ -21,15 +21,15 @@ const FIELDS: Record<InvalidField, { name: string; fallback: string }> = {
   },
 };
 
-// Alerta de preferência inválida: uma linha por campo, num único role="alert", fixo no topo
-// e acima do carrossel. Deixa os cantos livres para "Configurações" e "Voltar". O valor
-// guardado não aparece.
+// Alerta de preferência inválida: uma linha por campo, num único role="alert", fixo logo abaixo
+// da barra superior do shell (--shell-notice-top) e acima do carrossel, no Cabine v2 (SPEC-64).
+// Fundo sólido, porque flutua sobre conteúdo. O valor guardado não aparece.
 export function PreferencesAlert({ invalid }: { invalid: readonly InvalidField[] }) {
   if (invalid.length === 0) return null;
   return (
     <div
       role="alert"
-      className="fixed top-[max(0.5rem,env(safe-area-inset-top))] left-1/2 z-30 flex w-[max(16rem,calc(100%-20rem))] max-w-[28rem] -translate-x-1/2 flex-col gap-2 rounded-card border border-border bg-card px-4 py-3 text-sm text-destructive"
+      className="fixed top-(--shell-notice-top) left-1/2 z-30 flex w-[28rem] max-w-[calc(100%-2rem)] -translate-x-1/2 flex-col gap-2 rounded-v2-card border border-v2-border bg-v2-canvas px-4 py-3 text-sm text-v2-danger"
     >
       {invalid.map((field) => (
         <p key={field}>
@@ -38,7 +38,7 @@ export function PreferencesAlert({ invalid }: { invalid: readonly InvalidField[]
           em{" "}
           <Link
             href="/settings"
-            className="underline underline-offset-2 focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="text-v2-foreground underline underline-offset-2 focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-v2-focus"
           >
             Configurações
           </Link>

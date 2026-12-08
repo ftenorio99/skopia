@@ -9,7 +9,8 @@ import { PanelDeck } from "./panel-deck";
 import { buildPanelRegistry } from "./panels";
 
 // Página inicial: o carrossel de painéis (SPEC-7), na ordem, com os ocultos e o painel inicial
-// das preferências (SPEC-10), e a camada do modo noturno (SPEC-25).
+// das preferências (SPEC-10), e a camada do modo noturno (SPEC-25). O fundo é o canvas e o fundo
+// atmosférico da identidade do Cabine v2 (SPEC-64).
 export default async function Home({
   searchParams,
 }: {
@@ -52,7 +53,7 @@ export default async function Home({
     typeof query.panel === "string" ? effectivePanels.findIndex((p) => p.id === query.panel) : -1;
   const effectiveInitialIndex = requestedIndex >= 0 ? requestedIndex : initialIndex;
   return (
-    <main className="relative h-dvh w-dvw overflow-hidden">
+    <main className="relative h-dvh w-dvw overflow-hidden bg-v2-backdrop">
       <h1 className="sr-only">skopia</h1>
       <PanelDeck
         userId={session.user.id}

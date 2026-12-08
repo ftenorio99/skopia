@@ -293,6 +293,7 @@ describe("parsePreferences", () => {
 });
 
 type FormFields = {
+  identity?: string;
   theme?: string;
   accent?: string;
   order?: string[];
@@ -315,6 +316,7 @@ type FormFields = {
 
 function form(fields: FormFields) {
   const data = new FormData();
+  if (fields.identity !== undefined) data.append("identity", fields.identity);
   if (fields.theme !== undefined) data.append("theme", fields.theme);
   if (fields.accent !== undefined) data.append("accent", fields.accent);
   for (const id of fields.order ?? []) data.append("order", id);
@@ -345,6 +347,7 @@ function form(fields: FormFields) {
 }
 
 const VALID: FormFields = {
+  identity: "cockpit",
   theme: "light",
   accent: "cyan",
   order: ["tasks", "today", "agenda"],
@@ -427,9 +430,40 @@ describe("parsePreferencesForm", () => {
         nightMode: DEFAULT_NIGHT_MODE,
         pomodoroDurations: DEFAULT_POMODORO_DURATIONS,
         productivityAlerts: DEFAULT_PRODUCTIVITY_ALERTS,
+        identity: "cockpit",
       },
     });
   });
+
+  it.each(["precision", "ambient", "cockpit"])(
+    "aceita a identidade %s e a devolve como guardada (CA22)",
+    (identity) => {
+      const result = parsePreferencesForm(form({ ...VALID, identity }), PANEL_IDS);
+      expect(result.ok && result.value.identity).toBe(identity);
+    },
+  );
+
+  it.each([
+    ["ausente", undefined],
+    ["vazia", ""],
+    ["desconhecida", "neon"],
+    ["maiúscula", "Cockpit"],
+    ["com espaço", " cockpit"],
+    ["com HTML", "<script>alert(1)</script>"],
+  ])("recusa a identidade %s (CA22)", (_name, identity) => {
+    expect(parsePreferencesForm(form({ ...VALID, identity }), PANEL_IDS)).toEqual({
+      ok: false,
+      reason: "a identidade visual escolhida é inválida",
+    });
+  });
+
+  it.each(["identity", "green", "blue", "amber", "violet", "cyan"])(
+    "aceita a cor de ação %s e a devolve como guardada (CA22)",
+    (accent) => {
+      const result = parsePreferencesForm(form({ ...VALID, accent }), PANEL_IDS);
+      expect(result.ok && result.value.accent).toBe(accent);
+    },
+  );
 
   it("aceita local do clima válido com vírgula decimal e nos limites exatos (CA3)", () => {
     const result = parsePreferencesForm(
@@ -462,6 +496,7 @@ describe("parsePreferencesForm", () => {
         nightMode: DEFAULT_NIGHT_MODE,
         pomodoroDurations: DEFAULT_POMODORO_DURATIONS,
         productivityAlerts: DEFAULT_PRODUCTIVITY_ALERTS,
+        identity: "cockpit",
       },
     });
 
@@ -532,8 +567,7 @@ describe("parsePreferencesForm", () => {
     ["tema ausente", { ...VALID, theme: undefined }, "o tema escolhido é inválido"],
     ["cor vazia", { ...VALID, accent: "" }, "a cor de ação escolhida é inválida"],
     ["cor ausente", { ...VALID, accent: undefined }, "a cor de ação escolhida é inválida"],
-    // SPEC-63 (CA5): "Cor da identidade" ainda não entra pelo formulário (#64).
-    ["cor da identidade", { ...VALID, accent: "identity" }, "a cor de ação escolhida é inválida"],
+    ["cor maiúscula", { ...VALID, accent: "Identity" }, "a cor de ação escolhida é inválida"],
     [
       "ordem com id repetido",
       { ...VALID, order: ["today", "today", "agenda", "tasks"] },
@@ -685,7 +719,13 @@ describe("parsePreferencesForm", () => {
     ],
     [
       "modo noturno sem os horários",
-      { theme: "light", accent: "cyan", order: ["tasks", "today", "agenda"], initial: "today" },
+      {
+        identity: "cockpit",
+        theme: "light",
+        accent: "cyan",
+        order: ["tasks", "today", "agenda"],
+        initial: "today",
+      },
       "o horário de início do modo noturno é inválido",
     ],
   ])("recusa %s (CA11, CA12)", (_, fields, reason) => {

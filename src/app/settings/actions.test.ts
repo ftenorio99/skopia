@@ -18,6 +18,7 @@ afterEach(() => {
 
 function validForm() {
   const data = new FormData();
+  data.append("identity", "ambient");
   data.append("theme", "light");
   data.append("accent", "blue");
   for (const id of ["tasks", "today", "agenda", "weather", "productivity", "spotify", "windy"])
@@ -59,6 +60,7 @@ test("grava no usuário da sessão e ignora um userId no formulário (CA15)", as
     nightMode: DEFAULT_NIGHT_MODE,
     pomodoroDurations: DEFAULT_POMODORO_DURATIONS,
     productivityAlerts: DEFAULT_PRODUCTIVITY_ALERTS,
+    identity: "ambient",
   });
 });
 

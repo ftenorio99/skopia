@@ -2,7 +2,9 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { clearPreferences, closeDb } from "./db";
 
-// Testes de ponta a ponta do carrossel (SPEC-7), logados, em 667 x 375 px com toque.
+// Testes de ponta a ponta do carrossel (SPEC-7), logados, em 667 x 375 px com toque. As setas da
+// tela só aparecem com mouse (SPEC-64): os testes que as usam rodam sem toque, onde o Chromium
+// responde `(hover: hover) and (pointer: fine)`.
 
 const TITLES = ["Hoje", "Agenda", "Tarefas", "Clima", "Produtividade", "Spotify", "Mapa Windy"];
 
@@ -100,11 +102,35 @@ test("as setas do teclado navegam", async ({ page }) => {
   await expectCurrent(page, 1);
 });
 
-test("as setas da tela navegam", async ({ page }) => {
-  await page.getByRole("button", { name: "Próximo painel" }).click();
-  await expectCurrent(page, 1);
-  await page.getByRole("button", { name: "Painel anterior" }).click();
-  await expectCurrent(page, 0);
+test.describe("com mouse", () => {
+  test.use({ hasTouch: false });
+
+  test("as setas da tela navegam", async ({ page }) => {
+    await page.getByRole("button", { name: "Próximo painel" }).click();
+    await expectCurrent(page, 1);
+    await page.getByRole("button", { name: "Painel anterior" }).click();
+    await expectCurrent(page, 0);
+  });
+
+  test("setas e pontos têm alvo de toque de pelo menos 44 px", async ({ page }) => {
+    const controls = [
+      page.getByRole("button", { name: "Painel anterior" }),
+      page.getByRole("button", { name: "Próximo painel" }),
+      ...TITLES.map((title) => page.getByRole("button", { name: `Ir para o painel ${title}` })),
+    ];
+    for (const control of controls) {
+      const box = await control.boundingBox();
+      expect(box?.width).toBeGreaterThanOrEqual(44);
+      expect(box?.height).toBeGreaterThanOrEqual(44);
+    }
+  });
+
+  test("as setas ficam desabilitadas nas pontas", async ({ page }) => {
+    await expect(page.getByRole("button", { name: "Painel anterior" })).toBeDisabled();
+    await page.getByRole("button", { name: "Ir para o painel Mapa Windy" }).click();
+    await expectCurrent(page, 6);
+    await expect(page.getByRole("button", { name: "Próximo painel" })).toBeDisabled();
+  });
 });
 
 test("tocar no terceiro ponto mostra o painel Tarefas", async ({ page }) => {
@@ -116,30 +142,15 @@ test("tocar no terceiro ponto mostra o painel Tarefas", async ({ page }) => {
 });
 
 test("para nas duas pontas", async ({ page }) => {
-  await expect(page.getByRole("button", { name: "Painel anterior" })).toBeDisabled();
   await page.keyboard.press("ArrowLeft");
   await swipe(panel(page, 0), 200);
   await expectCurrent(page, 0);
 
   await page.getByRole("button", { name: "Ir para o painel Mapa Windy" }).click();
   await expectCurrent(page, 6);
-  await expect(page.getByRole("button", { name: "Próximo painel" })).toBeDisabled();
   await page.keyboard.press("ArrowRight");
   await swipe(panel(page, 6), -200);
   await expectCurrent(page, 6);
-});
-
-test("setas e pontos têm alvo de toque de pelo menos 44 px", async ({ page }) => {
-  const controls = [
-    page.getByRole("button", { name: "Painel anterior" }),
-    page.getByRole("button", { name: "Próximo painel" }),
-    ...TITLES.map((title) => page.getByRole("button", { name: `Ir para o painel ${title}` })),
-  ];
-  for (const control of controls) {
-    const box = await control.boundingBox();
-    expect(box?.width).toBeGreaterThanOrEqual(44);
-    expect(box?.height).toBeGreaterThanOrEqual(44);
-  }
 });
 
 type Box = { x: number; y: number; width: number; height: number };
@@ -154,6 +165,9 @@ function overlaps(a: Box, b: Box): boolean {
 }
 
 test.describe("isolamento de falhas por painel (SPEC-50)", () => {
+  // Com mouse, para as setas da tela entrarem na conferência de sobreposição (SPEC-64).
+  test.use({ hasTouch: false });
+
   test("isola falha no painel Clima, registra no console, respeita layout 667x375, navega e recupera sem recarregar (CA1, CA2, CA3, CA4, CA6, CA8)", async ({
     page,
   }) => {

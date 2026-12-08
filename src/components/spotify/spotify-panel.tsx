@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
+import { PANEL_FRAME_CLASS } from "@/components/carousel/panel-frame";
 import { usePanelScope } from "@/components/runtime/panel-scope";
 import { SourceStatus } from "@/components/runtime/source-status";
 import { useSource } from "@/components/runtime/use-source";
@@ -453,7 +454,7 @@ export function SpotifyPanel() {
   return (
     <section
       aria-label="Spotify"
-      className="relative flex h-full flex-col justify-center overflow-hidden pt-[max(0.5rem,env(safe-area-inset-top))] pr-[calc(max(0.5rem,env(safe-area-inset-right))+3rem)] pb-[calc(env(safe-area-inset-bottom)+2.75rem)] pl-[calc(max(0.5rem,env(safe-area-inset-left))+3rem)] portrait:pt-[calc(env(safe-area-inset-top)+4rem)]"
+      className={`relative flex h-full flex-col justify-center overflow-hidden ${PANEL_FRAME_CLASS}`}
     >
       <div className="mx-auto flex h-full max-h-120 w-full max-w-2xl flex-col justify-between gap-2 rounded-base border border-border bg-card p-3 sm:p-4">
         <header className="flex min-w-0 items-center gap-2 pr-28 portrait:pr-0">

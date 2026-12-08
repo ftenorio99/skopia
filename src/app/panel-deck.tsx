@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 
+import { GearIcon } from "@/components/cabine-v2/icons";
 import { Carousel, type Panel } from "@/components/carousel/carousel";
 import { clampIndex } from "@/components/carousel/carousel-state";
 import { NightModeLayer } from "@/components/night-mode/night-mode-layer";
@@ -19,7 +20,9 @@ import {
 import type { ProductivityResponse } from "@/lib/productivity/types";
 import type { WeatherLocation } from "@/lib/preferences/weather-location";
 
-import { GHOST_LINK_CLASS } from "./ghost-link";
+// Engrenagem do shell (SPEC-64): link para /settings com alvo de 44 px e ícone sem texto visível.
+const SETTINGS_LINK_CLASS =
+  "flex size-11 items-center justify-center rounded-v2-control text-v2-muted hover:text-v2-foreground focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-v2-focus";
 
 type PanelDeckProps = {
   userId: string;
@@ -68,6 +71,13 @@ export function PanelDeck({
         onIndexChange={setIndex}
         keyboardEnabled={!active}
         inactive={active}
+        actions={
+          active && now ? undefined : (
+            <Link href="/settings" aria-label="Configurações" className={SETTINGS_LINK_CLASS}>
+              <GearIcon />
+            </Link>
+          )
+        }
       />
       <ProductivityAlertObserver
         userId={userId}
@@ -77,14 +87,8 @@ export function PanelDeck({
         initialProductivity={initialProductivity}
         onOpenProductivity={productivityIndex >= 0 ? () => setIndex(productivityIndex) : undefined}
       />
-      {active && now ? (
+      {active && now && (
         <NightModeLayer now={now} weatherLocation={weatherLocation} userId={userId} />
-      ) : (
-        <div className="absolute top-[max(0.5rem,env(safe-area-inset-top))] right-[max(0.5rem,env(safe-area-inset-right))] z-20">
-          <Link href="/settings" className={GHOST_LINK_CLASS}>
-            Configurações
-          </Link>
-        </div>
       )}
     </RefreshRuntimeProvider>
   );

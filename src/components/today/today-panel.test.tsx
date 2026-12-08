@@ -37,6 +37,14 @@ function stubFetch({ events = [], tasks = [] }: MockData = {}) {
   return fetchMock;
 }
 
+// O relógio principal tem os dois-pontos num <span> (cor do `precision`, SPEC-65): o texto
+// fica dividido em nós, então ele é procurado pelo textContent do <time>.
+function getTime(text: string) {
+  return screen.getByText(
+    (_, element) => element?.tagName === "TIME" && element.textContent === text,
+  );
+}
+
 function renderToday(
   clocks: Parameters<typeof TodayPanel>[0]["clocks"] = [],
   weatherLocation: Parameters<typeof TodayPanel>[0]["weatherLocation"] = null,
@@ -106,10 +114,10 @@ describe("TodayPanel", () => {
     const expectedTime = formatClockTime(fixed);
     const expectedDate = formatTodayDate(fixed);
 
-    const timeEl = screen.getByText(expectedTime);
+    const timeEl = getTime(expectedTime);
     expect(timeEl.tagName).toBe("TIME");
     expect(timeEl.className).toContain("tabular-nums");
-    expect(timeEl.className).toContain("font-mono");
+    expect(timeEl.className).toContain("font-v2-display");
     expect(screen.getByText(expectedDate)).toBeTruthy();
     expect(screen.queryByRole("list", { name: "Relógios de outros fusos" })).toBeNull();
   });
@@ -147,7 +155,7 @@ describe("TodayPanel", () => {
     renderToday([{ timeZone: secondaryZone, label: "Kiritimati" }]);
     await flush();
 
-    expect(screen.getByText(formatClockTime(start))).toBeTruthy();
+    expect(getTime(formatClockTime(start))).toBeTruthy();
     expect(screen.getByText(formatClockTime(start, secondaryZone))).toBeTruthy();
 
     act(() => {
@@ -155,7 +163,7 @@ describe("TodayPanel", () => {
     });
 
     const next = new Date("2026-01-15T13:31:00Z");
-    expect(screen.getByText(formatClockTime(next))).toBeTruthy();
+    expect(getTime(formatClockTime(next))).toBeTruthy();
     expect(screen.getByText(formatClockTime(next, secondaryZone))).toBeTruthy();
   });
 
@@ -279,5 +287,28 @@ describe("TodayPanel", () => {
     expect(within(card).getByText("Alinhamento")).toBeTruthy();
     expect(within(card).getByText("Em 14 min")).toBeTruthy();
     expect(agendaCalls()).toBe(1);
+  });
+
+  it("separa a coluna do tempo da área complementar, com os decorativos fora da árvore de acessibilidade (SPEC-65)", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-01-15T10:30:00-03:00"));
+    stubFetch();
+
+    renderToday([{ timeZone: "America/New_York", label: "Nova York" }]);
+    await flush();
+
+    const time = screen.getByTestId("today-time");
+    const complement = screen.getByTestId("today-complement");
+    expect(
+      within(time).getByText((_, el) => el?.tagName === "TIME" && el.textContent === "10:30"),
+    ).toBeTruthy();
+    expect(within(time).getByRole("list", { name: "Relógios de outros fusos" })).toBeTruthy();
+    expect(within(complement).getByRole("region", { name: "Próximo compromisso" })).toBeTruthy();
+    expect(within(complement).getByRole("region", { name: "Tarefas do dia" })).toBeTruthy();
+
+    const decorative = screen
+      .getByTestId("today-clock-module")
+      .querySelectorAll("span[aria-hidden='true']");
+    expect(decorative).toHaveLength(2);
   });
 });

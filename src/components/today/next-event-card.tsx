@@ -2,12 +2,17 @@
 
 import Link from "next/link";
 
-import { GHOST_LINK_CLASS } from "@/app/ghost-link";
 import { describeAgendaFailure } from "@/components/agenda/agenda-panel";
 import { SourceStatus } from "@/components/runtime/source-status";
 import { useSource } from "@/components/runtime/use-source";
 import { currentMonthInSaoPaulo, formatEventTime } from "@/lib/agenda/calendar";
 import { getAgendaSource } from "@/lib/agenda/source";
+import {
+  TODAY_CARD_CLASS,
+  TODAY_CARD_HEADER_CLASS,
+  TODAY_CARD_TITLE_CLASS,
+  V2_GHOST_LINK_CLASS,
+} from "@/lib/cabine-v2/classes";
 import { formatEventStatus, nextEvent } from "@/lib/today/next-event";
 
 export function NextEventCard({ now }: { now: Date | null }) {
@@ -20,27 +25,24 @@ export function NextEventCard({ now }: { now: Date | null }) {
   const statusText = result ? formatEventStatus(result) : null;
 
   return (
-    <section
-      aria-label="Próximo compromisso"
-      className="flex min-w-0 flex-col justify-between gap-1 rounded-card border border-border bg-card px-3.5 py-2"
-    >
-      <h3 className="text-xs tracking-[0.08em] text-muted-foreground uppercase">
-        Próximo compromisso
-      </h3>
+    <section aria-label="Próximo compromisso" className={TODAY_CARD_CLASS}>
+      <div className={TODAY_CARD_HEADER_CLASS}>
+        <h3 className={TODAY_CARD_TITLE_CLASS}>Próximo compromisso</h3>
+      </div>
 
       {result?.kind === "empty" && (
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm text-v2-muted">
           {result.reason === "no-events" ? "Sem eventos hoje." : "Agenda encerrada por hoje."}
         </p>
       )}
 
       {result?.kind === "event" && (
         <div className="min-w-0">
-          <p className="truncate text-sm text-foreground" title={result.event.title}>
+          <p className="truncate text-sm text-v2-foreground" title={result.event.title}>
             {result.event.title}
           </p>
           <div className="flex items-center gap-2 text-xs">
-            <span className="font-mono text-muted-foreground tabular-nums">
+            <span className="font-mono text-v2-muted tabular-nums">
               {formatEventTime(
                 result.status === "all-day" ? { ...result.event, allDay: true } : result.event,
               )}
@@ -48,7 +50,7 @@ export function NextEventCard({ now }: { now: Date | null }) {
             {statusText && (
               <span
                 className={
-                  result.status === "ongoing" ? "font-medium text-accent" : "text-muted-foreground"
+                  result.status === "ongoing" ? "font-medium text-v2-accent" : "text-v2-muted"
                 }
               >
                 {statusText}
@@ -59,16 +61,16 @@ export function NextEventCard({ now }: { now: Date | null }) {
       )}
 
       <div className="flex min-h-6 flex-wrap items-center justify-between gap-2">
-        <SourceStatus snapshot={snapshot} />
+        <SourceStatus snapshot={snapshot} palette="v2" />
         {failure && (
           <div className="flex min-w-0 items-center gap-2">
             {failure.message && (
-              <p role="alert" className="min-w-0 text-xs text-destructive">
+              <p role="alert" className="min-w-0 text-xs text-v2-danger">
                 {failure.message}
               </p>
             )}
             {failure.action === "login" && (
-              <Link href="/login" className={`${GHOST_LINK_CLASS} shrink-0`}>
+              <Link href="/login" className={`${V2_GHOST_LINK_CLASS} shrink-0`}>
                 Entrar
               </Link>
             )}
@@ -76,7 +78,7 @@ export function NextEventCard({ now }: { now: Date | null }) {
               <button
                 type="button"
                 onClick={refresh}
-                className={`${GHOST_LINK_CLASS} shrink-0 whitespace-nowrap`}
+                className={`${V2_GHOST_LINK_CLASS} shrink-0 whitespace-nowrap`}
               >
                 Tentar de novo
               </button>

@@ -3,6 +3,13 @@
 /* Ponteiro fino com hover (mouse ou trackpad): as setas do carrossel só aparecem aí (SPEC-64). */
 @custom-variant mouse (@media (hover: hover) and (pointer: fine));
 
+/* Identidade do Cabine v2 (SPEC-65): `precision:`, `ambient:` e `cockpit:` aplicam a expressão
+   da identidade sobre os mesmos elementos, pelo `data-identity` do próprio elemento ou de um
+   ancestral (em geral, o <html>). */
+@custom-variant precision (&:where([data-identity="precision"], [data-identity="precision"] *));
+@custom-variant ambient (&:where([data-identity="ambient"], [data-identity="ambient"] *));
+@custom-variant cockpit (&:where([data-identity="cockpit"], [data-identity="cockpit"] *));
+
 /* Tokens do design system "Cabine" (docs/design.md). Nenhum componente usa cor solta:
    tudo passa por estas variáveis, expostas ao Tailwind pelo @theme abaixo. */
 

@@ -80,7 +80,8 @@ test("salvar grava as preferências, aplica tema e cor sem recarregar e / segue 
 }) => {
   await page.goto("/settings");
   await expect(page.getByRole("radio", { name: "Escuro" })).toBeChecked();
-  await expect(page.getByRole("radio", { name: "Verde" })).toBeChecked();
+  // Sem cor guardada, vale "Cor da identidade" (SPEC-64, CA21).
+  await expect(page.getByRole("radio", { name: "Cor da identidade" })).toBeChecked();
 
   await page.getByRole("radio", { name: "Claro" }).check();
   await page.getByRole("radio", { name: "Azul" }).check();
@@ -205,7 +206,7 @@ test("tema inválido no banco: padrão no tema, cor salva, alerta e / navegável
   expect(state.classes).toContain("dark");
   expect(state).toMatchObject({ accent: "blue", accentVar: "#5c9dff" });
 
-  await page.getByRole("button", { name: "Próximo painel" }).click();
+  await page.getByRole("button", { name: "Ir para o painel Agenda" }).click();
   await expect.poll(() => currentDot(page)).toBe("Ir para o painel Agenda");
 
   await preferenceAlert(page).getByRole("link", { name: "Configurações" }).click();
@@ -220,7 +221,8 @@ test("com campos inválidos, /settings vem com o padrão e salvar faz o alerta s
 
   await expect(preferenceAlert(page).locator("p")).toHaveCount(2);
   await expect(page.getByRole("radio", { name: "Claro" })).toBeChecked();
-  await expect(page.getByRole("radio", { name: "Verde" })).toBeChecked();
+  // Cor inválida vale "Cor da identidade" no v2 (SPEC-63, `accentChoice`; SPEC-64, CA21).
+  await expect(page.getByRole("radio", { name: "Cor da identidade" })).toBeChecked();
   await expect(page.getByRole("radio", { name: "Hoje inicial" })).toBeChecked();
 
   await page.getByRole("button", { name: "Salvar" }).click();
@@ -230,7 +232,7 @@ test("com campos inválidos, /settings vem com o padrão e salvar faz o alerta s
   expect(await getPreferenceRows()).toEqual([
     {
       theme: "light",
-      accent: "green",
+      accent: "identity",
       panels: {
         order: ["today", "agenda", "tasks", "weather", "productivity", "spotify", "windy"],
         hidden: [],

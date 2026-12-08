@@ -94,6 +94,12 @@ export async function getPreferenceRows() {
     select theme, accent, panels, clocks from user_preferences`;
 }
 
+// Dono, identidade e cor de ação de cada linha de preferências (SPEC-64).
+export async function getIdentityRows() {
+  return sql()<{ userId: string; identity: string | null; accent: string | null }[]>`
+    select user_id as "userId", identity, accent from user_preferences order by user_id`;
+}
+
 // Local do clima gravado, ou null se a coluna estiver nula ou a linha não existir.
 export async function getWeatherLocation(): Promise<unknown> {
   const [row] = await sql()<{ weatherLocation: unknown }[]>`

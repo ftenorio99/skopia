@@ -279,8 +279,12 @@ async function stylesheetsOf(page: Page, path: string) {
   return [html, ...sheets].join("\n");
 }
 
-test("as fontes display não chegam a /, /settings nem /login (CA16)", async ({ page, browser }) => {
-  for (const path of ["/", "/settings"]) {
+// SPEC-64 (CA32): /settings passa a citar as três, para as miniaturas do seletor.
+test("as fontes display não chegam a / nem /login, só a /settings e /cabine-v2 (CA16, CA32 da SPEC-64)", async ({
+  page,
+  browser,
+}) => {
+  for (const path of ["/"]) {
     const content = await stylesheetsOf(page, path);
     for (const family of ["JetBrains Mono", "Geist", "Newsreader"]) {
       expect(content.includes(family), `${path} cita ${family}`).toBe(false);
@@ -294,10 +298,12 @@ test("as fontes display não chegam a /, /settings nem /login (CA16)", async ({ 
   }
   await anonymous.close();
 
-  // Controle: a própria amostra cita as três.
-  const specimen = await stylesheetsOf(page, "/cabine-v2");
-  for (const family of ["JetBrains Mono", "Geist", "Newsreader"]) {
-    expect(specimen.includes(family), `/cabine-v2 cita ${family}`).toBe(true);
+  // A amostra e o seletor de /settings citam as três.
+  for (const path of ["/cabine-v2", "/settings"]) {
+    const content = await stylesheetsOf(page, path);
+    for (const family of ["JetBrains Mono", "Geist", "Newsreader"]) {
+      expect(content.includes(family), `${path} cita ${family}`).toBe(true);
+    }
   }
 });
 

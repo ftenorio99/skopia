@@ -125,65 +125,70 @@ async function box(locator: Locator) {
   return bounds!;
 }
 
-test("cabe em 667 x 375 px, sem rolagem e sem cobrir o carrossel (CA16)", async ({ page }) => {
-  const tasks = upcomingTasks(9);
-  await setKairoState({ tasks, lists: [kairoList("home", "Casa")] });
-  await page.goto("/");
-  await openTasks(page);
-  await expect(items(page)).toHaveCount(4);
+// Com mouse, para as setas da tela entrarem na conferência (SPEC-64).
+test.describe("com mouse", () => {
+  test.use({ hasTouch: false });
 
-  await setKairoState({ tasks, tasksStatus: 503 });
-  await page.clock.fastForward(INTERVAL_MS);
-  await expect(alert(page)).toHaveText("O kairo não respondeu.");
-  await expect(tasksPanel(page).getByText("1 de 3")).toBeVisible();
+  test("cabe em 667 x 375 px, sem rolagem e sem cobrir o carrossel (CA16)", async ({ page }) => {
+    const tasks = upcomingTasks(9);
+    await setKairoState({ tasks, lists: [kairoList("home", "Casa")] });
+    await page.goto("/");
+    await openTasks(page);
+    await expect(items(page)).toHaveCount(4);
 
-  const root = tasksPanel(page).locator(":scope > div");
-  const sizes = await root.evaluate((element) => ({
-    scrollHeight: element.scrollHeight,
-    clientHeight: element.clientHeight,
-    scrollWidth: element.scrollWidth,
-    clientWidth: element.clientWidth,
-  }));
-  expect(sizes.scrollHeight).toBe(sizes.clientHeight);
-  expect(sizes.scrollWidth).toBe(sizes.clientWidth);
+    await setKairoState({ tasks, tasksStatus: 503 });
+    await page.clock.fastForward(INTERVAL_MS);
+    await expect(alert(page)).toHaveText("O kairo não respondeu.");
+    await expect(tasksPanel(page).getByText("1 de 3")).toBeVisible();
 
-  const footer = tasksPanel(page).getByTestId("tasks-footer");
-  const content = [
-    ...(await tasksPanel(page)
-      .getByRole("group", { name: "Filtros de tarefas" })
-      .getByRole("button")
-      .all()),
-    ...(await items(page).all()),
-    footer,
-    // O que está dentro da barra também, para nada vazar dela.
-    footer.getByRole("button", { name: "Página anterior" }),
-    footer.getByRole("button", { name: "Próxima página" }),
-    status(page),
-    alert(page),
-    retry(page),
-  ];
-  const controls = [
-    page.getByRole("button", { name: "Painel anterior" }),
-    page.getByRole("button", { name: "Próximo painel" }),
-    ...(await page.getByRole("button", { name: /^Ir para o painel/ }).all()),
-    page.getByRole("link", { name: "Configurações" }),
-  ];
-  expect(content).toHaveLength(13);
-  expect(controls).toHaveLength(10);
+    const root = tasksPanel(page).locator(":scope > div");
+    const sizes = await root.evaluate((element) => ({
+      scrollHeight: element.scrollHeight,
+      clientHeight: element.clientHeight,
+      scrollWidth: element.scrollWidth,
+      clientWidth: element.clientWidth,
+    }));
+    expect(sizes.scrollHeight).toBe(sizes.clientHeight);
+    expect(sizes.scrollWidth).toBe(sizes.clientWidth);
 
-  for (const element of content) {
-    const bounds = await box(element);
-    expect(bounds.x).toBeGreaterThanOrEqual(0);
-    expect(bounds.y).toBeGreaterThanOrEqual(0);
-    expect(bounds.x + bounds.width).toBeLessThanOrEqual(667);
-    expect(bounds.y + bounds.height).toBeLessThanOrEqual(375);
-    for (const control of controls) {
-      expect(intersects(bounds, await box(control))).toBe(false);
+    const footer = tasksPanel(page).getByTestId("tasks-footer");
+    const content = [
+      ...(await tasksPanel(page)
+        .getByRole("group", { name: "Filtros de tarefas" })
+        .getByRole("button")
+        .all()),
+      ...(await items(page).all()),
+      footer,
+      // O que está dentro da barra também, para nada vazar dela.
+      footer.getByRole("button", { name: "Página anterior" }),
+      footer.getByRole("button", { name: "Próxima página" }),
+      status(page),
+      alert(page),
+      retry(page),
+    ];
+    const controls = [
+      page.getByRole("button", { name: "Painel anterior" }),
+      page.getByRole("button", { name: "Próximo painel" }),
+      ...(await page.getByRole("button", { name: /^Ir para o painel/ }).all()),
+      page.getByRole("link", { name: "Configurações" }),
+    ];
+    expect(content).toHaveLength(13);
+    expect(controls).toHaveLength(10);
+
+    for (const element of content) {
+      const bounds = await box(element);
+      expect(bounds.x).toBeGreaterThanOrEqual(0);
+      expect(bounds.y).toBeGreaterThanOrEqual(0);
+      expect(bounds.x + bounds.width).toBeLessThanOrEqual(667);
+      expect(bounds.y + bounds.height).toBeLessThanOrEqual(375);
+      for (const control of controls) {
+        expect(intersects(bounds, await box(control))).toBe(false);
+      }
     }
-  }
-  for (const item of await items(page).all()) {
-    expect((await box(item)).height).toBeGreaterThanOrEqual(48);
-  }
+    for (const item of await items(page).all()) {
+      expect((await box(item)).height).toBeGreaterThanOrEqual(48);
+    }
+  });
 });
 
 test.describe("em retrato, 390 px de largura", () => {
@@ -216,9 +221,8 @@ test.describe("em retrato, 390 px de largura", () => {
     expect(
       await alert(page).evaluate((element) => element.scrollWidth <= element.clientWidth),
     ).toBe(true);
+    // Na viewport estreita, o shell não tem setas (SPEC-64).
     const controls = [
-      page.getByRole("button", { name: "Painel anterior" }),
-      page.getByRole("button", { name: "Próximo painel" }),
       ...(await page.getByRole("button", { name: /^Ir para o painel/ }).all()),
       page.getByRole("link", { name: "Configurações" }),
     ];

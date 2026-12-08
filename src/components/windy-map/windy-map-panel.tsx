@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 import { GHOST_LINK_CLASS } from "@/app/ghost-link";
+import { PANEL_FRAME_CLASS } from "@/components/carousel/panel-frame";
 import { usePanelScope } from "@/components/runtime/panel-scope";
 import type { WeatherLocation } from "@/lib/preferences/weather-location";
 import {
@@ -16,8 +17,7 @@ export const WINDY_LOAD_TIMEOUT_MS = 15_000;
 export const WINDY_IFRAME_SANDBOX =
   "allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox";
 
-const PANEL_SECTION_CLASS =
-  "relative flex h-full flex-col overflow-hidden pt-[max(0.5rem,env(safe-area-inset-top))] pr-[calc(max(0.5rem,env(safe-area-inset-right))+3rem)] pb-[calc(env(safe-area-inset-bottom)+2.75rem)] pl-[calc(max(0.5rem,env(safe-area-inset-left))+3rem)] portrait:pt-[calc(env(safe-area-inset-top)+4rem)]";
+const PANEL_SECTION_CLASS = `relative flex h-full flex-col overflow-hidden ${PANEL_FRAME_CLASS}`;
 
 type LoadStatus = "loading" | "loaded" | "timeout";
 

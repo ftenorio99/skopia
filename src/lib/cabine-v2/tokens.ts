@@ -21,6 +21,9 @@ export const COLOR_TOKENS = [
 export type ColorToken = (typeof COLOR_TOKENS)[number];
 
 export type Palette = Record<ColorToken, string> & {
+  // Cor mais extrema do fundo atmosférico (SPEC-64). Fica fora de COLOR_TOKENS: não é cor de
+  // componente, só o limite do --v2-backdrop, e entra no teste de contraste.
+  atmosphere: string;
   "radius-card": string;
   "radius-control": string;
   "display-weight": string;
@@ -41,6 +44,7 @@ export const PALETTES: Record<Identity, Record<Theme, Palette>> = {
       "on-accent": "oklch(0.17 0.02 58)",
       danger: "oklch(0.68 0.19 25)",
       "on-danger": "oklch(0.17 0.02 25)",
+      atmosphere: "oklch(0.205 0.004 60)",
       "radius-card": "5px",
       "radius-control": "4px",
       "display-weight": "700",
@@ -58,6 +62,7 @@ export const PALETTES: Record<Identity, Record<Theme, Palette>> = {
       "on-accent": "oklch(0.99 0.003 80)",
       danger: "oklch(0.5 0.18 28)",
       "on-danger": "oklch(0.99 0.003 80)",
+      atmosphere: "oklch(0.985 0.003 80)",
       "radius-card": "5px",
       "radius-control": "4px",
       "display-weight": "700",
@@ -77,6 +82,7 @@ export const PALETTES: Record<Identity, Record<Theme, Palette>> = {
       "on-accent": "oklch(0.2 0.04 290)",
       danger: "oklch(0.74 0.15 22)",
       "on-danger": "oklch(0.2 0.04 290)",
+      atmosphere: "oklch(0.245 0.055 322)",
       "radius-card": "24px",
       "radius-control": "16px",
       "display-weight": "200",
@@ -94,6 +100,7 @@ export const PALETTES: Record<Identity, Record<Theme, Palette>> = {
       "on-accent": "oklch(0.99 0.004 300)",
       danger: "oklch(0.5 0.18 25)",
       "on-danger": "oklch(0.99 0.004 300)",
+      atmosphere: "oklch(0.975 0.012 60)",
       "radius-card": "24px",
       "radius-control": "16px",
       "display-weight": "200",
@@ -113,6 +120,7 @@ export const PALETTES: Record<Identity, Record<Theme, Palette>> = {
       "on-accent": "oklch(0.18 0.03 280)",
       danger: "oklch(0.7 0.18 22)",
       "on-danger": "oklch(0.18 0.03 280)",
+      atmosphere: "oklch(0.235 0.04 272)",
       "radius-card": "18px",
       "radius-control": "12px",
       "display-weight": "300",
@@ -130,6 +138,7 @@ export const PALETTES: Record<Identity, Record<Theme, Palette>> = {
       "on-accent": "oklch(0.99 0.004 265)",
       danger: "oklch(0.5 0.18 25)",
       "on-danger": "oklch(0.99 0.004 265)",
+      atmosphere: "oklch(0.99 0.004 265)",
       "radius-card": "18px",
       "radius-control": "12px",
       "display-weight": "300",

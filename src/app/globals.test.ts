@@ -61,6 +61,7 @@ test("html e body recebem background-color: var(--background) (CA6)", () => {
 
 const V2_PALETTE_TOKENS = [
   ...COLOR_TOKENS,
+  "atmosphere",
   "radius-card",
   "radius-control",
   "display-weight",
@@ -185,8 +186,119 @@ test("contraste das cinco cores explícitas em cada uma das seis paletas (CA12)"
   }
 });
 
-// Arquivos que podem usar os tokens do Cabine v2 enquanto nenhuma tela os adotou (CA9).
-const V2_ALLOWED = [/^src\/app\/globals\.css$/, /^src\/app\/cabine-v2\//, /^src\/lib\/cabine-v2\//];
+// Fundo atmosférico (SPEC-64, CA13 e CA14): a cor mais extrema do gradiente, testada como fundo.
+test("cada paleta define --v2-atmosphere em oklch() e cada identidade, um --v2-backdrop só de gradientes (CA13)", () => {
+  for (const [identity, theme] of PALETTE_CASES) {
+    const value = v2Palette(identity, theme)("atmosphere") ?? "";
+    expect(value, `${identity}/${theme}`).toMatch(/^oklch\(/);
+    expect(isInSrgbGamut(parseOklch(value)), `${identity}/${theme}`).toBe(true);
+    expect(value).toBe(PALETTES[identity][theme].atmosphere);
+  }
+  const kinds = {
+    precision: "repeating-linear-gradient(",
+    ambient: "linear-gradient(",
+    cockpit: "radial-gradient(",
+  };
+  for (const { code: identity } of IDENTITIES) {
+    const backdrop = token(block(`[data-identity="${identity}"]`), "v2-backdrop") ?? "";
+    expect(backdrop.startsWith(kinds[identity]), `${identity}: ${backdrop}`).toBe(true);
+    expect(backdrop).not.toMatch(/url\(/);
+    // Só o canvas e a atmosfera da própria paleta entram no gradiente.
+    const colors = backdrop.match(/var\(--[a-z0-9-]+\)|#[0-9a-f]+|oklch\(|rgb/gi) ?? [];
+    expect(new Set(colors)).toEqual(new Set(["var(--v2-canvas)", "var(--v2-atmosphere)"]));
+  }
+});
+
+test("contraste dos tokens v2 sobre a atmosfera, inclusive as cores explícitas e a superfície translúcida (CA13)", () => {
+  for (const [identity, theme] of PALETTE_CASES) {
+    const get = (name: string) => v2Palette(identity, theme)(name) ?? "";
+    const canvas = resolveColor(get("canvas"));
+    const atmosphere = resolveColor(get("atmosphere"), canvas);
+    const label = (fg: string) => `${identity}/${theme} ${fg} sobre atmosphere`;
+    for (const fg of ["foreground", "muted", "accent", "danger"]) {
+      expectContrast(label(fg), get(fg), atmosphere, 4.5, atmosphere);
+    }
+    expectContrast(label("focus"), get("accent"), atmosphere, 3, atmosphere);
+    for (const { code: color } of ACCENTS) {
+      const accent = v2Explicit(theme, color)("accent") ?? "";
+      expectContrast(label(color), accent, atmosphere, 4.5, atmosphere);
+      expectContrast(label(`foco ${color}`), accent, atmosphere, 3, atmosphere);
+    }
+    const surface = resolveColor(get("surface"), atmosphere);
+    for (const fg of ["foreground", "muted"]) {
+      expectContrast(
+        `${identity}/${theme} ${fg} sobre surface na atmosphere`,
+        get(fg),
+        surface,
+        4.5,
+        surface,
+      );
+    }
+  }
+});
+
+test("os tokens v1 dos painéis têm 4,5:1 sobre o canvas e a atmosfera de cada paleta v2 (CA14)", () => {
+  for (const [identity, theme] of PALETTE_CASES) {
+    const get = (name: string) => v2Palette(identity, theme)(name) ?? "";
+    const v1 = block(theme === "dark" ? ".dark" : ":root");
+    const canvas = resolveColor(get("canvas"));
+    const backgrounds = { canvas, atmosphere: resolveColor(get("atmosphere"), canvas) };
+    const v1Colors: [string, string][] = [
+      ["--foreground", token(v1, "foreground") ?? ""],
+      ["--muted-foreground", token(v1, "muted-foreground") ?? ""],
+      ["--destructive", token(v1, "destructive") ?? ""],
+      ...ACCENTS.map(
+        ({ code }) =>
+          [`--accent ${code}`, EXPECTED[code][theme as "light" | "dark"]] as [string, string],
+      ),
+    ];
+    for (const [bgName, bg] of Object.entries(backgrounds)) {
+      for (const [name, value] of v1Colors) {
+        expectContrast(`${identity}/${theme} v1 ${name} sobre ${bgName}`, value, bg, 4.5, bg);
+      }
+    }
+  }
+});
+
+// Reserva do shell do carrossel (SPEC-64, CA9): todo painel usa a moldura comum.
+test("as variáveis --shell-* existem nas duas formas, e nenhum painel mantém a moldura antiga (CA9)", () => {
+  const root = css.match(/\n:root \{([^}]*)\}/)?.[1] ?? "";
+  for (const name of ["inset-top", "inset-right", "inset-bottom", "inset-left", "notice-top"]) {
+    expect(token(root, `shell-${name}`), `--shell-${name}`).toBeDefined();
+  }
+  expect(css).toMatch(/@media \(width >= 600px\) \{\s*:root \{\s*--shell-inset-bottom:/);
+
+  const frame = readFileSync(
+    resolve(process.cwd(), "src/components/carousel/panel-frame.ts"),
+    "utf8",
+  );
+  for (const side of ["top", "right", "bottom", "left"]) {
+    expect(frame).toContain(`--shell-inset-${side}`);
+  }
+  const oldFrame =
+    /\+3rem\)\]|\+2\.75rem\)\]|portrait:pt-\[calc\(env\(safe-area-inset-top\)\+4rem\)\]/;
+  const offenders = sourceFiles(resolve(process.cwd(), "src/components"))
+    .map((path) => relative(process.cwd(), path).split(sep).join("/"))
+    .filter((path) => !/\.test\.tsx?$/.test(path))
+    .filter((path) => oldFrame.test(readFileSync(path, "utf8")));
+  expect(offenders).toEqual([]);
+});
+
+// Arquivos que podem usar os tokens do Cabine v2: os da SPEC-63 e as telas que já adotaram o
+// v2 (SPEC-64: o shell do carrossel e /settings). Os painéis continuam fora (CA33).
+const V2_ALLOWED = [
+  /^src\/app\/globals\.css$/,
+  /^src\/app\/cabine-v2\//,
+  /^src\/lib\/cabine-v2\//,
+  /^src\/components\/cabine-v2\//,
+  /^src\/components\/carousel\/carousel(-nav)?\.tsx$/,
+  /^src\/app\/page\.tsx$/,
+  /^src\/app\/panel-deck\.tsx$/,
+  /^src\/app\/settings\//,
+  /^src\/app\/preferences-alert\.tsx$/,
+  /^src\/app\/sign-out-button\.tsx$/,
+  /^src\/components\/spotify\/spotify-settings-section\.tsx$/,
+];
 const V2_USAGE = /--v2-|[a-z]-v2-[a-z]/;
 
 function sourceFiles(dir: string): string[] {
@@ -197,7 +309,7 @@ function sourceFiles(dir: string): string[] {
   });
 }
 
-test("só o globals.css e os arquivos do Cabine v2 usam tokens --v2-* ou utilitários v2-* (CA9)", () => {
+test("só o globals.css, os arquivos do Cabine v2 e as telas que o adotaram usam tokens --v2-* ou utilitários v2-* (CA9 da SPEC-63, CA33)", () => {
   const offenders = sourceFiles(resolve(process.cwd(), "src"))
     .map((path) => relative(process.cwd(), path).split(sep).join("/"))
     .filter((path) => !V2_ALLOWED.some((allowed) => allowed.test(path)))

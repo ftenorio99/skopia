@@ -24,9 +24,8 @@ export async function getUserPreferences(userId: string): Promise<PreferencesRow
   return row;
 }
 
-// Cria a linha ou atualiza a existente: nunca há duas linhas por usuário (ADR 0005). A coluna
-// `identity` fica de fora: o formulário de /settings não a tem, e a gravação a preserva
-// (SPEC-63).
+// Cria a linha ou atualiza a existente: nunca há duas linhas por usuário (ADR 0005). Grava
+// também a identidade e a cor de ação como guardada, inclusive `identity` (SPEC-64).
 export async function saveUserPreferences(userId: string, value: PreferencesValue): Promise<void> {
   const columns = {
     theme: value.theme,
@@ -37,6 +36,7 @@ export async function saveUserPreferences(userId: string, value: PreferencesValu
     nightMode: value.nightMode,
     pomodoroDurations: value.pomodoroDurations,
     productivityAlerts: value.productivityAlerts,
+    identity: value.identity,
   };
   await getDb()
     .insert(userPreferences)

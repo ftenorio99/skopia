@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 
+import { PANEL_FRAME_CLASS } from "@/components/carousel/panel-frame";
 import {
   formatClockTime,
   formatTimeZoneShortName,
@@ -46,7 +47,7 @@ export function TodayPanel({ clocks, weatherLocation }: TodayPanelProps) {
   return (
     <section
       aria-label="Hoje"
-      className="relative flex h-full flex-col items-center justify-center overflow-hidden pt-[max(0.5rem,env(safe-area-inset-top))] pr-[calc(max(0.5rem,env(safe-area-inset-right))+3rem)] pb-[calc(env(safe-area-inset-bottom)+2.75rem)] pl-[calc(max(0.5rem,env(safe-area-inset-left))+3rem)] portrait:pt-[calc(env(safe-area-inset-top)+4rem)]"
+      className={`relative flex h-full flex-col items-center justify-center overflow-hidden ${PANEL_FRAME_CLASS}`}
     >
       <h2 className="sr-only">Hoje</h2>
       <div className="flex w-full max-w-2xl flex-col items-center gap-0">

@@ -102,14 +102,15 @@ describe("Carousel", () => {
     expect(groups[2].hasAttribute("inert")).toBe(true);
     for (const control of screen.getAllByRole("button")) {
       expect(control.className).toContain("size-11");
-      expect(control.className).toContain("focus-visible:outline-ring");
+      expect(control.className).toContain("focus-visible:outline-v2-focus");
     }
   });
 
-  it("troca o painel com transição de 300 ms, sem ela com movimento reduzido", () => {
+  it("troca o painel com transição de 200 ms, sem ela com movimento reduzido (CA11 da SPEC-64)", () => {
     render(<Carousel panels={panels} />);
 
-    expect(track().className).toContain("duration-300");
+    expect(track().className).toContain("duration-200");
+    expect(track().className).toContain("ease-out");
     expect(track().className).toContain("motion-reduce:transition-none");
     fireEvent.click(screen.getByRole("button", { name: "Próximo painel" }));
     expect(track().style.transform).toBe("translateX(-100%)");
@@ -236,9 +237,10 @@ describe("Carousel", () => {
       expect(currentDot()).toEqual(["Ir para o painel Três"]);
       const dot = screen.getByRole("button", { name: "Ir para o painel Três" });
       expect(dot.className).toContain("rounded-full");
-      expect(dot.querySelector("span")?.className).toContain("bg-accent");
+      expect(dot.querySelector("span")?.className).toContain("bg-v2-accent");
+      expect(dot.querySelector("span")?.className).toContain("w-4");
       const other = screen.getByRole("button", { name: "Ir para o painel Um" });
-      expect(other.querySelector("span")?.className).not.toContain("bg-accent");
+      expect(other.querySelector("span")?.className).not.toContain("bg-v2-accent");
     });
   });
 
@@ -311,10 +313,9 @@ describe("Carousel", () => {
 
     const region = screen.getByRole("region", { name: "Painéis" });
     const classes = region.className.split(/\s+/);
-    expect(classes).toContain("pt-[max(1rem,env(safe-area-inset-top))]");
-    expect(classes).toContain("pr-[max(1rem,env(safe-area-inset-right))]");
-    expect(classes).toContain("pb-[max(1rem,env(safe-area-inset-bottom))]");
-    expect(classes).toContain("pl-[max(1rem,env(safe-area-inset-left))]");
+    for (const side of ["top", "right", "bottom", "left"]) {
+      expect(classes).toContain(`p${side[0]}-(--shell-inset-${side})`);
+    }
   });
 
   describe("isolamento de falhas por painel (SPEC-50)", () => {

@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Ponteiro fino com hover (mouse ou trackpad): as setas do carrossel só aparecem aí (SPEC-64). */
+@custom-variant mouse (@media (hover: hover) and (pointer: fine));
+
 /* Tokens do design system "Cabine" (docs/design.md). Nenhum componente usa cor solta:
    tudo passa por estas variáveis, expostas ao Tailwind pelo @theme abaixo. */
 
@@ -110,6 +113,7 @@
   --v2-on-accent: oklch(0.17 0.02 58);
   --v2-danger: oklch(0.68 0.19 25);
   --v2-on-danger: oklch(0.17 0.02 25);
+  --v2-atmosphere: oklch(0.205 0.004 60);
   --v2-radius-card: 5px;
   --v2-radius-control: 4px;
   --v2-display-weight: 700;
@@ -129,6 +133,7 @@
   --v2-on-accent: oklch(0.99 0.003 80);
   --v2-danger: oklch(0.5 0.18 28);
   --v2-on-danger: oklch(0.99 0.003 80);
+  --v2-atmosphere: oklch(0.985 0.003 80);
   --v2-radius-card: 5px;
   --v2-radius-control: 4px;
   --v2-display-weight: 700;
@@ -148,6 +153,7 @@
   --v2-on-accent: oklch(0.2 0.04 290);
   --v2-danger: oklch(0.74 0.15 22);
   --v2-on-danger: oklch(0.2 0.04 290);
+  --v2-atmosphere: oklch(0.245 0.055 322);
   --v2-radius-card: 24px;
   --v2-radius-control: 16px;
   --v2-display-weight: 200;
@@ -167,6 +173,7 @@
   --v2-on-accent: oklch(0.99 0.004 300);
   --v2-danger: oklch(0.5 0.18 25);
   --v2-on-danger: oklch(0.99 0.004 300);
+  --v2-atmosphere: oklch(0.975 0.012 60);
   --v2-radius-card: 24px;
   --v2-radius-control: 16px;
   --v2-display-weight: 200;
@@ -186,6 +193,7 @@
   --v2-on-accent: oklch(0.18 0.03 280);
   --v2-danger: oklch(0.7 0.18 22);
   --v2-on-danger: oklch(0.18 0.03 280);
+  --v2-atmosphere: oklch(0.235 0.04 272);
   --v2-radius-card: 18px;
   --v2-radius-control: 12px;
   --v2-display-weight: 300;
@@ -205,12 +213,33 @@
   --v2-on-accent: oklch(0.99 0.004 265);
   --v2-danger: oklch(0.5 0.18 25);
   --v2-on-danger: oklch(0.99 0.004 265);
+  --v2-atmosphere: oklch(0.99 0.004 265);
   --v2-radius-card: 18px;
   --v2-radius-control: 12px;
   --v2-display-weight: 300;
   --v2-display-tracking: -0.01em;
   --v2-focus: var(--v2-accent);
   --v2-font-display: var(--font-v2-cockpit, system-ui), system-ui, sans-serif;
+}
+/* Fundo atmosférico estático por identidade (SPEC-64, DESIGN-SKOPIA-002 §3), só com gradientes
+   entre --v2-canvas e --v2-atmosphere, a cor mais extrema, cujo contraste o
+   src/app/globals.test.ts mede (CA13 e CA14). Sem imagem nem animação. */
+[data-identity="precision"] {
+  --v2-backdrop: repeating-linear-gradient(
+    135deg,
+    var(--v2-canvas) 0 14px,
+    var(--v2-atmosphere) 14px 15px
+  );
+}
+[data-identity="ambient"] {
+  --v2-backdrop: linear-gradient(180deg, var(--v2-canvas) 30%, var(--v2-atmosphere) 100%);
+}
+[data-identity="cockpit"] {
+  --v2-backdrop: radial-gradient(
+    ellipse 90% 70% at 50% 0%,
+    var(--v2-atmosphere) 0%,
+    var(--v2-canvas) 75%
+  );
 }
 [data-identity].dark[data-accent-choice="green"] {
   --v2-accent: oklch(0.725 0.184 153.7);
@@ -289,6 +318,30 @@
   --radius-v2-card: var(--v2-radius-card);
   --radius-v2-control: var(--v2-radius-control);
   --font-v2-display: var(--v2-font-display);
+}
+
+/* Reserva do shell do carrossel (SPEC-64, docs/design.md "Shell do carrossel"): a moldura de
+   todo painel (PANEL_FRAME_CLASS) e os avisos globais leem estas variáveis. Estreita (até
+   599 px): barra superior e barra inferior de 44 px. Larga (600 px ou mais): só a barra
+   superior. */
+:root {
+  --shell-bar: 2.75rem;
+  --shell-inset-top: calc(env(safe-area-inset-top) + var(--shell-bar));
+  --shell-inset-right: max(1rem, env(safe-area-inset-right));
+  --shell-inset-bottom: calc(env(safe-area-inset-bottom) + var(--shell-bar));
+  --shell-inset-left: max(1rem, env(safe-area-inset-left));
+  --shell-notice-top: calc(env(safe-area-inset-top) + 3rem);
+}
+@media (width >= 600px) {
+  :root {
+    --shell-inset-bottom: max(0.5rem, env(safe-area-inset-bottom));
+  }
+}
+
+/* Canvas do v2 com o fundo atmosférico da identidade. */
+@utility bg-v2-backdrop {
+  background-color: var(--v2-canvas);
+  background-image: var(--v2-backdrop);
 }
 
 html,

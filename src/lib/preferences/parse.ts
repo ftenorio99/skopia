@@ -10,7 +10,7 @@ import {
   IDENTITY_ACCENT,
   isAccent,
   isIdentity,
-  isStoredAccent,
+  isAccentChoice,
   isTheme,
   type Accent,
   type AccentChoice,
@@ -89,9 +89,11 @@ export type Preferences = {
   invalid: InvalidField[];
 };
 
-// O que o formulário de /settings grava. A identidade e a escolha de acento do v2 ficam de
-// fora: o formulário não tem esses campos e a gravação preserva a coluna `identity`.
-export type PreferencesValue = Omit<Preferences, "invalid" | "identity" | "accentChoice">;
+// O que o formulário de /settings grava (SPEC-64): a identidade e a cor de ação como guardadas,
+// inclusive "Cor da identidade" (`identity`).
+export type PreferencesValue = Omit<Preferences, "invalid" | "accent" | "accentChoice"> & {
+  accent: AccentChoice;
+};
 
 function isStringArray(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((item) => typeof item === "string");
@@ -137,7 +139,7 @@ export function parsePreferences(
   let accent = DEFAULT_ACCENT;
   let accentChoice: AccentChoice = IDENTITY_ACCENT;
   if (row?.accent != null) {
-    if (isStoredAccent(row.accent)) {
+    if (isAccentChoice(row.accent)) {
       accentChoice = row.accent;
       if (isAccent(row.accent)) accent = row.accent;
     } else {
@@ -232,14 +234,18 @@ function fail(reason: string): FormResult {
   return { ok: false, reason };
 }
 
-// Valida o envio de /settings. Campos: theme, accent, order (um por painel, na ordem),
-// hidden (um por oculto) e initial. Qualquer valor fora do esperado recusa o envio inteiro.
+// Valida o envio de /settings. Campos: identity, theme, accent, order (um por painel, na
+// ordem), hidden (um por oculto) e initial. Qualquer valor fora do esperado recusa o envio
+// inteiro.
 export function parsePreferencesForm(formData: FormData, panelIds: readonly string[]): FormResult {
+  const identity = formData.get("identity");
+  if (!isIdentity(identity)) return fail("a identidade visual escolhida é inválida");
+
   const theme = formData.get("theme");
   if (!isTheme(theme)) return fail("o tema escolhido é inválido");
 
   const accent = formData.get("accent");
-  if (!isAccent(accent)) return fail("a cor de ação escolhida é inválida");
+  if (!isAccentChoice(accent)) return fail("a cor de ação escolhida é inválida");
 
   const order = formData.getAll("order");
   const known = new Set(panelIds);
@@ -318,6 +324,7 @@ export function parsePreferencesForm(formData: FormData, panelIds: readonly stri
       nightMode: nightResult.value,
       pomodoroDurations: pomodoroResult.value,
       productivityAlerts: alertsResult.value,
+      identity,
     },
   };
 }

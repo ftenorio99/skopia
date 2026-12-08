@@ -5,6 +5,7 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 
 import { GHOST_LINK_CLASS } from "@/app/ghost-link";
+import { PANEL_FRAME_CLASS } from "@/components/carousel/panel-frame";
 import { SourceStatus } from "@/components/runtime/source-status";
 import { useSource } from "@/components/runtime/use-source";
 import {
@@ -116,7 +117,9 @@ export function AgendaPanel() {
   }
 
   return (
-    <div className="relative flex h-full flex-col justify-center overflow-hidden pt-[max(0.5rem,env(safe-area-inset-top))] pr-[calc(max(0.5rem,env(safe-area-inset-right))+3rem)] pb-[calc(env(safe-area-inset-bottom)+2.75rem)] pl-[calc(max(0.5rem,env(safe-area-inset-left))+3rem)] portrait:pt-[calc(env(safe-area-inset-top)+4rem)]">
+    <div
+      className={`relative flex h-full flex-col justify-center overflow-hidden ${PANEL_FRAME_CLASS}`}
+    >
       <h2 className="sr-only">Agenda</h2>
       <div className="mx-auto flex h-full max-h-120 w-full max-w-2xl flex-col gap-1">
         <div className="grid min-h-0 flex-1 grid-cols-[auto_1fr] items-start gap-4 portrait:grid-cols-1 portrait:gap-3">

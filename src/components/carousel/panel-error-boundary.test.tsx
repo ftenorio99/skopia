@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { PanelErrorBoundary } from "./panel-error-boundary";
+import { PANEL_FRAME_CLASS } from "./panel-frame";
 
 afterEach(() => {
   cleanup();
@@ -62,11 +63,8 @@ describe("PanelErrorBoundary", () => {
     const sectionClasses = section.className.split(/\s+/);
     expect(sectionClasses).toContain("h-full");
     expect(sectionClasses).toContain("overflow-hidden");
-    expect(sectionClasses).toContain("pt-[max(0.5rem,env(safe-area-inset-top))]");
-    expect(sectionClasses).toContain("pr-[calc(max(0.5rem,env(safe-area-inset-right))+3rem)]");
-    expect(sectionClasses).toContain("pb-[calc(env(safe-area-inset-bottom)+2.75rem)]");
-    expect(sectionClasses).toContain("pl-[calc(max(0.5rem,env(safe-area-inset-left))+3rem)]");
-    expect(sectionClasses).toContain("portrait:pt-[calc(env(safe-area-inset-top)+4rem)]");
+    // Moldura comum do shell (SPEC-64, CA9).
+    for (const cls of PANEL_FRAME_CLASS.split(" ")) expect(sectionClasses).toContain(cls);
 
     const alert = screen.getByRole("alert");
     expect(alert.className).toContain("rounded-card");

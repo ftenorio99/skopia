@@ -28,22 +28,26 @@ export function isAccent(value: unknown): value is Accent {
   return ACCENTS.some((accent) => accent.code === value);
 }
 
-// Cor de ação guardada: as cinco cores ou "Cor da identidade" (SPEC-63). O valor `identity`
-// é aceito na leitura, mas ainda não entra no formulário de /settings: a opção chega com o
-// seletor de identidades (#64).
+// Cor de ação guardada: as cinco cores ou "Cor da identidade" (SPEC-63). Desde a SPEC-64, o
+// formulário de /settings oferece as seis, com "Cor da identidade" em primeiro.
 export const IDENTITY_ACCENT = "identity";
 export type AccentChoice = Accent | typeof IDENTITY_ACCENT;
 
-export function isStoredAccent(value: unknown): value is AccentChoice {
+export const ACCENT_CHOICES = [
+  { code: IDENTITY_ACCENT, label: "Cor da identidade" },
+  ...ACCENTS,
+] as const;
+
+export function isAccentChoice(value: unknown): value is AccentChoice {
   return value === IDENTITY_ACCENT || isAccent(value);
 }
 
 // Identidades visuais do Cabine v2 (SPEC-63, ADR 0008). Os tokens de cada uma ficam no
 // src/app/globals.css, nos blocos `[data-identity="<código>"]`.
 export const IDENTITIES = [
-  { code: "precision", label: "Precision Instrument" },
-  { code: "ambient", label: "Ambient Intelligence" },
-  { code: "cockpit", label: "Personal Cockpit" },
+  { code: "precision", label: "Precision Instrument", description: "Técnica e industrial" },
+  { code: "ambient", label: "Ambient Intelligence", description: "Contemplativa e imersiva" },
+  { code: "cockpit", label: "Personal Cockpit", description: "Editorial e contemporânea" },
 ] as const;
 
 export type Identity = (typeof IDENTITIES)[number]["code"];

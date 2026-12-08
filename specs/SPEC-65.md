@@ -15,8 +15,8 @@ O painel Hoje passa a ser desenhado só com os tokens do Cabine v2, nas três id
 - **Dados e fontes:** a hora (atualizada a cada minuto, como hoje), a data em português, os relógios de outros fusos de `user_preferences.clocks` (0 a 4, rótulo de até 30 caracteres), o clima resumido do local configurado (Open-Meteo), o próximo compromisso e as tarefas do dia do kairo. Também ficam iguais as regras de `nextEvent`, `formatEventStatus`, `dayTasks` e `taskDetailParts`, o runtime de atualização (SPEC-50), a busca só com o painel visível e o cache.
 - **Textos:** todos os textos visíveis e nomes acessíveis atuais ficam iguais nas três identidades. Entre eles: "Hoje" (região e `h2` oculto), "Relógios de outros fusos", "Próximo compromisso", "Tarefas do dia", "Sem eventos hoje.", "Agenda encerrada por hoje.", "Nenhuma tarefa para hoje.", "1 tarefa"/"N tarefas", "+N", "Clima indisponível.", "Local do clima não configurado.", "Desatualizado", "Erro ao atualizar", as mensagens de falha do kairo e o "Atualizado há…" do `SourceStatus`.
 - **Atalhos (ações existentes):**
-  - "Entrar" (`/login`) quando o kairo responde sem autorização;
-  - "Tentar de novo" quando o kairo falha, que refaz só a fonte daquele bloco;
+  - "Entrar" (`/login`) quando a sessão do skopia expira, com a mensagem "Sessão encerrada.";
+  - "Tentar de novo" quando o kairo falha, que refaz só a fonte daquele bloco. Isso inclui o kairo recusando o token (401 da integração), que mostra "Token do kairo recusado." e não "Entrar", como no `describeAgendaFailure` da SPEC-13 (`src/components/agenda/agenda-panel.tsx`);
   - "Configurar" (`/settings`) quando não há local de clima.
 
   Nenhum atalho novo.
@@ -82,7 +82,7 @@ Os mockups de `docs/referencias/cabine-v2/mockups/<identidade>/hoje.png` são in
 
 **Ações:**
 - "Tentar de novo" num bloco em falha → refaz só a fonte daquele bloco.
-- "Entrar" (kairo sem autorização) → `/login`.
+- "Entrar" (sessão do skopia expirada) → `/login`.
 - "Configurar" (sem local de clima) → `/settings`.
 - Navegação do carrossel, como na #64.
 
@@ -102,7 +102,7 @@ Os mockups de `docs/referencias/cabine-v2/mockups/<identidade>/hoje.png` são in
 | vazio | o estado `vazio` atual: sem relógios, sem local de clima ("Configurar"), sem compromisso e sem tarefas | sim |
 | agenda-encerrada | o estado `agenda-encerrada` atual | sim |
 | erro | o estado `erro` atual: kairo 502 nos dois blocos e clima 500 ("Clima indisponível.") | sim |
-| sessao-expirada | kairo 401 nos dois blocos ("Entrar") | sim |
+| sessao-expirada | como `padrao`, com os cookies limpos com o painel aberto: a busca seguinte mostra "Sessão encerrada." e "Entrar" nos dois blocos | sim |
 | carregando | a primeira busca ainda sem resposta | não — dura menos que a captura |
 
 As capturas `carrossel` da SPEC-64 (`e2e/telas/carrossel.spec.ts`) mostram o Hoje como painel inicial e passam a mostrá-lo no v2. Elas são geradas de novo pelo `make screenshots`, sem mudar de estado.
@@ -119,8 +119,8 @@ As capturas `carrossel` da SPEC-64 (`e2e/telas/carrossel.spec.ts`) mostram o Hoj
 | CA5 | Expressão por identidade, conferida pelo estilo computado: no `precision`, o relógio está num elemento com `border-width` de 1 px e `background-color` igual ao `--v2-surface`, e os dois-pontos têm a cor do `--v2-accent`. No `ambient`, o elemento que contém o relógio não tem borda nem fundo próprio, e os cartões da área complementar têm `border-radius` de 24 px. No `cockpit`, os cartões têm `border-radius` de 18 px e o fio do cabeçalho. A árvore de acessibilidade da região "Hoje" (`page.accessibility` ou `ariaSnapshot`) é idêntica nas três identidades. | e2e — `e2e/today-cabine-v2.spec.ts` |
 | CA6 | Só tokens v2 no Hoje: `today-panel.tsx`, `next-event-card.tsx`, `day-tasks-card.tsx` e `weather-summary.tsx` não usam mais utilitários do Cabine atual (`text-foreground`, `text-muted-foreground`, `text-destructive`, `text-accent`, `bg-card`, `border-border`, `rounded-card`, `outline-ring`) nem o `GHOST_LINK_CLASS`. O `V2_ALLOWED` do `src/app/globals.test.ts` passa a incluir `src/components/today/`, `src/components/weather/weather-summary.tsx` e `src/components/runtime/source-status.tsx`. Os outros painéis continuam sem v2, e `src/app/ghost-link.ts` não muda. | unitário — `src/app/globals.test.ts` (lista atualizada e um teste novo que varre os quatro arquivos atrás dos utilitários v1); manual — no diff, conferir que `ghost-link.ts` e os outros painéis não mudaram |
 | CA7 | O `SourceStatus` ganha a prop opcional `palette: "v1" \| "v2"`, com `"v1"` como padrão. Com `"v2"`, usa `text-v2-muted` (e `text-v2-danger` no estado `error`); sem a prop, as classes atuais não mudam. Os cartões do Hoje passam `palette="v2"`. | unitário — `src/components/runtime/source-status.test.tsx` |
-| CA8 | Atalhos preservados: com o kairo em 401, os dois cartões mostram a mensagem atual e o link "Entrar" para `/login`. Com o kairo em 502, "Tentar de novo" refaz só a fonte daquele bloco (uma requisição nova só àquela rota). Sem local de clima, "Local do clima não configurado." e "Configurar" levam a `/settings`. Os três têm alvo de no mínimo 44 × 44 px e anel de foco de 3 px no `--v2-focus` (`outline-color` computado) ao receber foco pelo teclado. | e2e — `e2e/today-cabine-v2.spec.ts`; e2e — `e2e/today-kairo.spec.ts` (CA11 e CA15 atuais, sem mudar a expectativa) |
-| CA9 | Sessão ausente ou expirada: sem cookie de sessão, `GET /` redireciona para `/login` sem renderizar o Hoje. Com a sessão do kairo expirada no meio do uso (cookies limpos com o painel aberto), a próxima busca mostra a mensagem de sessão encerrada nos cartões, com "Entrar", e mantém os dados já exibidos, nas três identidades. | e2e — `e2e/today-cabine-v2.spec.ts` (identidades) e `e2e/today-kairo.spec.ts` (CA15 atual) |
+| CA8 | Atalhos preservados: com a sessão do skopia expirada (cookies limpos com o painel aberto), os dois cartões mostram "Sessão encerrada." e o link "Entrar" para `/login`. Com o kairo em 502, "Tentar de novo" refaz só a fonte daquele bloco (uma requisição nova só àquela rota). Sem local de clima, "Local do clima não configurado." e "Configurar" levam a `/settings`. Os três têm alvo de no mínimo 44 × 44 px e anel de foco de 3 px no `--v2-focus` (`outline-color` computado) ao receber foco pelo teclado. | e2e — `e2e/today-cabine-v2.spec.ts`; e2e — `e2e/today-kairo.spec.ts` (CA11 e CA15 atuais, sem mudar a expectativa) |
+| CA9 | Sessão ausente ou expirada: sem cookie de sessão, `GET /` redireciona para `/login` sem renderizar o Hoje. Com a sessão do skopia expirada no meio do uso (cookies limpos com o painel aberto), a próxima busca mostra a mensagem de sessão encerrada nos cartões, com "Entrar", e mantém os dados já exibidos, nas três identidades. | e2e — `e2e/today-cabine-v2.spec.ts` (identidades) e `e2e/today-kairo.spec.ts` (CA15 atual) |
 | CA10 | Texto malicioso é exibido como texto: um evento com título `<img src=x onerror=alert(1)>`, uma tarefa com título `<script>alert(1)</script>`, um rótulo de fuso `<b>x</b>` e um local de clima com nome `<i>y</i>` aparecem literais no Hoje, nas três identidades. Nenhum `img`, `script`, `b` ou `i` é criado dentro da região "Hoje", e nenhum `dialog` é disparado. | e2e — `e2e/today-cabine-v2.spec.ts` |
 | CA11 | Nas bordas do limite de fusos, com o limite inclusivo: com 0 relógios, a lista "Relógios de outros fusos" não existe; com 4, os 4 aparecem sem rolagem (CA4), em 2 linhas de 2 na coluna do tempo em 667 × 375. Um `clocks` inválido no banco (5 itens) mostra o alerta de preferência inválida ("Relógios") e o Hoje sem fusos, como hoje. | e2e — `e2e/today-cabine-v2.spec.ts` e `e2e/today-clocks.spec.ts` (CA4 atual) |
 | CA12 | Foco preservado na troca do minuto: com o foco em "Tentar de novo" (kairo 502) e, num segundo caso, em "Configurar", avançar o relógio da página em 60 s (`page.clock.fastForward`) muda o texto do relógio principal e mantém o `document.activeElement` no mesmo elemento. | e2e — `e2e/today-cabine-v2.spec.ts` |
@@ -208,3 +208,4 @@ nenhum
 
 ## Histórico
 - 2026-12-08: criação.
+- 2026-12-08: mudança (alterar) — o gatilho do "Entrar" estava errado: ele aparece quando a sessão do skopia expira ("Sessão encerrada."), não com o kairo em 401, que mostra "Token do kairo recusado." e "Tentar de novo" (SPEC-13, desvio 1 do PR #76). Só o texto muda; o comportamento já era esse. CAs: incluídos nenhum; removidos nenhum; alterados CA8 e CA9. Também corrigidos o item "Atalhos", a ação "Entrar" e o estado `sessao-expirada` de "Telas".

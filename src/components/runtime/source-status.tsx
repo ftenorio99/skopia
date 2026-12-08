@@ -23,8 +23,20 @@ function updatedLabel(fetchedAt: number) {
   return `Atualizado há ${Math.floor(age / HOUR)} h`;
 }
 
+const TONES = {
+  v1: { normal: "text-muted-foreground", error: "text-destructive" },
+  // Cabine v2: só o painel Hoje passa `palette="v2"` por enquanto (SPEC-65).
+  v2: { normal: "text-v2-muted", error: "text-v2-danger" },
+} as const;
+
 // Indicador discreto do estado de uma fonte, um por painel.
-export function SourceStatus({ snapshot }: { snapshot: SourceSnapshot<unknown> }) {
+export function SourceStatus({
+  snapshot,
+  palette = "v1",
+}: {
+  snapshot: SourceSnapshot<unknown>;
+  palette?: "v1" | "v2";
+}) {
   // Redesenha a cada 30 s para o tempo relativo andar sem nova busca.
   const [, setTick] = useState(0);
   useEffect(() => {
@@ -39,7 +51,7 @@ export function SourceStatus({ snapshot }: { snapshot: SourceSnapshot<unknown> }
   return (
     <p
       role="status"
-      className={`text-xs whitespace-nowrap ${state === "error" ? "text-destructive" : "text-muted-foreground"}`}
+      className={`text-xs whitespace-nowrap ${state === "error" ? TONES[palette].error : TONES[palette].normal}`}
     >
       {label}
     </p>

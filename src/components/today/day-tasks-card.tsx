@@ -2,10 +2,15 @@
 
 import Link from "next/link";
 
-import { GHOST_LINK_CLASS } from "@/app/ghost-link";
 import { SourceStatus } from "@/components/runtime/source-status";
 import { useSource } from "@/components/runtime/use-source";
 import { describeTasksFailure } from "@/components/tasks/tasks-panel";
+import {
+  TODAY_CARD_CLASS,
+  TODAY_CARD_HEADER_CLASS,
+  TODAY_CARD_TITLE_CLASS,
+  V2_GHOST_LINK_CLASS,
+} from "@/lib/cabine-v2/classes";
 import { taskDetailParts, todayInSaoPaulo } from "@/lib/tasks/group";
 import { tasksSource } from "@/lib/tasks/source";
 import { dayTasks } from "@/lib/today/day-tasks";
@@ -22,38 +27,35 @@ export function DayTasksCard({ now }: { now: Date | null }) {
   const detail = first && today ? taskDetailParts(first, today) : null;
 
   return (
-    <section
-      aria-label="Tarefas do dia"
-      className="flex min-w-0 flex-col justify-between gap-1 rounded-card border border-border bg-card px-3.5 py-2"
-    >
-      <div className="flex items-baseline justify-between gap-2">
-        <h3 className="text-xs tracking-[0.08em] text-muted-foreground uppercase">
-          Tarefas do dia
-        </h3>
+    <section aria-label="Tarefas do dia" className={TODAY_CARD_CLASS}>
+      <div className={TODAY_CARD_HEADER_CLASS}>
+        <h3 className={TODAY_CARD_TITLE_CLASS}>Tarefas do dia</h3>
         {tasks && tasks.length > 0 && (
-          <span className="text-xs text-muted-foreground tabular-nums">
+          <span className="text-xs text-v2-muted tabular-nums precision:font-semibold precision:text-v2-accent">
             {tasks.length === 1 ? "1 tarefa" : `${tasks.length} tarefas`}
           </span>
         )}
       </div>
 
       {tasks && tasks.length === 0 && (
-        <p className="text-sm text-muted-foreground">Nenhuma tarefa para hoje.</p>
+        <p className="text-sm text-v2-muted">Nenhuma tarefa para hoje.</p>
       )}
 
       {first && detail && (
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm text-foreground" title={first.title}>
+            <p className="truncate text-sm text-v2-foreground" title={first.title}>
               {first.title}
             </p>
-            <p className="min-h-4 truncate text-xs text-muted-foreground">
-              {detail.mark && <span className="font-semibold text-foreground">{detail.mark}</span>}
+            <p className="min-h-4 truncate text-xs text-v2-muted">
+              {detail.mark && (
+                <span className="font-semibold text-v2-foreground">{detail.mark}</span>
+              )}
               {detail.rest}
             </p>
           </div>
           {remaining > 0 && (
-            <span className="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">
+            <span className="shrink-0 font-mono text-xs text-v2-muted tabular-nums">
               +{remaining}
             </span>
           )}
@@ -61,16 +63,16 @@ export function DayTasksCard({ now }: { now: Date | null }) {
       )}
 
       <div className="flex min-h-6 flex-wrap items-center justify-between gap-2">
-        <SourceStatus snapshot={snapshot} />
+        <SourceStatus snapshot={snapshot} palette="v2" />
         {failure && (
           <div className="flex min-w-0 items-center gap-2">
             {failure.message && (
-              <p role="alert" className="min-w-0 text-xs text-destructive">
+              <p role="alert" className="min-w-0 text-xs text-v2-danger">
                 {failure.message}
               </p>
             )}
             {failure.action === "login" && (
-              <Link href="/login" className={`${GHOST_LINK_CLASS} shrink-0`}>
+              <Link href="/login" className={`${V2_GHOST_LINK_CLASS} shrink-0`}>
                 Entrar
               </Link>
             )}
@@ -78,7 +80,7 @@ export function DayTasksCard({ now }: { now: Date | null }) {
               <button
                 type="button"
                 onClick={refresh}
-                className={`${GHOST_LINK_CLASS} shrink-0 whitespace-nowrap`}
+                className={`${V2_GHOST_LINK_CLASS} shrink-0 whitespace-nowrap`}
               >
                 Tentar de novo
               </button>

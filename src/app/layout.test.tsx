@@ -13,6 +13,7 @@ vi.mock("next/font/google", () => ({
   Atkinson_Hyperlegible_Next: () => ({ variable: "font-sans-var" }),
   Atkinson_Hyperlegible_Mono: () => ({ variable: "font-mono-var" }),
 }));
+vi.mock("@/lib/cabine-v2/fonts", () => ({ DISPLAY_FONT_VARIABLES: "display-font-vars" }));
 vi.mock("@/lib/preferences/current", () => ({ getCurrentPreferences: vi.fn() }));
 
 afterEach(() => {
@@ -126,4 +127,10 @@ test("exporta metadados e ícones de PWA/iOS no layout raiz (CA3)", () => {
     ],
     apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
   });
+});
+
+test("o <html> declara as variáveis das fontes display do Cabine v2 (CA15 da SPEC-65)", async () => {
+  preferences({});
+  const { html } = await renderLayout();
+  expect(html.props.className).toContain("display-font-vars");
 });

@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { EXPLICIT_ACCENTS, PALETTES } from "@/lib/cabine-v2/tokens";
 
 import { clearPreferences, closeDb, setPreferences } from "./db";
+import { AUTH_FILE } from "./test-user";
 
 // Testes de ponta a ponta das fundações do Cabine v2 (SPEC-63), logados, em 667 x 375 px.
 
@@ -279,23 +280,73 @@ async function stylesheetsOf(page: Page, path: string) {
   return [html, ...sheets].join("\n");
 }
 
-// SPEC-64 (CA32): /settings passa a citar as três, para as miniaturas do seletor.
-test("as fontes display não chegam a / nem /login, só a /settings e /cabine-v2 (CA16, CA32 da SPEC-64)", async ({
+// Arquivo de cada fonte display, tirado das regras @font-face do CSS da rota.
+async function displayFontFiles(page: Page, path: string) {
+  const css = await stylesheetsOf(page, path);
+  const files: Record<string, string[]> = {};
+  for (const [, face] of css.matchAll(/@font-face\s*\{([^}]*)\}/g)) {
+    const family = face.match(/font-family:\s*"?(JetBrains Mono|Geist|Newsreader)"?\s*[;}]/)?.[1];
+    if (!family) continue;
+    const urls = [...face.matchAll(/url\(([^)]+)\)/g)].map((url) => url[1].split("/").at(-1)!);
+    files[family] = [...(files[family] ?? []), ...urls];
+  }
+  return files;
+}
+
+// SPEC-65 (CA16): as fontes ficam no layout raiz sem preload, e o navegador só baixa a fonte
+// que renderiza. Substitui o "o / não cita as famílias" do CA16 da SPEC-63 e do CA32 da SPEC-64.
+test("o / baixa só a fonte display da identidade ativa, e o /login nenhuma (CA16, CA32 da SPEC-64, CA16 da SPEC-65)", async ({
   page,
   browser,
 }) => {
-  for (const path of ["/"]) {
-    const content = await stylesheetsOf(page, path);
-    for (const family of ["JetBrains Mono", "Geist", "Newsreader"]) {
-      expect(content.includes(family), `${path} cita ${family}`).toBe(false);
-    }
+  const files = await displayFontFiles(page, "/");
+  for (const family of ["JetBrains Mono", "Geist", "Newsreader"]) {
+    expect(files[family]?.length ?? 0, `/ declara ${family}`).toBeGreaterThan(0);
   }
+  const familyOf = (url: string) =>
+    Object.entries(files).find(([, names]) => names.some((name) => url.endsWith(name)))?.[0];
+
+  // Um contexto novo por identidade: cache frio, sem nada herdado da navegação anterior.
+  for (const identity of IDENTITIES) {
+    await setPreferences({ identity });
+    const context = await browser.newContext({ storageState: AUTH_FILE });
+    const fresh = await context.newPage();
+    const downloaded: string[] = [];
+    fresh.on("request", (request) => {
+      const family = familyOf(request.url());
+      if (family) downloaded.push(`${family} ${request.url().split("/").at(-1)}`);
+    });
+    await fresh.goto("/");
+    await expect(fresh.getByRole("region", { name: "Hoje" }).locator("time").first()).toBeVisible();
+    await fresh.evaluate(() => document.fonts.ready);
+
+    const expected = DISPLAY_FONTS[identity].family;
+    expect(
+      [...new Set(downloaded.map((entry) => entry.split(" ").slice(0, -1).join(" ")))],
+      `${identity}: ${downloaded.join(", ")}`,
+    ).toEqual([expected]);
+    const loaded = await fresh.evaluate(() =>
+      [...document.fonts]
+        .filter((face) =>
+          ["JetBrains Mono", "Geist", "Newsreader"].includes(face.family.replaceAll('"', "")),
+        )
+        .filter((face) => face.status === "loaded")
+        .map((face) => face.family.replaceAll('"', "")),
+    );
+    expect([...new Set(loaded)], identity).toEqual([expected]);
+    await context.close();
+  }
+
   const anonymous = await browser.newContext({ storageState: NO_SESSION });
   const loginPage = await anonymous.newPage();
-  const login = await stylesheetsOf(loginPage, "/login");
-  for (const family of ["JetBrains Mono", "Geist", "Newsreader"]) {
-    expect(login.includes(family), `/login cita ${family}`).toBe(false);
-  }
+  const loginDownloads: string[] = [];
+  loginPage.on("request", (request) => {
+    const family = familyOf(request.url());
+    if (family) loginDownloads.push(family);
+  });
+  await loginPage.goto("/login");
+  await loginPage.evaluate(() => document.fonts.ready);
+  expect(loginDownloads, "/login").toEqual([]);
   await anonymous.close();
 
   // A amostra e o seletor de /settings citam as três.

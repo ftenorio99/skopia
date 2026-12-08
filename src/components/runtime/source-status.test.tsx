@@ -38,6 +38,31 @@ it.each<[SourceState, string, string]>([
   expect(status.classList.contains("text-destructive")).toBe(state === "error");
 });
 
+it.each<[SourceState, string]>([
+  ["loading", "text-v2-muted"],
+  ["ready", "text-v2-muted"],
+  ["stale", "text-v2-muted"],
+  ["error", "text-v2-danger"],
+  ["paused", "text-v2-muted"],
+  ["unauthorized", "text-v2-muted"],
+])(
+  'com palette="v2", estado %s usa %s e nenhuma cor do Cabine atual (CA7 da SPEC-65)',
+  (state, color) => {
+    render(<SourceStatus snapshot={snapshot(state)} palette="v2" />);
+
+    const status = screen.getByRole("status");
+    expect(status.classList.contains(color)).toBe(true);
+    expect(status.classList.contains("text-muted-foreground")).toBe(false);
+    expect(status.classList.contains("text-destructive")).toBe(false);
+  },
+);
+
+it('com palette="v1" explícita, as classes são as mesmas do padrão (CA7 da SPEC-65)', () => {
+  render(<SourceStatus snapshot={snapshot("error")} palette="v1" />);
+
+  expect(screen.getByRole("status").classList.contains("text-destructive")).toBe(true);
+});
+
 it.each([
   [59_000, "Atualizado agora"],
   [60_000, "Atualizado há 1 min"],

@@ -224,15 +224,18 @@ test("contraste dos tokens v2 sobre a atmosfera, inclusive as cores explícitas 
       expectContrast(label(color), accent, atmosphere, 4.5, atmosphere);
       expectContrast(label(`foco ${color}`), accent, atmosphere, 3, atmosphere);
     }
+    // A superfície translúcida do ambient fica sobre a atmosfera: os cartões do painel Hoje
+    // (SPEC-65, CA14) põem nela texto, acento, erro, foco e as cores explícitas.
     const surface = resolveColor(get("surface"), atmosphere);
-    for (const fg of ["foreground", "muted"]) {
-      expectContrast(
-        `${identity}/${theme} ${fg} sobre surface na atmosphere`,
-        get(fg),
-        surface,
-        4.5,
-        surface,
-      );
+    const onSurface = (fg: string) => `${identity}/${theme} ${fg} sobre surface na atmosphere`;
+    for (const fg of ["foreground", "muted", "accent", "danger"]) {
+      expectContrast(onSurface(fg), get(fg), surface, 4.5, surface);
+    }
+    expectContrast(onSurface("focus"), get("accent"), surface, 3, surface);
+    for (const { code: color } of ACCENTS) {
+      const accent = v2Explicit(theme, color)("accent") ?? "";
+      expectContrast(onSurface(color), accent, surface, 4.5, surface);
+      expectContrast(onSurface(`foco ${color}`), accent, surface, 3, surface);
     }
   }
 });
@@ -298,6 +301,10 @@ const V2_ALLOWED = [
   /^src\/app\/preferences-alert\.tsx$/,
   /^src\/app\/sign-out-button\.tsx$/,
   /^src\/components\/spotify\/spotify-settings-section\.tsx$/,
+  // SPEC-65: painel Hoje, o clima resumido dele e a prop `palette` do SourceStatus.
+  /^src\/components\/today\//,
+  /^src\/components\/weather\/weather-summary\.tsx$/,
+  /^src\/components\/runtime\/source-status\.tsx$/,
 ];
 const V2_USAGE = /--v2-|[a-z]-v2-[a-z]/;
 
@@ -308,6 +315,26 @@ function sourceFiles(dir: string): string[] {
     return /\.(tsx?|css)$/.test(entry.name) ? [path] : [];
   });
 }
+
+const TODAY_V2_FILES = [
+  "src/components/today/today-panel.tsx",
+  "src/components/today/next-event-card.tsx",
+  "src/components/today/day-tasks-card.tsx",
+  "src/components/weather/weather-summary.tsx",
+];
+const V1_UTILITIES =
+  /(?<![\w-])(text-foreground|text-muted-foreground|text-destructive|text-accent|bg-card|border-border|rounded-card|outline-ring)(?![\w-])|GHOST_LINK_CLASS/g;
+
+test("o painel Hoje não usa mais utilitários do Cabine atual nem o GHOST_LINK_CLASS (CA6 da SPEC-65)", () => {
+  const offenders = TODAY_V2_FILES.flatMap((path) => {
+    const source = readFileSync(resolve(process.cwd(), path), "utf8").replaceAll(
+      "V2_GHOST_LINK_CLASS",
+      "",
+    );
+    return [...source.matchAll(V1_UTILITIES)].map((match) => `${path}: ${match[0]}`);
+  });
+  expect(offenders).toEqual([]);
+});
 
 test("só o globals.css, os arquivos do Cabine v2 e as telas que o adotaram usam tokens --v2-* ou utilitários v2-* (CA9 da SPEC-63, CA33)", () => {
   const offenders = sourceFiles(resolve(process.cwd(), "src"))

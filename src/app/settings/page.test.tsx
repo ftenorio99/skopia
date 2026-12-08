@@ -9,8 +9,6 @@ import { getCurrentPreferences } from "@/lib/preferences/current";
 
 import SettingsPage from "./page";
 
-vi.mock("@/lib/cabine-v2/fonts", () => ({ DISPLAY_FONT_VARIABLES: "display-font-vars" }));
-
 vi.mock("@/lib/auth/session", () => ({
   requireSession: vi.fn(async () => ({ user: { id: "user-1" } })),
 }));
@@ -82,11 +80,9 @@ test("com uma identidade e uma cor explícitas, o formulário as recebe como gua
   expect(form.getAttribute("data-accent")).toBe("green");
 });
 
-test("a tela usa o canvas do Cabine v2 e as variáveis das fontes display", async () => {
+// As variáveis das fontes display vêm do layout raiz desde a SPEC-65 (src/app/layout.test.tsx).
+test("a tela usa o canvas do Cabine v2", async () => {
   render(await SettingsPage());
 
   expect(screen.getByRole("main").className).toContain("bg-v2-canvas");
-  expect(screen.getByTestId("settings-form").parentElement?.className).toContain(
-    "display-font-vars",
-  );
 });

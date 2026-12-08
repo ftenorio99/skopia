@@ -3,6 +3,7 @@
 import Link from "next/link";
 
 import { useSource } from "@/components/runtime/use-source";
+import { V2_GHOST_LINK_CLASS } from "@/lib/cabine-v2/classes";
 import type { WeatherLocation } from "@/lib/preferences/weather-location";
 import { getWeatherSource } from "@/lib/weather/source";
 
@@ -15,43 +16,43 @@ function ConfiguredWeatherSummary({ location }: { location: WeatherLocation }) {
 
   if (!data && error) {
     return (
-      <div className="flex h-5 items-center justify-center">
-        <p className="text-xs text-destructive">Clima indisponível.</p>
+      <div className="flex h-6 items-center">
+        <p className="text-xs text-v2-danger">Clima indisponível.</p>
       </div>
     );
   }
 
   if (!data) {
-    return <div className="h-5" aria-hidden="true" />;
+    return <div className="h-6" aria-hidden="true" />;
   }
 
   return (
-    <div className="flex h-6 items-center justify-center gap-2 whitespace-nowrap">
-      <WeatherIcon condition={data.current.condition} className="size-5 shrink-0 text-foreground" />
-      <span className="text-base font-medium text-foreground tabular-nums">
+    <div className="flex h-6 min-w-0 items-center gap-2 whitespace-nowrap">
+      <WeatherIcon
+        condition={data.current.condition}
+        className="size-5 shrink-0 text-v2-foreground"
+      />
+      <span className="font-mono text-base font-semibold text-v2-foreground tabular-nums">
         {data.current.temperature}°
       </span>
-      <span className="text-sm text-muted-foreground tabular-nums">↓ {data.today.min}°</span>
-      <span className="text-sm text-foreground tabular-nums">↑ {data.today.max}°</span>
-      <span className="max-w-40 truncate text-xs tracking-[0.08em] text-muted-foreground uppercase">
+      <span className="font-mono text-sm text-v2-muted tabular-nums">↓ {data.today.min}°</span>
+      <span className="font-mono text-sm text-v2-foreground tabular-nums">↑ {data.today.max}°</span>
+      <span className="max-w-40 min-w-0 truncate text-xs tracking-[0.08em] text-v2-muted uppercase">
         {location.name}
       </span>
-      {state === "stale" && <span className="text-xs text-muted-foreground">Desatualizado</span>}
-      {state === "error" && <span className="text-xs text-destructive">Erro ao atualizar</span>}
+      {state === "stale" && <span className="text-xs text-v2-muted">Desatualizado</span>}
+      {state === "error" && <span className="text-xs text-v2-danger">Erro ao atualizar</span>}
     </div>
   );
 }
 
-// Linha resumida do clima abaixo da data no painel Hoje (SPEC-24, F1).
+// Linha resumida do clima abaixo da data no painel Hoje (SPEC-24, F1), no Cabine v2 (SPEC-65).
 export function WeatherSummary({ location }: { location: WeatherLocation | null }) {
   if (!location) {
     return (
-      <div className="flex h-4 items-center justify-center gap-2 whitespace-nowrap text-xs text-muted-foreground">
+      <div className="flex min-h-11 items-center gap-1 text-xs text-v2-muted">
         <span>Local do clima não configurado.</span>
-        <Link
-          href="/settings"
-          className="inline-flex min-h-11 items-center px-2 text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring"
-        >
+        <Link href="/settings" className={`${V2_GHOST_LINK_CLASS} underline underline-offset-2`}>
           Configurar
         </Link>
       </div>

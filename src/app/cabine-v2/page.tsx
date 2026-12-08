@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 
 import { requireSession } from "@/lib/auth/session";
-import { DISPLAY_FONT_VARIABLES } from "@/lib/cabine-v2/fonts";
 import { COLOR_TOKENS, EXPLICIT_ACCENTS, PALETTES, type ColorToken } from "@/lib/cabine-v2/tokens";
 import { getCurrentPreferences } from "@/lib/preferences/current";
 import {
@@ -135,9 +134,7 @@ export default async function CabineV2Page() {
   const { accentChoice } = await getCurrentPreferences();
 
   return (
-    <main
-      className={`${DISPLAY_FONT_VARIABLES} min-h-dvh bg-v2-canvas pt-[max(0.5rem,env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1.5rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] text-v2-foreground`}
-    >
+    <main className="min-h-dvh bg-v2-canvas pt-[max(0.5rem,env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1.5rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] text-v2-foreground">
       <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-4 pt-4">
         <h1 className="text-2xl font-semibold">Cabine v2 · amostra</h1>
         <p className="text-sm text-v2-muted">

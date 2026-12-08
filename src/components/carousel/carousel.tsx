@@ -216,7 +216,7 @@ export function Carousel({
                   <span
                     aria-hidden="true"
                     data-testid="shell-indicator"
-                    className={`h-1.5 rounded-full transition-[width] duration-200 ease-out motion-reduce:transition-none ${current ? "w-4 bg-v2-accent" : "w-1.5 bg-v2-muted group-hover:bg-v2-foreground"}`}
+                    className={`h-1.5 rounded-full transition-[width] duration-200 ease-out motion-reduce:transition-none motion-reduce:duration-0 ${current ? "w-4 bg-v2-accent" : "w-1.5 bg-v2-muted group-hover:bg-v2-foreground"}`}
                   />
                 </button>
               );
@@ -236,7 +236,7 @@ export function Carousel({
       </div>
 
       <div
-        className="flex h-full w-full touch-pan-y transition-transform duration-200 ease-out motion-reduce:transition-none"
+        className="flex h-full w-full touch-pan-y transition-transform duration-200 ease-out motion-reduce:transition-none motion-reduce:duration-0"
         style={{ transform: `translateX(-${index * 100}%)` }}
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}

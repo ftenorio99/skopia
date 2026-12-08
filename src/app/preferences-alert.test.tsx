@@ -51,3 +51,17 @@ test("identidade inválida mostra a linha Identidade visual com o padrão Person
     'A preferência "Identidade visual" tem um valor que o skopia não reconhece. Está valendo o padrão (Personal Cockpit). Para corrigir, salve suas preferências em Configurações.',
   );
 });
+
+test("fica abaixo da barra do shell e usa os tokens do Cabine v2 (CA15 da SPEC-64)", () => {
+  render(<PreferencesAlert invalid={["theme"]} />);
+
+  const classes = screen.getByRole("alert").className.split(/\s+/);
+  expect(classes).toContain("top-(--shell-notice-top)");
+  expect(classes).toContain("max-w-[calc(100%-2rem)]");
+  for (const token of ["bg-v2-canvas", "border-v2-border", "rounded-v2-card", "text-v2-danger"]) {
+    expect(classes).toContain(token);
+  }
+  expect(screen.getByRole("link", { name: "Configurações" }).className).toContain(
+    "text-v2-foreground",
+  );
+});

@@ -14,11 +14,11 @@ export const V2_GHOST_LINK_CLASS = `inline-flex min-h-11 min-w-11 items-center j
 
 // Área complementar: no `precision`, um módulo só, com os blocos separados por um fio.
 export const TODAY_COMPLEMENT_CLASS =
-  "flex min-h-0 min-w-0 flex-col gap-3 ambient:gap-4 precision:gap-0 precision:divide-y precision:divide-v2-border precision:rounded-v2-card precision:border precision:border-v2-border precision:bg-v2-surface";
+  "flex min-h-0 min-w-0 flex-col gap-3 self-center portrait:self-start ambient:gap-4 precision:gap-0 precision:divide-y precision:divide-v2-border precision:rounded-v2-card precision:border precision:border-v2-border precision:bg-v2-surface";
 
 // Cartão de cada bloco: módulo translúcido no `ambient` e cartão editorial no `cockpit`.
 export const TODAY_CARD_CLASS =
-  "flex min-h-0 min-w-0 flex-1 flex-col justify-between gap-1.5 px-3.5 py-2.5 ambient:rounded-v2-card ambient:bg-v2-surface ambient:p-5 cockpit:rounded-v2-card cockpit:border cockpit:border-v2-border cockpit:bg-v2-surface";
+  "flex min-w-0 flex-col gap-1.5 px-3.5 py-2.5 ambient:rounded-v2-card ambient:bg-v2-surface ambient:p-5 cockpit:rounded-v2-card cockpit:border cockpit:border-v2-border cockpit:bg-v2-surface";
 
 // Cabeçalho do bloco (título à esquerda, contagem à direita); fio abaixo só no `cockpit`.
 export const TODAY_CARD_HEADER_CLASS =

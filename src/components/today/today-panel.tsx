@@ -80,7 +80,7 @@ export function TodayPanel({ clocks, weatherLocation }: TodayPanelProps) {
               <span className="precision:text-v2-accent">:</span>
               {minutes}
             </time>
-            <p className="text-base text-v2-muted first-letter:uppercase precision:order-first precision:font-mono precision:font-semibold precision:tracking-[0.12em] precision:uppercase ambient:tracking-[0.2em] ambient:uppercase">
+            <p className="truncate text-base text-v2-muted first-letter:uppercase precision:order-first precision:text-sm precision:font-mono precision:font-semibold precision:tracking-[0.12em] precision:uppercase ambient:tracking-[0.2em] ambient:uppercase">
               {todayDate}
             </p>
           </div>

@@ -291,7 +291,8 @@ describe("TodayPanel", () => {
 
   it("separa a coluna do tempo da área complementar, com os decorativos fora da árvore de acessibilidade (SPEC-65)", async () => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-01-15T10:30:00-03:00"));
+    const now = new Date("2026-01-15T10:30:00-03:00");
+    vi.setSystemTime(now);
     stubFetch();
 
     renderToday([{ timeZone: "America/New_York", label: "Nova York" }]);
@@ -299,9 +300,8 @@ describe("TodayPanel", () => {
 
     const time = screen.getByTestId("today-time");
     const complement = screen.getByTestId("today-complement");
-    expect(
-      within(time).getByText((_, el) => el?.tagName === "TIME" && el.textContent === "10:30"),
-    ).toBeTruthy();
+    // O relógio principal segue o fuso da máquina (UTC no CI): o esperado vem do mesmo formatador.
+    expect(time.contains(getTime(formatClockTime(now)))).toBe(true);
     expect(within(time).getByRole("list", { name: "Relógios de outros fusos" })).toBeTruthy();
     expect(within(complement).getByRole("region", { name: "Próximo compromisso" })).toBeTruthy();
     expect(within(complement).getByRole("region", { name: "Tarefas do dia" })).toBeTruthy();

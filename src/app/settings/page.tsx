@@ -4,7 +4,6 @@ import Link from "next/link";
 import { SpotifySettingsSection } from "@/components/spotify/spotify-settings-section";
 import { requireSession } from "@/lib/auth/session";
 import { V2_GHOST_LINK_CLASS } from "@/lib/cabine-v2/classes";
-import { DISPLAY_FONT_VARIABLES } from "@/lib/cabine-v2/fonts";
 import { resolvePanels } from "@/lib/panels/resolve-panels";
 import { getCurrentPreferences } from "@/lib/preferences/current";
 import { getSpotifyConfig } from "@/lib/spotify/config";
@@ -45,7 +44,7 @@ export default async function SettingsPage() {
         Voltar
       </Link>
       <div
-        className={`mx-auto flex w-full max-w-[480px] flex-col gap-6 pt-4 ${DISPLAY_FONT_VARIABLES}`}
+        className="mx-auto flex w-full max-w-[480px] flex-col gap-6 pt-4"
       >
         <h1 className="text-2xl font-semibold">Configurações</h1>
         <SettingsForm

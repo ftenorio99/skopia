@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Atkinson_Hyperlegible_Mono, Atkinson_Hyperlegible_Next } from "next/font/google";
 import type { ReactNode } from "react";
 
+import { DISPLAY_FONT_VARIABLES } from "@/lib/cabine-v2/fonts";
 import { getCurrentPreferences } from "@/lib/preferences/current";
 
 import "./globals.css";
@@ -55,7 +56,8 @@ export const metadata: Metadata = {
 
 // O tema e a cor de ação vêm do servidor já no HTML, sem piscar (SPEC-10). Sem sessão
 // (ex.: /login), valem os padrões. `data-identity` e `data-accent-choice` alimentam só os
-// tokens do Cabine v2 (SPEC-63, ADR 0008); as telas atuais seguem `data-accent`.
+// tokens do Cabine v2 (SPEC-63, ADR 0008); as telas atuais seguem `data-accent`. As variáveis
+// das fontes display ficam aqui desde a SPEC-65, sem preload (src/lib/cabine-v2/fonts.ts).
 export default async function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   const { theme, accent, identity, accentChoice, invalid } = await getCurrentPreferences();
   return (
@@ -64,7 +66,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
       data-accent={accent}
       data-identity={identity}
       data-accent-choice={accentChoice}
-      className={`${theme} ${sans.variable} ${mono.variable}`}
+      className={`${theme} ${sans.variable} ${mono.variable} ${DISPLAY_FONT_VARIABLES}`}
     >
       <body className="bg-background font-sans text-foreground antialiased">
         <PreferencesAlert invalid={invalid} />

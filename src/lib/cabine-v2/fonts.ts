@@ -1,9 +1,11 @@
-import { Geist, JetBrains_Mono, Newsreader } from "next/font/google";
+import { Geist, JetBrains_Mono } from "next/font/google";
+import localFont from "next/font/local";
 
-// Fontes display do Cabine v2 (SPEC-63, docs/design.md "Cabine v2"): uma por identidade. Ficam
-// fora do layout raiz e são importadas só pelas rotas que já adotaram o v2, para as telas
-// atuais não baixarem estas famílias (ADR 0008). Cada `variable` alimenta o --v2-font-display
-// da identidade no src/app/globals.css.
+// Fontes display do Cabine v2 (SPEC-63, docs/design.md "Cabine v2"): uma por identidade. Desde a
+// SPEC-65 ficam no layout raiz, como o ADR 0008 previa para a primeira tela compartilhada no v2.
+// Todas com `preload: false`: cada bloco [data-identity] do src/app/globals.css só cita a própria
+// família, e o navegador só baixa uma fonte quando renderiza texto com ela. Assim o `/` recebe só
+// a fonte da identidade ativa. Cada `variable` alimenta o --v2-font-display da identidade.
 // JetBrains Mono no lugar da Barlow Semi Condensed da SPEC-63, pelo plano B da spec (troca só a
 // fonte desta identidade, entre as alternativas listadas): a Barlow não tem algarismos
 // tabulares (o CA15 mediu 00:00 com 147 px e 11:11 com 143 px), nem a Chakra Petch (165 × 101).
@@ -12,6 +14,7 @@ export const precisionDisplay = JetBrains_Mono({
   subsets: ["latin"],
   weight: ["700"],
   display: "swap",
+  preload: false,
   variable: "--font-v2-precision",
 });
 
@@ -19,20 +22,25 @@ export const ambientDisplay = Geist({
   subsets: ["latin"],
   weight: "200",
   display: "swap",
+  preload: false,
   variable: "--font-v2-ambient",
 });
 
-// O eixo óptico (`opsz`) só vem com o peso variável: o next/font recusa `axes` com peso fixo.
-// O peso 300 sai do --v2-display-weight, e o navegador ajusta o `opsz` pelo tamanho.
-export const cockpitDisplay = Newsreader({
-  subsets: ["latin"],
-  weight: "variable",
-  axes: ["opsz"],
+// Instância estática da Newsreader (`opsz` 60, `wght` 300, subconjunto `latin`), auto-hospedada
+// com a licença OFL ao lado (SPEC-65). A variável do next/font/google tinha 128,8 KB; esta tem
+// 23 KB. O next/font/google recusa `axes` com peso fixo, e o `opsz` padrão é o desenho de texto,
+// pior no relógio grande. A família mantém o nome "Newsreader".
+export const cockpitDisplay = localFont({
+  src: "./fonts/newsreader-opsz60-wght300-latin.woff2",
+  weight: "300",
+  style: "normal",
   display: "swap",
+  preload: false,
   variable: "--font-v2-cockpit",
+  declarations: [{ prop: "font-family", value: "Newsreader" }],
 });
 
-// Classes que declaram as três variáveis: aplique no contêiner que mostra conteúdo do v2.
+// Classes que declaram as três variáveis: aplicadas ao <html> no layout raiz.
 export const DISPLAY_FONT_VARIABLES = [
   precisionDisplay.variable,
   ambientDisplay.variable,

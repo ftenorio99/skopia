@@ -251,7 +251,7 @@ Contrato visual do Cabine v2 (PRD, F17 e F12; SPEC-63; ADR 0008). Ele convive co
 | | `precision` | `ambient` | `cockpit` |
 | --- | --- | --- | --- |
 | Raio cartão / controle | 5 / 4 px | 24 / 16 px | 18 / 12 px |
-| Display | JetBrains Mono 700, espaçamento 0 | Geist 200, -0,01em | Newsreader 300 (`opsz` automático), -0,01em |
+| Display | JetBrains Mono 700, espaçamento 0 | Geist 200, -0,01em | Newsreader 300 (instância estática `opsz` 60, desde a #65), -0,01em |
 
 **Contraste** (WCAG 2.x; as superfícies translúcidas foram compostas sobre o canvas)
 
@@ -297,11 +297,11 @@ O contraste mínimo é o da cor sobre o canvas ou o cartão. No escuro, o pior c
 | --- | --- | --- | --- | --- | --- | --- |
 | `precision` | JetBrains Mono | `next/font/google` | OFL (metadados da Google Fonts) | 700 | `latin` | 21,5 KB (21 964 B) |
 | `ambient` | Geist | `next/font/google` | OFL (metadados da Google Fonts) | 200 | `latin` | 12,9 KB (13 232 B) |
-| `cockpit` | Newsreader | `next/font/google` | OFL (metadados da Google Fonts) | variável (`wght` 200–800, `opsz` 6–72), usado em 300 | `latin` | 128,8 KB (131 848 B) |
+| `cockpit` | Newsreader | `next/font/local`, em `src/lib/cabine-v2/fonts/` (desde a #65) | OFL (`OFL.txt` ao lado da fonte) | estática `opsz` 60 / `wght` 300 | `latin` | 22,8 KB (23 348 B) |
 
 - **Glifos PT-BR:** o subconjunto `latin` cobre U+0000–00FF (á, ã, â, à, ç, é, ê, í, ó, õ, ô, ú, ü) nas três fontes.
-- **Carga:** `src/lib/cabine-v2/fonts.ts`, importado só pelas rotas que usam o display: `/cabine-v2` e `/settings` (as miniaturas do seletor, desde a #64). O `/` e o `/login` não baixam estas famílias: o shell do carrossel não usa o display. Elas sobem para o layout raiz quando o primeiro painel usar o display (#65), com a recomendação abaixo. Os tamanhos acima são do arquivo `latin`, o único que a rota pré-carrega; o navegador baixa os outros subconjuntos só se a página usar aqueles caracteres.
-- **Por que estas:** a JetBrains Mono dá ao `precision` o instrumento robusto e tabular dos mockups. Ela substituiu a Barlow Semi Condensed e a Chakra Petch, que não têm algarismos tabulares. A Geist 200 dá ao `ambient` o relógio fino e contemplativo. A Newsreader dá ao `cockpit` a serifa editorial do mockup; o eixo óptico exige carregar a fonte variável, que é a mais pesada das três.
+- **Carga:** `src/lib/cabine-v2/fonts.ts`, importado pelo layout raiz desde a #65 (o painel Hoje é a primeira tela de `/` com o display), que aplica as três variáveis ao `<html>`. As três têm `preload: false`: cada bloco `[data-identity]` só cita a própria família, e o navegador só baixa uma fonte quando renderiza texto com ela. Assim, o `/` baixa só a fonte da identidade ativa, o `/login` e o modo noturno não baixam nenhuma, e `/settings` e `/cabine-v2` baixam as três (miniaturas e amostra). Conferido por e2e em `e2e/cabine-v2.spec.ts` (CA16 da SPEC-65). Os tamanhos acima são do arquivo `latin`; o navegador baixa os outros subconjuntos só se a página usar aqueles caracteres.
+- **Por que estas:** a JetBrains Mono dá ao `precision` o instrumento robusto e tabular dos mockups. Ela substituiu a Barlow Semi Condensed e a Chakra Petch, que não têm algarismos tabulares. A Geist 200 dá ao `ambient` o relógio fino e contemplativo. A Newsreader dá ao `cockpit` a serifa editorial do mockup. Desde a #65 ela vem na instância estática `opsz` 60, perto do `opsz` automático do relógio grande, em vez da variável de 128,8 KB.
 
 ### Fontes display: avaliação de peso e carga
 
@@ -316,10 +316,11 @@ Avaliação pedida pelo operador na #63, feita na #64 (SPEC-64). Nada mudou na #
 
 - **Peso (recomendação para a #65):** a instância estática `opsz` 60/`wght` 300, perto do `opsz` automático aprovado no relógio, auto-hospedada pelo `next/font/local` com a licença OFL ao lado. Ela corta cerca de 82%. O `next/font/google` recusa `axes` com peso fixo, e a instância de `opsz` padrão é o desenho de texto, pior no relógio grande.
 - **Carga (recomendação para a #65):** com as fontes no layout raiz, `preload: false` nas três. Cada bloco `[data-identity]` só cita a própria família, e o navegador só baixa uma fonte do `@font-face` quando renderiza texto com ela; assim, só a fonte da identidade ativa chega ao `/`. Esse comportamento não foi verificado: a #65 confirma por e2e antes de depender dele.
+- **Resultado na #65 (SPEC-65):** as duas recomendações foram adotadas. A Newsreader estática (`opsz` 60, `wght` 300, `latin`) tem 23 348 B (SHA-256 `0642321463bbe14197a2c97c71adb5f7ca7b36c791afa9fdb1ffb2e5430f29b5`), saiu da CSS2 API da Google Fonts (`family=Newsreader:opsz,wght@60,300`) e mantém os dígitos tabulares (CA15 da SPEC-63). Com `preload: false`, o Chromium, num contexto novo, baixa no `/` só a fonte da identidade ativa: a JetBrains Mono no `precision`, a Geist no `ambient` e a Newsreader no `cockpit`. O `/login` não baixa nenhuma. O `/settings` e o `/cabine-v2` somam cerca de 58 KB nas três.
 
 ### Shell do carrossel
 
-Primeira tela no Cabine v2 (#64). Os painéis continuam no Cabine atual por dentro até as #65 a #71; só a moldura externa vem do shell.
+Primeira tela no Cabine v2 (#64). O painel Hoje migrou por dentro na #65 (subseção "Painel Hoje"); os outros continuam no Cabine atual por dentro até as #66 a #71, e só a moldura externa vem do shell.
 
 - **Duas formas, só por CSS, pela largura:**
   - **larga (600 px ou mais, inclusive 600):** uma barra superior de 44 px abaixo do topo seguro, com a marca e o painel atual à esquerda, a navegação ao centro e a engrenagem à direita. Sem barra inferior.
@@ -346,6 +347,32 @@ Primeira tela no Cabine v2 (#64). Os painéis continuam no Cabine atual por dent
 - **Avisos globais:** o alerta de preferência inválida e o aviso de conclusão da produtividade ficam logo abaixo da barra (`--shell-notice-top`), centrados, com largura máxima de 100% − 2 rem, sem cobrir controles do shell. O alerta de preferência inválida usa o v2: fundo `--v2-canvas` sólido, fio de 1 px em `--v2-border`, raio `--v2-radius-card`, texto em `--v2-danger` e link sublinhado em `--v2-foreground`. O aviso de produtividade muda de visual na #68.
 - **Lista vazia:** barra com marca e engrenagem, sem navegação, e "Nenhum painel para mostrar." em `--v2-muted`.
 
+### Painel Hoje
+
+Primeiro painel no Cabine v2 por dentro (#65, SPEC-65). Mesmos dados, textos, estados e ações de antes: relógio, data, clima resumido, relógios de outros fusos, próximo compromisso e tarefas do dia. Os atalhos são só os existentes: "Entrar" (sessão do skopia encerrada), "Tentar de novo" (falha do kairo, refaz só aquele bloco) e "Configurar" (sem local de clima). Nada de previsão por hora, pomodoro ou estatística.
+
+- **Composição** (igual nas três identidades; código em `src/components/today/` e `src/lib/cabine-v2/classes.ts`):
+  - **paisagem** (`orientation: landscape`): a coluna do tempo à esquerda (relógio, data, clima resumido e fusos) e a área complementar à direita ("Próximo compromisso" acima de "Tarefas do dia"), em `1,25fr` / `1fr`, com 16 px entre elas (24 px no `ambient`). A área complementar acompanha o conteúdo e fica centrada na altura;
+  - **retrato:** a coluna do tempo em cima e os dois blocos empilhados abaixo, em largura total;
+  - o conteúdo é alinhado à esquerda, e a grade tem no máximo 1152 px de largura.
+- **Relógio dominante:** `font-v2-display`, com o peso e o espaçamento da identidade, `tabular-nums` e altura de linha 1, numa linha só. O tamanho vem do contêiner (a grade do painel, `container-type: size`): `clamp(88px, min(15,5cqw, 32cqh), 192px)` em paisagem e `clamp(88px, min(28cqw, 32cqh), 192px)` em retrato. Fica com cerca de 98 px em 667 × 375, 108 px em 844 × 390, 100 px em 390 × 844 e 179 px em 1280 × 800, sempre ≥ 3 × a hora dos fusos.
+- **Fusos:** grade de 2 por linha em paisagem e de colunas de no mínimo 140 px em retrato. Rótulo em Atkinson 600, 12 px, caixa alta, `--v2-muted`, truncado; hora em Atkinson Mono 600, 20 px, `--v2-foreground`.
+- **Data:** texto do `formatTodayDate`, em 16 px e `--v2-muted`, numa linha só (truncada se faltar espaço). A caixa vem do CSS.
+- **Clima resumido:** ícone de 20 px e temperatura em Atkinson Mono 600 em `--v2-foreground`, mínima em `--v2-muted`, máxima em `--v2-foreground` e local em caixa alta em `--v2-muted`. "Desatualizado" em `--v2-muted`; "Erro ao atualizar" e "Clima indisponível." em `--v2-danger`. "Configurar" usa o `V2_GHOST_LINK_CLASS` sublinhado.
+- **Cartões:** título do bloco em Atkinson 600, 12 px, `--v2-muted`; título do item em 14 px, `--v2-foreground`, truncado com o texto inteiro no `title`; horários e "+N" em Atkinson Mono; "Em andamento" em `--v2-accent`; falhas em `--v2-danger`; "Entrar" e "Tentar de novo" com o `V2_GHOST_LINK_CLASS` (44 × 44 px); o `SourceStatus` com `palette="v2"`.
+- **Expressão por identidade** (variantes `precision:`, `ambient:` e `cockpit:` do `src/app/globals.css`; os decorativos são `aria-hidden` e ficam escondidos onde não se aplicam):
+
+| Elemento | `precision` | `ambient` | `cockpit` |
+| --- | --- | --- | --- |
+| Relógio | módulo-instrumento: `--v2-surface`, fio de 1 px em `--v2-border`, raio `--v2-radius-card`, barra de 3 px em `--v2-accent` na borda esquerda; dois-pontos em `--v2-accent` | solto sobre o fundo atmosférico | solto, com um fio de 32 × 2 px em `--v2-accent` acima |
+| Data | acima do relógio, dentro do módulo, em caixa alta, Atkinson Mono 600 de 14 px, espaçamento 0,12em | abaixo, em caixa alta, espaçamento 0,2em | abaixo, com a inicial maiúscula |
+| Fusos | células com fio de 1 px em `--v2-border`, raio `--v2-radius-control` | só texto | cartões em `--v2-surface`, raio `--v2-radius-control` |
+| Área complementar | um módulo só (`--v2-surface`, fio, raio `--v2-radius-card`), com os blocos separados por um fio; títulos em caixa alta; contagem de tarefas em `--v2-accent` | dois módulos em `--v2-surface` translúcida, raio de 24 px, sem fio, 20 px de espaço interno; títulos sem caixa alta | dois cartões em `--v2-surface` com fio e raio de 18 px; cabeçalho com o título e a contagem, e um fio de 1 px abaixo |
+
+- **Estados:** padrão, vazio (sem eventos, sem tarefas e sem local), agenda encerrada, falha do kairo ("O kairo não respondeu." com "Tentar de novo"), sessão encerrada ("Entrar", mantendo os dados), clima indisponível e o máximo (4 fusos de 30 caracteres, título de 200 caracteres e 60 tarefas), sempre sem rolagem nas 4 viewports. Capturas em `e2e/telas/painel-hoje.spec.ts`.
+- **Movimento:** nenhum. A troca do minuto só atualiza os textos: o foco em "Entrar", "Tentar de novo" ou "Configurar" continua no mesmo elemento.
+- **Contraste:** só os pares já testados (texto v2 sobre canvas, atmosfera, superfície e superfície elevada). Nenhum texto fica sobre `--v2-control` nem sobre `--v2-accent`.
+
 ### Configurações
 
 - `/settings` inteira no Cabine v2 (#64), sobre `--v2-canvas` sólido, sem fundo atmosférico, com a estrutura da seção "Tela de configurações". Rótulos de grupo em `--v2-muted`; cartões em `--v2-surface` com `--v2-border` e `--v2-radius-card`; campos e opções marcadas em `--v2-control`; "Salvar" em `--v2-accent` com `--v2-on-accent`; erro em `--v2-danger`; foco em `--v2-focus`. As classes reaproveitadas ficam em `src/lib/cabine-v2/classes.ts`.
@@ -368,3 +395,4 @@ Primeira tela no Cabine v2 (#64). Os painéis continuam no Cabine atual por dent
 - 2026-12-01: destaque de conclusão e aviso global da produtividade, e controles de alerta em Configurações (issue #38).
 - 2026-12-07: fundações do Cabine v2: identidades, seis paletas OKLCH, cor de ação × identidade, tipografia display e amostra `/cabine-v2` (issue #63).
 - 2026-12-08: shell do carrossel e Configurações no Cabine v2: barra, indicadores, setas só com mouse, moldura comum, fundo atmosférico, seletor de identidades e "Cor da identidade"; avaliação das fontes display (issue #64).
+- 2026-12-08: painel Hoje no Cabine v2 nas três identidades, fontes display no layout raiz sem preload e Newsreader estática auto-hospedada (issue #65).

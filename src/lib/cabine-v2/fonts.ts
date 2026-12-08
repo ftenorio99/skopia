@@ -29,16 +29,18 @@ export const ambientDisplay = Geist({
 // Instância estática da Newsreader (`opsz` 60, `wght` 300, subconjunto `latin`), auto-hospedada
 // com a licença OFL ao lado (SPEC-65). A variável do next/font/google tinha 128,8 KB; esta tem
 // 23 KB. O next/font/google recusa `axes` com peso fixo, e o `opsz` padrão é o desenho de texto,
-// pior no relógio grande. A família mantém o nome "Newsreader".
-export const cockpitDisplay = localFont({
+// pior no relógio grande. O next/font/local dá à família o nome da constante: por isso ela se
+// chama `Newsreader`, e a família no CSS também.
+const Newsreader = localFont({
   src: "./fonts/newsreader-opsz60-wght300-latin.woff2",
   weight: "300",
   style: "normal",
   display: "swap",
   preload: false,
   variable: "--font-v2-cockpit",
-  declarations: [{ prop: "font-family", value: "Newsreader" }],
 });
+
+export const cockpitDisplay = Newsreader;
 
 // Classes que declaram as três variáveis: aplicadas ao <html> no layout raiz.
 export const DISPLAY_FONT_VARIABLES = [

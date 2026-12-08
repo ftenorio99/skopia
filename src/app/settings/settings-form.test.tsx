@@ -19,6 +19,7 @@ function renderForm(overrides: Partial<SettingsFormProps> = {}) {
   const action = vi.fn<SettingsFormProps["action"]>(async () => ({ status: "saved" }) as SaveState);
   render(
     <SettingsForm
+      identity="cockpit"
       theme="light"
       accent="blue"
       panels={PANELS}
@@ -60,14 +61,107 @@ test("mostra o tema, a cor e os painéis atuais", () => {
   expect(screen.getByRole("radio", { name: "Tarefas inicial" })).toHaveProperty("checked", true);
 });
 
-test("mostra só as cinco cores, sem Cor da identidade, com Verde marcado no padrão (CA5 da SPEC-63)", () => {
-  renderForm({ accent: "green" });
+test("a cor de ação tem seis opções, com Cor da identidade em primeiro (CA21)", () => {
+  renderForm({ accent: "identity" });
 
-  expect(screen.getAllByRole("radio", { name: /^(Verde|Azul|Âmbar|Violeta|Ciano)$/ })).toHaveLength(
-    5,
-  );
-  expect(screen.queryByRole("radio", { name: /identidade/i })).toBeNull();
+  const accentGroup = screen.getByRole("group", { name: "Cor de ação" });
+  expect(
+    within(accentGroup)
+      .getAllByRole("radio")
+      .map((radio) => radio.getAttribute("value")),
+  ).toEqual(["identity", "green", "blue", "amber", "violet", "cyan"]);
+  expect(screen.getByRole("radio", { name: "Cor da identidade" })).toHaveProperty("checked", true);
+  cleanup();
+
+  renderForm({ accent: "green" });
   expect(screen.getByRole("radio", { name: "Verde" })).toHaveProperty("checked", true);
+  expect(screen.getByRole("radio", { name: "Cor da identidade" })).toHaveProperty("checked", false);
+});
+
+test("a amostra de cada cor fica no escopo da identidade e do tema marcados (CA21)", () => {
+  renderForm({ accent: "identity" });
+
+  const swatch = screen.getByTestId("accent-swatch-identity");
+  expect(swatch.getAttribute("data-identity")).toBe("cockpit");
+  expect(swatch.getAttribute("data-accent-choice")).toBe("identity");
+  expect(swatch.classList.contains("light")).toBe(true);
+  expect(screen.getByTestId("accent-swatch-blue").getAttribute("data-accent-choice")).toBe("blue");
+
+  fireEvent.click(screen.getByRole("radio", { name: "Ambient Intelligence" }));
+  fireEvent.click(screen.getByRole("radio", { name: "Escuro" }));
+  expect(swatch.getAttribute("data-identity")).toBe("ambient");
+  expect(swatch.classList.contains("dark")).toBe(true);
+});
+
+test("o grupo Identidade visual vem primeiro, com três opções, descrições e a resolvida marcada (CA18)", () => {
+  renderForm({ identity: "ambient" });
+
+  const groups = screen.getAllByRole("group");
+  expect(groups[0].querySelector("legend")?.textContent).toBe("Identidade visual");
+  const radios = within(groups[0]).getAllByRole("radio");
+  expect(radios.map((radio) => radio.getAttribute("name"))).toEqual([
+    "identity",
+    "identity",
+    "identity",
+  ]);
+  expect(radios.map((radio) => radio.getAttribute("value"))).toEqual([
+    "precision",
+    "ambient",
+    "cockpit",
+  ]);
+  const expected = [
+    ["Precision Instrument", "Técnica e industrial"],
+    ["Ambient Intelligence", "Contemplativa e imersiva"],
+    ["Personal Cockpit", "Editorial e contemporânea"],
+  ];
+  for (const [name, description] of expected) {
+    const radio = screen.getByRole("radio", { name });
+    const describedBy = radio.getAttribute("aria-describedby") ?? "";
+    expect(document.getElementById(describedBy)?.textContent).toBe(description);
+  }
+  expect(screen.getByRole("radio", { name: "Ambient Intelligence" })).toHaveProperty(
+    "checked",
+    true,
+  );
+  expect(screen.getByRole("radio", { name: "Personal Cockpit" })).toHaveProperty("checked", false);
+});
+
+test("as miniaturas são decorativas e seguem o tema e a cor do formulário, sem salvar (CA19)", () => {
+  const action = renderForm({ theme: "dark", accent: "identity" });
+
+  const thumbnails = screen.getAllByTestId("identity-thumbnail");
+  expect(thumbnails.map((thumb) => thumb.getAttribute("data-identity"))).toEqual([
+    "precision",
+    "ambient",
+    "cockpit",
+  ]);
+  for (const thumb of thumbnails) {
+    expect(thumb.getAttribute("aria-hidden")).toBe("true");
+    expect(thumb.classList.contains("dark")).toBe(true);
+    expect(thumb.getAttribute("data-accent-choice")).toBe("identity");
+    expect(thumb.textContent).toContain("10:46");
+  }
+
+  fireEvent.click(screen.getByRole("radio", { name: "Claro" }));
+  fireEvent.click(screen.getByRole("radio", { name: "Azul" }));
+  for (const thumb of screen.getAllByTestId("identity-thumbnail")) {
+    expect(thumb.classList.contains("light")).toBe(true);
+    expect(thumb.classList.contains("dark")).toBe(false);
+    expect(thumb.getAttribute("data-accent-choice")).toBe("blue");
+  }
+  expect(action).not.toHaveBeenCalled();
+});
+
+test("a opção marcada tem borda de 2 px no acento e a marca de verificação (CA20)", () => {
+  renderForm({ identity: "precision" });
+
+  const selected = screen.getByTestId("identity-option-precision");
+  const other = screen.getByTestId("identity-option-cockpit");
+  expect(selected.className).toContain("border-2");
+  expect(selected.className).toContain("border-v2-accent");
+  expect(selected.querySelector("[data-testid=identity-check] svg")).not.toBeNull();
+  expect(other.className).not.toContain("border-2");
+  expect(other.querySelector("[data-testid=identity-check] svg")).toBeNull();
 });
 
 test("Subir e Descer trocam a posição, e ficam desabilitados nas pontas (CA13)", () => {
@@ -86,9 +180,10 @@ test("Subir e Descer trocam a posição, e ficam desabilitados nas pontas (CA13)
   expect(screen.getByRole("button", { name: "Descer Clima" })).toHaveProperty("disabled", true);
 });
 
-test("Salvar envia tema, cor, ordem, ocultos e inicial do que está na tela", async () => {
+test("Salvar envia identidade, tema, cor, ordem, ocultos e inicial do que está na tela", async () => {
   const action = renderForm();
 
+  fireEvent.click(screen.getByRole("radio", { name: "Precision Instrument" }));
   fireEvent.click(screen.getByRole("radio", { name: "Escuro" }));
   fireEvent.click(screen.getByRole("radio", { name: "Ciano" }));
   fireEvent.click(screen.getByRole("button", { name: "Subir Tarefas" }));
@@ -100,6 +195,7 @@ test("Salvar envia tema, cor, ordem, ocultos e inicial do que está na tela", as
 
   expect(action).toHaveBeenCalledOnce();
   const data = lastFormData(action);
+  expect(data.get("identity")).toBe("precision");
   expect(data.get("theme")).toBe("dark");
   expect(data.get("accent")).toBe("cyan");
   expect(data.getAll("order")).toEqual(["today", "tasks", "agenda", "weather"]);

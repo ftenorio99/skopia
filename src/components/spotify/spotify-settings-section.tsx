@@ -7,13 +7,13 @@ import { disconnectSpotifyAccount } from "@/lib/spotify/fetch-spotify";
 import { SpotifyLogo } from "./spotify-brand";
 
 const BUTTON_CLASS =
-  "inline-flex min-h-11 items-center justify-center rounded-base border border-border px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex min-h-11 items-center justify-center rounded-v2-control border border-v2-border px-4 text-sm font-medium text-v2-foreground hover:bg-v2-control focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-v2-focus disabled:cursor-not-allowed disabled:opacity-50";
 
 const PRIMARY_LINK_CLASS =
-  "inline-flex min-h-11 items-center justify-center rounded-base bg-primary px-4 text-sm font-semibold text-primary-foreground transition-transform duration-150 hover:opacity-90 active:scale-[0.96] focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "inline-flex min-h-11 items-center justify-center rounded-v2-control bg-v2-accent px-4 text-sm font-semibold text-v2-on-accent hover:opacity-90 focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-v2-focus";
 
 const DESTRUCTIVE_BUTTON_CLASS =
-  "inline-flex min-h-11 items-center justify-center rounded-base border border-destructive px-4 text-sm font-medium text-destructive transition-colors hover:bg-muted focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex min-h-11 items-center justify-center rounded-v2-control border border-v2-danger px-4 text-sm font-medium text-v2-danger hover:bg-v2-control focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-v2-focus disabled:cursor-not-allowed disabled:opacity-50";
 
 const OAUTH_MESSAGES: Record<string, string> = {
   connected: "Spotify conectado com sucesso.",
@@ -69,18 +69,18 @@ export function SpotifySettingsSection({
   return (
     <section
       aria-label="Integrações"
-      className="flex flex-col gap-3 rounded-base border border-border bg-card p-4"
+      className="flex flex-col gap-3 rounded-v2-control border border-v2-border bg-v2-surface p-4"
     >
       <div className="flex items-center gap-2">
         <SpotifyLogo className="size-5 shrink-0" />
-        <h2 className="text-base font-semibold text-foreground">Spotify</h2>
-        <span className="ml-auto text-xs text-muted-foreground">
+        <h2 className="text-base font-semibold text-v2-foreground">Spotify</h2>
+        <span className="ml-auto text-xs text-v2-muted">
           {!configured ? "Não configurado" : connected ? "Conectado" : "Desconectado"}
         </span>
       </div>
 
       {message ? (
-        <p role="status" className="text-sm text-muted-foreground">
+        <p role="status" className="text-sm text-v2-muted">
           {message}
         </p>
       ) : null}
@@ -95,7 +95,7 @@ export function SpotifySettingsSection({
       ) : null}
 
       {revocationHint ? (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-xs text-v2-muted">
           Para revogar a permissão também na sua conta Spotify, acesse{" "}
           <a
             href="https://www.spotify.com/account/apps/"
@@ -110,7 +110,7 @@ export function SpotifySettingsSection({
       ) : null}
 
       {!configured ? (
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm text-v2-muted">
           Defina SPOTIFY_CLIENT_ID, SPOTIFY_CLIENT_SECRET, SPOTIFY_REDIRECT_URI e
           SPOTIFY_TOKEN_ENCRYPTION_KEY no servidor para habilitar a conexão.
         </p>
@@ -131,8 +131,8 @@ export function SpotifySettingsSection({
           </button>
         </div>
       ) : (
-        <div className="flex flex-col gap-2 rounded-base border border-border bg-muted p-3">
-          <p className="text-sm text-foreground">
+        <div className="flex flex-col gap-2 rounded-v2-control border border-v2-border bg-v2-control p-3">
+          <p className="text-sm text-v2-foreground">
             Deseja remover os tokens locais da sua conta Spotify?
           </p>
           <div className="flex flex-wrap gap-2">

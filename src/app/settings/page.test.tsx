@@ -5,7 +5,11 @@ import { DEFAULT_NIGHT_MODE } from "@/lib/preferences/night-mode";
 import { DEFAULT_POMODORO_DURATIONS } from "@/lib/preferences/pomodoro-durations";
 import { DEFAULT_PRODUCTIVITY_ALERTS } from "@/lib/preferences/productivity-alerts";
 
+import { getCurrentPreferences } from "@/lib/preferences/current";
+
 import SettingsPage from "./page";
+
+vi.mock("@/lib/cabine-v2/fonts", () => ({ DISPLAY_FONT_VARIABLES: "display-font-vars" }));
 
 vi.mock("@/lib/auth/session", () => ({
   requireSession: vi.fn(async () => ({ user: { id: "user-1" } })),
@@ -29,8 +33,8 @@ vi.mock("@/lib/spotify/config", () => ({ getSpotifyConfig: () => null }));
 vi.mock("@/lib/spotify/store", () => ({ readSpotifyConnection: vi.fn(async () => null) }));
 vi.mock("./actions", () => ({ savePreferences: vi.fn() }));
 vi.mock("./settings-form", () => ({
-  SettingsForm: ({ accent }: { accent: string }) => (
-    <div data-testid="settings-form" data-accent={accent} />
+  SettingsForm: ({ accent, identity }: { accent: string; identity: string }) => (
+    <div data-testid="settings-form" data-accent={accent} data-identity={identity} />
   ),
 }));
 vi.mock("@/components/spotify/spotify-settings-section", () => ({
@@ -55,8 +59,34 @@ test("aplica os quatro safe-area-inset-* independentemente no <main> de /setting
   expect(main.className).not.toContain("px-[max(1rem,env(safe-area-inset-left))]");
 });
 
-test("com a Cor da identidade guardada, o formulário recebe a cor do Cabine atual (verde) (CA5 da SPEC-63)", async () => {
+test("passa a identidade resolvida e a escolha de acento ao formulário (CA18, CA21)", async () => {
   render(await SettingsPage());
 
-  expect(screen.getByTestId("settings-form").getAttribute("data-accent")).toBe("green");
+  const form = screen.getByTestId("settings-form");
+  expect(form.getAttribute("data-identity")).toBe("cockpit");
+  expect(form.getAttribute("data-accent")).toBe("identity");
+});
+
+test("com uma identidade e uma cor explícitas, o formulário as recebe como guardadas (CA18, CA21)", async () => {
+  const base = await getCurrentPreferences();
+  vi.mocked(getCurrentPreferences).mockResolvedValueOnce({
+    ...base,
+    identity: "ambient",
+    accent: "green",
+    accentChoice: "green",
+  });
+  render(await SettingsPage());
+
+  const form = screen.getByTestId("settings-form");
+  expect(form.getAttribute("data-identity")).toBe("ambient");
+  expect(form.getAttribute("data-accent")).toBe("green");
+});
+
+test("a tela usa o canvas do Cabine v2 e as variáveis das fontes display", async () => {
+  render(await SettingsPage());
+
+  expect(screen.getByRole("main").className).toContain("bg-v2-canvas");
+  expect(screen.getByTestId("settings-form").parentElement?.className).toContain(
+    "display-font-vars",
+  );
 });

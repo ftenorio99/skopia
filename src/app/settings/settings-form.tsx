@@ -16,7 +16,16 @@ import {
   type ClockConfig,
 } from "@/lib/preferences/clocks";
 import { DEFAULT_NIGHT_MODE, type NightModeConfig } from "@/lib/preferences/night-mode";
-import { ACCENTS, THEMES, type Accent, type Theme } from "@/lib/preferences/options";
+import { CheckIcon } from "@/components/cabine-v2/icons";
+import { IdentityThumbnail } from "@/components/cabine-v2/identity-thumbnail";
+import {
+  ACCENT_CHOICES,
+  IDENTITIES,
+  THEMES,
+  type AccentChoice,
+  type Identity,
+  type Theme,
+} from "@/lib/preferences/options";
 import {
   DEFAULT_POMODORO_DURATIONS,
   MAX_POMODORO_MINUTES,
@@ -48,8 +57,11 @@ import type { SaveState } from "./actions";
 export type PanelItem = { id: string; title: string; visible: boolean };
 
 export type SettingsFormProps = {
+  // Identidade resolvida (nula ou inválida vale cockpit) e cor de ação como escolhida, com
+  // "Cor da identidade" para o nulo (SPEC-64).
+  identity: Identity;
   theme: Theme;
-  accent: Accent;
+  accent: AccentChoice;
   // Todos os painéis do registro, na ordem salva.
   panels: PanelItem[];
   initial: string;
@@ -67,18 +79,18 @@ type ClockEntry = {
   label: string;
 };
 
-// Classes dos tokens do docs/design.md.
-const LEGEND_CLASS = "mb-2 text-xs uppercase tracking-[0.08em] text-muted-foreground";
+// Classes dos tokens do Cabine v2 (docs/design.md, "Cabine v2" e "Configurações").
+const LEGEND_CLASS = "mb-2 text-xs uppercase tracking-[0.08em] text-v2-muted";
 const OPTION_CLASS =
-  "flex min-h-11 cursor-pointer items-center gap-3 rounded-base px-3 has-[:checked]:bg-muted has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring";
-const CONTROL_CLASS = "size-5 accent-accent";
+  "flex min-h-11 cursor-pointer items-center gap-3 rounded-v2-control px-3 has-[:checked]:bg-v2-control has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-v2-focus";
+const CONTROL_CLASS = "size-5 accent-v2-accent";
 const SMALL_BUTTON_CLASS =
-  "min-h-11 min-w-11 rounded-base border border-border px-3 text-sm text-foreground hover:bg-muted focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50";
-const FIELD_LABEL_CLASS = "text-xs uppercase tracking-[0.08em] text-muted-foreground";
+  "min-h-11 min-w-11 rounded-v2-control border border-v2-border px-3 text-sm text-v2-foreground hover:bg-v2-control focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-v2-focus disabled:cursor-not-allowed disabled:opacity-50";
+const FIELD_LABEL_CLASS = "text-xs uppercase tracking-[0.08em] text-v2-muted";
 const INPUT_CLASS =
-  "min-h-11 w-full rounded-base border border-border bg-muted px-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "min-h-11 w-full rounded-v2-control border border-v2-border bg-v2-control px-3 text-sm text-v2-foreground placeholder:text-v2-muted focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-v2-focus";
 const BUTTON_CLASS =
-  "min-h-11 w-full rounded-base bg-primary px-4 font-semibold text-primary-foreground transition-transform duration-150 hover:opacity-90 hover:shadow-primary-hover active:scale-[0.96] focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none";
+  "min-h-11 w-full rounded-v2-control bg-v2-accent px-4 font-semibold text-v2-on-accent hover:opacity-90 focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-v2-focus disabled:cursor-not-allowed disabled:opacity-50";
 
 const IDLE: SaveState = { status: "idle" };
 
@@ -111,8 +123,10 @@ function subscribeNoop() {
   return () => {};
 }
 
-// Formulário de /settings (SPEC-10): tema, cor de ação e painéis, gravados juntos em "Salvar".
+// Formulário de /settings (SPEC-10): identidade (SPEC-64), tema, cor de ação, painéis e o resto,
+// gravados juntos em "Salvar". As miniaturas e as amostras de cor mostram a escolha antes disso.
 export function SettingsForm(props: SettingsFormProps) {
+  const [identity, setIdentity] = useState(props.identity);
   const [theme, setTheme] = useState(props.theme);
   const [accent, setAccent] = useState(props.accent);
   const [panels, setPanels] = useState(props.panels);
@@ -215,6 +229,55 @@ export function SettingsForm(props: SettingsFormProps) {
     // bolha do navegador para os limites dos campos numéricos.
     <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-6">
       <fieldset>
+        <legend className={LEGEND_CLASS}>Identidade visual</legend>
+        <div className="grid grid-cols-3 gap-2">
+          {IDENTITIES.map((option) => {
+            const checked = identity === option.code;
+            const nameId = `identity-name-${option.code}`;
+            const descriptionId = `identity-description-${option.code}`;
+            return (
+              <label
+                key={option.code}
+                data-testid={`identity-option-${option.code}`}
+                className={`flex min-w-0 cursor-pointer flex-col gap-2 rounded-v2-card bg-v2-surface has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-v2-focus ${checked ? "border-2 border-v2-accent p-1.5" : "border border-v2-border p-[calc(0.375rem+1px)]"}`}
+              >
+                <input
+                  type="radio"
+                  name="identity"
+                  value={option.code}
+                  checked={checked}
+                  onChange={() => setIdentity(option.code)}
+                  aria-labelledby={nameId}
+                  aria-describedby={descriptionId}
+                  className="sr-only"
+                />
+                <IdentityThumbnail identity={option.code} theme={theme} accentChoice={accent} />
+                {/* Na viewport estreita, a marca fica acima do nome, para o texto ter a largura
+                    inteira do cartão. */}
+                <span className="flex flex-col items-start gap-1 min-[600px]:flex-row min-[600px]:gap-1.5">
+                  <span
+                    aria-hidden="true"
+                    data-testid="identity-check"
+                    className={`mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full ${checked ? "bg-v2-accent text-v2-on-accent" : "border border-v2-border"}`}
+                  >
+                    {checked && <CheckIcon />}
+                  </span>
+                  <span className="flex min-w-0 flex-col">
+                    <span id={nameId} className="text-sm font-semibold break-words">
+                      {option.label}
+                    </span>
+                    <span id={descriptionId} className="text-xs break-words text-v2-muted">
+                      {option.description}
+                    </span>
+                  </span>
+                </span>
+              </label>
+            );
+          })}
+        </div>
+      </fieldset>
+
+      <fieldset>
         <legend className={LEGEND_CLASS}>Tema</legend>
         <div className="flex flex-wrap gap-2">
           {THEMES.map((option) => (
@@ -236,7 +299,7 @@ export function SettingsForm(props: SettingsFormProps) {
       <fieldset>
         <legend className={LEGEND_CLASS}>Cor de ação</legend>
         <div className="flex flex-wrap gap-2">
-          {ACCENTS.map((option) => (
+          {ACCENT_CHOICES.map((option) => (
             <label key={option.code} className={OPTION_CLASS}>
               <input
                 type="radio"
@@ -246,10 +309,14 @@ export function SettingsForm(props: SettingsFormProps) {
                 onChange={() => setAccent(option.code)}
                 className={CONTROL_CLASS}
               />
+              {/* Amostra no escopo da identidade e do tema marcados: a "Cor da identidade"
+                  mostra o acento da identidade, e as outras, a cor explícita no v2. */}
               <span
-                data-accent={option.code}
+                data-testid={`accent-swatch-${option.code}`}
+                data-identity={identity}
+                data-accent-choice={option.code}
                 aria-hidden="true"
-                className="size-4 rounded-full bg-accent"
+                className={`${theme} size-4 rounded-full bg-v2-accent`}
               />
               {option.label}
             </label>
@@ -263,7 +330,7 @@ export function SettingsForm(props: SettingsFormProps) {
           {panels.map((panel, index) => (
             <li
               key={panel.id}
-              className="flex flex-wrap items-center gap-2 rounded-card border border-border bg-card px-3 py-2"
+              className="flex flex-wrap items-center gap-2 rounded-v2-card border border-v2-border bg-v2-surface px-3 py-2"
             >
               <input type="hidden" name="order" value={panel.id} />
               {!panel.visible && <input type="hidden" name="hidden" value={panel.id} />}
@@ -327,7 +394,7 @@ export function SettingsForm(props: SettingsFormProps) {
             return (
               <div
                 key={clock.key}
-                className="flex flex-col gap-3 rounded-card border border-border bg-card p-3"
+                className="flex flex-col gap-3 rounded-v2-card border border-v2-border bg-v2-surface p-3"
               >
                 <div className="flex flex-col gap-2">
                   <label htmlFor={tzId} className={FIELD_LABEL_CLASS}>
@@ -385,7 +452,7 @@ export function SettingsForm(props: SettingsFormProps) {
 
       <fieldset>
         <legend className={LEGEND_CLASS}>Local do clima</legend>
-        <div className="flex flex-col gap-3 rounded-card border border-border bg-card p-3">
+        <div className="flex flex-col gap-3 rounded-v2-card border border-v2-border bg-v2-surface p-3">
           <div className="flex flex-col gap-2">
             <label htmlFor="weather-name" className={FIELD_LABEL_CLASS}>
               Nome do local
@@ -448,7 +515,7 @@ export function SettingsForm(props: SettingsFormProps) {
               className={INPUT_CLASS}
             />
           </div>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-xs text-v2-muted">
             Deixe os quatro campos vazios para não mostrar o clima.
           </p>
         </div>
@@ -456,7 +523,7 @@ export function SettingsForm(props: SettingsFormProps) {
 
       <fieldset>
         <legend className={LEGEND_CLASS}>Modo noturno</legend>
-        <div className="flex flex-col gap-3 rounded-card border border-border bg-card p-3">
+        <div className="flex flex-col gap-3 rounded-v2-card border border-v2-border bg-v2-surface p-3">
           <label className={OPTION_CLASS}>
             <input
               type="checkbox"
@@ -497,7 +564,7 @@ export function SettingsForm(props: SettingsFormProps) {
               />
             </div>
           </div>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-xs text-v2-muted">
             Na janela, o painel mostra o relógio e o clima em tela escura e pausa as atualizações.
           </p>
         </div>
@@ -505,7 +572,7 @@ export function SettingsForm(props: SettingsFormProps) {
 
       <fieldset>
         <legend className={LEGEND_CLASS}>Produtividade</legend>
-        <div className="flex flex-col gap-3 rounded-card border border-border bg-card p-3">
+        <div className="flex flex-col gap-3 rounded-v2-card border border-v2-border bg-v2-surface p-3">
           <div className="grid grid-cols-3 gap-3 portrait:grid-cols-1">
             {POMODORO_FIELDS.map(({ key, name, label }) => {
               const id = `pomodoro-${key}`;
@@ -529,17 +596,15 @@ export function SettingsForm(props: SettingsFormProps) {
                       }
                       className={`${INPUT_CLASS} font-mono tabular-nums`}
                     />
-                    <span className="text-sm text-muted-foreground">min</span>
+                    <span className="text-sm text-v2-muted">min</span>
                   </div>
                 </div>
               );
             })}
           </div>
-          <p className="text-xs text-muted-foreground">
-            Uma duração nova vale a partir da próxima fase.
-          </p>
+          <p className="text-xs text-v2-muted">Uma duração nova vale a partir da próxima fase.</p>
 
-          <div className="flex flex-col gap-2 border-t border-border pt-3">
+          <div className="flex flex-col gap-2 border-t border-v2-border pt-3">
             <span className={FIELD_LABEL_CLASS}>Alertas</span>
             <div className="flex flex-wrap gap-2">
               {ALERT_MODE_OPTIONS.map((option) => (
@@ -557,9 +622,7 @@ export function SettingsForm(props: SettingsFormProps) {
               ))}
             </div>
             {!vibrationSupported && (
-              <p className="text-xs text-muted-foreground">
-                Vibração indisponível neste navegador.
-              </p>
+              <p className="text-xs text-v2-muted">Vibração indisponível neste navegador.</p>
             )}
 
             <div className="flex flex-wrap items-center gap-3">
@@ -574,9 +637,7 @@ export function SettingsForm(props: SettingsFormProps) {
               >
                 Testar som
               </button>
-              <span className="text-xs text-muted-foreground">
-                {AUDIO_STATUS_LABELS[audioStatus]}
-              </span>
+              <span className="text-xs text-v2-muted">{AUDIO_STATUS_LABELS[audioStatus]}</span>
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -603,7 +664,7 @@ export function SettingsForm(props: SettingsFormProps) {
                 </button>
               )}
             </div>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-xs text-v2-muted">
               {NOTIFICATION_STATUS_LABELS[notificationStatus]}
             </p>
           </div>
@@ -614,12 +675,12 @@ export function SettingsForm(props: SettingsFormProps) {
         {pending ? "Salvando…" : "Salvar"}
       </button>
       {!pending && state.status === "saved" && (
-        <p role="status" className="text-sm text-muted-foreground">
+        <p role="status" className="text-sm text-v2-muted">
           Preferências salvas.
         </p>
       )}
       {!pending && state.status === "error" && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="text-sm text-v2-danger">
           {state.message}
         </p>
       )}

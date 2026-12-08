@@ -9,7 +9,6 @@ import { getCurrentPreferences } from "@/lib/preferences/current";
 
 import SettingsPage from "./page";
 
-
 vi.mock("@/lib/auth/session", () => ({
   requireSession: vi.fn(async () => ({ user: { id: "user-1" } })),
 }));

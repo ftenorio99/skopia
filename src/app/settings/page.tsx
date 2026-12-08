@@ -43,9 +43,7 @@ export default async function SettingsPage() {
       <Link href="/" className={V2_GHOST_LINK_CLASS}>
         Voltar
       </Link>
-      <div
-        className="mx-auto flex w-full max-w-[480px] flex-col gap-6 pt-4"
-      >
+      <div className="mx-auto flex w-full max-w-[480px] flex-col gap-6 pt-4">
         <h1 className="text-2xl font-semibold">Configurações</h1>
         <SettingsForm
           identity={preferences.identity}

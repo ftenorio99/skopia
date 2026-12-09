@@ -30,10 +30,6 @@
   --radius: 14px;
   --radius-card: 16px;
   --shadow-primary-hover: 0 1px 4px rgba(0, 0, 0, 0.6);
-  /* Escada de baixo brilho do modo noturno (SPEC-25), fora dos tokens do tema. */
-  --night-background: #000000;
-  --night-foreground: #8f8f8f;
-  --night-muted: #767676;
 }
 
 /* Tema escuro, o padrão (classe `dark` no <html>, posta por src/app/layout.tsx). */
@@ -228,10 +224,16 @@
   --v2-focus: var(--v2-accent);
   --v2-font-display: var(--font-v2-cockpit, system-ui), system-ui, sans-serif;
 }
-/* Fundo atmosférico estático por identidade (SPEC-64, DESIGN-SKOPIA-002 §3), só com gradientes
+/* Escada de baixo brilho do modo noturno por identidade (SPEC-72), igual nos dois temas: fundo
+   preto e texto com um leve matiz da identidade, nunca mais claro que o #8f8f8f da SPEC-25
+   (teto conferido no src/app/globals.test.ts, CA10).
+   Fundo atmosférico estático por identidade (SPEC-64, DESIGN-SKOPIA-002 §3), só com gradientes
    entre --v2-canvas e --v2-atmosphere, a cor mais extrema, cujo contraste o
    src/app/globals.test.ts mede (CA13 e CA14). Sem imagem nem animação. */
 [data-identity="precision"] {
+  --v2-night-canvas: #000000;
+  --v2-night-foreground: oklch(0.64 0.012 60);
+  --v2-night-muted: oklch(0.575 0.01 60);
   --v2-backdrop: repeating-linear-gradient(
     135deg,
     var(--v2-canvas) 0 14px,
@@ -239,9 +241,15 @@
   );
 }
 [data-identity="ambient"] {
+  --v2-night-canvas: #000000;
+  --v2-night-foreground: oklch(0.64 0.03 50);
+  --v2-night-muted: oklch(0.575 0.026 50);
   --v2-backdrop: linear-gradient(180deg, var(--v2-canvas) 30%, var(--v2-atmosphere) 100%);
 }
 [data-identity="cockpit"] {
+  --v2-night-canvas: #000000;
+  --v2-night-foreground: oklch(0.64 0.03 282);
+  --v2-night-muted: oklch(0.575 0.026 282);
   --v2-backdrop: radial-gradient(
     ellipse 90% 70% at 50% 0%,
     var(--v2-atmosphere) 0%,
@@ -301,9 +309,6 @@
   --color-destructive: var(--destructive);
   --color-border: var(--border);
   --color-ring: var(--ring);
-  --color-night-background: var(--night-background);
-  --color-night-foreground: var(--night-foreground);
-  --color-night-muted: var(--night-muted);
   --radius-base: var(--radius);
   --radius-card: var(--radius-card);
   --shadow-primary-hover: var(--shadow-primary-hover);
@@ -322,6 +327,9 @@
   --color-v2-danger: var(--v2-danger);
   --color-v2-on-danger: var(--v2-on-danger);
   --color-v2-focus: var(--v2-focus);
+  --color-v2-night-canvas: var(--v2-night-canvas);
+  --color-v2-night-foreground: var(--v2-night-foreground);
+  --color-v2-night-muted: var(--v2-night-muted);
   --radius-v2-card: var(--v2-radius-card);
   --radius-v2-control: var(--v2-radius-control);
   --font-v2-display: var(--v2-font-display);

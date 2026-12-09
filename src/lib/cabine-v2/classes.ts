@@ -196,3 +196,24 @@ export const SPOTIFY_ACCENT_BUTTON_CLASS = `${SPOTIFY_BUTTON_BASE} bg-v2-accent 
 // `cockpit`.
 export const SPOTIFY_EMPTY_CLASS =
   "flex min-h-44 w-full max-w-md flex-col items-center justify-center gap-3 rounded-v2-card px-6 py-6 text-center precision:border precision:border-dashed precision:border-v2-border ambient:bg-v2-surface cockpit:border cockpit:border-v2-border cockpit:bg-v2-surface";
+
+// Painel Mapa Windy no Cabine v2 (SPEC-71, docs/design.md "Painel Mapa Windy (Cabine v2)"), com
+// as mesmas variantes de identidade dos outros painéis. Nada fica sobre a área do mapa.
+
+// Moldura do mapa: módulo-instrumento com recuo de 4 px no `precision`, mapa direto na atmosfera
+// no `ambient` e cartão com recuo de 6 px no `cockpit`.
+export const WINDY_FRAME_CLASS =
+  "relative flex min-h-0 w-full flex-1 overflow-hidden rounded-v2-card bg-v2-surface precision:border precision:border-v2-border precision:p-1 cockpit:border cockpit:border-v2-border cockpit:p-1.5";
+
+// Área do iframe dentro da moldura: raio da moldura menos o recuo.
+export const WINDY_MAP_CLASS =
+  "relative flex min-h-0 min-w-0 flex-1 overflow-hidden precision:rounded-[3px] cockpit:rounded-[12px]";
+
+// Cantoneiras do `precision`: traços de 2 px em --v2-accent dentro do recuo, fora do mapa.
+export const WINDY_CORNER_CLASS =
+  "pointer-events-none absolute hidden bg-v2-accent precision:block";
+
+// Barra de baixo: local, estado e ações; também é a zona de swipe do carrossel. Fio superior no
+// `precision`.
+export const WINDY_BAR_CLASS =
+  "flex min-h-11 w-full shrink-0 flex-wrap items-center justify-end gap-x-3 gap-y-1 precision:border-t precision:border-v2-border precision:pt-1";

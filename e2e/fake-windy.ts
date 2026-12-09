@@ -80,7 +80,9 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
   return sendHtml(
     response,
     200,
-    `<!doctype html><html lang="pt-BR"><body style="margin:0;background:#0a1929;color:#eee;font-family:sans-serif;display:flex;flex-direction:column;justify-content:space-between;height:100vh;padding:12px;box-sizing:border-box"><div><strong>Windy Fake</strong> · ${overlay} (${lat}, ${lon})</div><a href="https://www.windy.com" target="_blank" rel="noopener noreferrer" style="color:#00c66d">Windy.com</a></body></html>`,
+    // Fundo que lembra um mapa (gradientes e linhas em CSS, sem imagem nem rede), para as
+    // capturas da SPEC-71 mostrarem o mapa como protagonista.
+    `<!doctype html><html lang="pt-BR"><body style="margin:0;height:100vh;padding:12px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;color:#eef3f8;font-family:sans-serif;background:radial-gradient(ellipse 30% 22% at 38% 58%,rgba(230,70,40,.85),rgba(240,200,40,.6) 45%,rgba(40,190,90,.45) 70%,transparent 100%),radial-gradient(ellipse 22% 16% at 72% 30%,rgba(60,200,110,.55),rgba(40,110,220,.35) 60%,transparent 100%),radial-gradient(ellipse 40% 30% at 15% 20%,rgba(40,110,220,.35),transparent 70%),repeating-linear-gradient(115deg,rgba(150,220,255,.10) 0 2px,transparent 2px 26px),linear-gradient(160deg,#16324a,#0b1d2e 55%,#0a2a3a)"><div><strong>Windy Fake</strong> · ${overlay} (${lat}, ${lon})</div><a href="https://www.windy.com" target="_blank" rel="noopener noreferrer" style="color:#ffffff;font-weight:700;align-self:flex-start">Windy.com</a></body></html>`,
   );
 }
 

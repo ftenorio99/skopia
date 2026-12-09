@@ -16,10 +16,18 @@ import type {
   SpotifyPlaylistPage,
 } from "@/lib/spotify/types";
 
+import {
+  SPOTIFY_ACCENT_BUTTON_CLASS,
+  SPOTIFY_BUTTON_CLASS,
+  V2_FOCUS_CLASS,
+} from "@/lib/cabine-v2/classes";
+
 import { SpotifyLogo } from "./spotify-brand";
 
-const controlClass =
-  "inline-flex min-h-11 min-w-11 items-center justify-center rounded-base border border-border bg-muted px-3 text-sm font-medium text-foreground hover:bg-card focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50";
+// Botões do diálogo no Cabine v2 (SPEC-66): 44 px, raio da identidade; tocar e transferir em
+// --v2-accent.
+const controlClass = SPOTIFY_BUTTON_CLASS;
+const actionClass = SPOTIFY_ACCENT_BUTTON_CLASS;
 
 type Failure = { code: string; retryAfterSeconds?: number };
 type ListResponse<T> = { request: { offset: number }; data?: T; failure?: Failure };
@@ -144,7 +152,7 @@ function FailureNotice({
 
   return (
     <div className="space-y-2">
-      <p role="alert" className="text-sm text-destructive">
+      <p role="alert" className="text-sm text-v2-danger">
         {message}
       </p>
       {action ? (
@@ -315,11 +323,16 @@ export function SpotifyLibraryDialog({
       onTouchMove={(event) => event.stopPropagation()}
       onTouchEnd={(event) => event.stopPropagation()}
       onTouchCancel={(event) => event.stopPropagation()}
-      className="fixed inset-[var(--dialog-top)_var(--dialog-right)_var(--dialog-bottom)_var(--dialog-left)] m-auto max-h-[calc(100dvh-var(--dialog-top)-var(--dialog-bottom))] w-[min(32rem,calc(100dvw-var(--dialog-left)-var(--dialog-right)))] [--dialog-top:max(0.75rem,env(safe-area-inset-top))] [--dialog-right:max(0.75rem,env(safe-area-inset-right))] [--dialog-bottom:max(0.75rem,env(safe-area-inset-bottom))] [--dialog-left:max(0.75rem,env(safe-area-inset-left))] overflow-hidden rounded-base border border-border bg-card p-0 text-foreground backdrop:bg-black/60 open:flex open:flex-col"
+      className="fixed inset-[var(--dialog-top)_var(--dialog-right)_var(--dialog-bottom)_var(--dialog-left)] m-auto max-h-[calc(100dvh-var(--dialog-top)-var(--dialog-bottom))] w-[min(32rem,calc(100dvw-var(--dialog-left)-var(--dialog-right)))] [--dialog-top:max(0.75rem,env(safe-area-inset-top))] [--dialog-right:max(0.75rem,env(safe-area-inset-right))] [--dialog-bottom:max(0.75rem,env(safe-area-inset-bottom))] [--dialog-left:max(0.75rem,env(safe-area-inset-left))] overflow-hidden rounded-v2-card border border-v2-border bg-v2-canvas p-0 text-v2-foreground backdrop:bg-black/60 open:flex open:flex-col"
     >
-      <header className="flex shrink-0 items-center gap-2 border-b border-border px-3 py-2 sm:px-4">
+      <header className="flex shrink-0 items-center gap-2 border-b border-v2-border px-3 py-2 sm:px-4">
         <SpotifyLogo className="size-5 shrink-0" />
-        <h2 id={titleId} ref={titleRef} tabIndex={-1} className="mr-auto text-base font-semibold">
+        <h2
+          id={titleId}
+          ref={titleRef}
+          tabIndex={-1}
+          className="mr-auto rounded-[2px] text-base font-semibold focus-visible:outline-none"
+        >
           {viewingPlaylists ? "Playlists" : playlist ? "Escolher dispositivo" : "Dispositivos"}
         </h2>
         {playlist ? (
@@ -361,11 +374,11 @@ export function SpotifyLibraryDialog({
         ) : null}
         {viewingPlaylists && playlists.data && !blocked ? (
           <>
-            <ul aria-busy={playlists.pending} className="divide-y divide-border">
+            <ul aria-busy={playlists.pending} className="divide-y divide-v2-border">
               {playlists.data.items.map((item) => (
-                <li key={item.id} className="flex items-center gap-2 py-1.5">
+                <li key={item.id} className="flex min-h-12 items-center gap-2 py-0.5">
                   <a
-                    className="flex min-h-11 min-w-11 flex-1 items-center rounded-sm text-sm underline underline-offset-4 [overflow-wrap:anywhere] focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    className={`flex min-h-11 min-w-11 flex-1 items-center rounded-[2px] text-sm underline underline-offset-4 [overflow-wrap:anywhere] ${V2_FOCUS_CLASS}`}
                     href={`https://open.spotify.com/playlist/${item.id}`}
                     aria-label={`Abrir ${item.name} no Spotify`}
                     target="_blank"
@@ -375,7 +388,7 @@ export function SpotifyLibraryDialog({
                   </a>
                   <button
                     type="button"
-                    className={controlClass}
+                    className={actionClass}
                     disabled={pendingCommand || Boolean(commandFailure)}
                     aria-label={`Tocar ${item.name}`}
                     onClick={() =>
@@ -412,24 +425,27 @@ export function SpotifyLibraryDialog({
 
         {!viewingPlaylists && devices.data && !blocked ? (
           <>
-            <ul aria-busy={devices.pending} className="divide-y divide-border">
+            <ul aria-busy={devices.pending} className="divide-y divide-v2-border">
               {choices.map((device, index) => (
                 <li
                   key={device.id ?? index}
-                  className="flex min-h-11 items-center justify-between gap-2 py-1.5"
+                  className="flex min-h-12 items-center justify-between gap-2 py-0.5"
                 >
                   <div className="min-w-0 text-sm [overflow-wrap:anywhere]">
                     {device.name}
                     {device.isActive ? (
-                      <span className="ml-2 font-semibold text-accent">Ativo</span>
+                      <span className="ml-2 inline-flex items-center gap-1 font-semibold text-v2-accent">
+                        <span aria-hidden="true" className="size-2 rounded-full bg-v2-accent" />
+                        Ativo
+                      </span>
                     ) : null}
                     {device.isRestricted || !device.id ? (
-                      <span className="ml-2 text-muted-foreground">Indisponível</span>
+                      <span className="ml-2 text-v2-muted">Indisponível</span>
                     ) : null}
                   </div>
                   <button
                     type="button"
-                    className={controlClass}
+                    className={actionClass}
                     disabled={
                       pendingCommand ||
                       devices.pending ||

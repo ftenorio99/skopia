@@ -155,3 +155,44 @@ export const PRODUCTIVITY_SECONDARY_CLASS = `${PRODUCTIVITY_CONTROL_BASE} min-w-
 // Bloco sem dado: tracejado no `precision`, translúcido no `ambient` e cartão no `cockpit`.
 export const PRODUCTIVITY_EMPTY_CLASS =
   "flex min-h-44 w-full max-w-md flex-col items-center justify-center gap-2 rounded-v2-card px-6 py-6 text-center precision:border precision:border-dashed precision:border-v2-border ambient:bg-v2-surface cockpit:border cockpit:border-v2-border cockpit:bg-v2-surface";
+
+// Painel Spotify no Cabine v2 (SPEC-66, docs/design.md "Painel Spotify (Cabine v2)"), com as
+// mesmas variantes de identidade dos outros painéis.
+
+const SPOTIFY_DISABLED = "disabled:cursor-not-allowed disabled:opacity-40";
+
+// Moldura da capa: módulo-instrumento no `precision` (com 12 px de respiro), capa solta com
+// sombra no `ambient` e com fio no `cockpit`. A capa nunca passa de 8 px de raio.
+export const SPOTIFY_COVER_FRAME_CLASS =
+  "flex shrink-0 [--cover-pad:0px] precision:rounded-v2-card precision:border precision:border-v2-border precision:bg-v2-surface precision:p-3 precision:[--cover-pad:26px]";
+export const SPOTIFY_COVER_CLASS =
+  "aspect-square w-[calc(min(100cqw,100cqh,var(--cover-max,360px))-var(--cover-pad))] shrink-0 object-cover precision:rounded-[2px] ambient:rounded-[8px] ambient:shadow-xl cockpit:rounded-[8px] cockpit:border cockpit:border-v2-border";
+
+// Fundo do player (decorativo, atrás do cabeçalho, metadados, controles e barra): módulo com
+// fio no `precision`, solto no `ambient` e cartão no `cockpit`.
+export const SPOTIFY_PLAYER_CLASS =
+  "pointer-events-none rounded-v2-card precision:border precision:border-v2-border precision:bg-v2-surface cockpit:border cockpit:border-v2-border cockpit:bg-v2-surface";
+
+// "Tocando"/"Pausado": caixa alta em Atkinson Mono num quadro de 1 px no `precision`, caixa
+// normal no `ambient` e caixa alta no `cockpit`.
+export const SPOTIFY_STATE_CLASS =
+  "shrink-0 text-xs font-semibold text-v2-muted precision:rounded-[2px] precision:border precision:border-v2-border precision:px-1.5 precision:font-mono precision:tracking-[0.12em] precision:uppercase cockpit:tracking-[0.08em] cockpit:uppercase";
+
+// Controles circulares. Secundários de 44 px: contorno no `precision`, sem fundo no `ambient`
+// e preenchidos no `cockpit`; ligados (`aria-pressed`) preenchidos em --v2-accent.
+export const SPOTIFY_SECONDARY_CLASS = `relative inline-flex size-11 shrink-0 items-center justify-center rounded-full text-v2-foreground precision:border precision:border-v2-border cockpit:bg-v2-control aria-pressed:border-v2-accent aria-pressed:bg-v2-accent aria-pressed:text-v2-on-accent ${SPOTIFY_DISABLED} ${V2_FOCUS_CLASS}`;
+// Principal de 56 px (64 px no `ambient`), com um anel externo em --v2-accent no `precision`.
+export const SPOTIFY_PRIMARY_CLASS = `inline-flex size-14 shrink-0 items-center justify-center rounded-full bg-v2-accent text-v2-on-accent ambient:size-16 precision:shadow-[0_0_0_3px_var(--v2-surface),0_0_0_5px_var(--v2-accent)] ${SPOTIFY_DISABLED} ${V2_FOCUS_CLASS}`;
+
+// Botões de volume: 44 × 44 px, sobre o --v2-control.
+export const SPOTIFY_VOLUME_BUTTON_CLASS = `inline-flex size-11 shrink-0 items-center justify-center rounded-v2-control bg-v2-control text-v2-foreground ambient:rounded-full ${SPOTIFY_DISABLED} ${V2_FOCUS_CLASS}`;
+
+// Botões da barra de baixo e dos diálogos: 44 px, raio da identidade (pílula no `ambient`).
+const SPOTIFY_BUTTON_BASE = `inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-v2-control px-3 text-sm whitespace-nowrap ambient:rounded-full ${SPOTIFY_DISABLED} ${V2_FOCUS_CLASS}`;
+export const SPOTIFY_BUTTON_CLASS = `${SPOTIFY_BUTTON_BASE} bg-v2-control text-v2-foreground`;
+export const SPOTIFY_ACCENT_BUTTON_CLASS = `${SPOTIFY_BUTTON_BASE} bg-v2-accent font-semibold text-v2-on-accent`;
+
+// Bloco sem reprodução: tracejado no `precision`, translúcido no `ambient` e cartão no
+// `cockpit`.
+export const SPOTIFY_EMPTY_CLASS =
+  "flex min-h-44 w-full max-w-md flex-col items-center justify-center gap-3 rounded-v2-card px-6 py-6 text-center precision:border precision:border-dashed precision:border-v2-border ambient:bg-v2-surface cockpit:border cockpit:border-v2-border cockpit:bg-v2-surface";

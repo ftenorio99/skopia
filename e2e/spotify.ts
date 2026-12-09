@@ -35,6 +35,11 @@ export type FakeSpotifyState = {
   repeatState?: "off" | "track" | "context";
   commandStatus?: number;
   commandError?: string;
+  // Faixa tocando (SPEC-66): título, artistas e capa (`albumArt: false` = sem capa), para os
+  // piores casos.
+  trackName?: string;
+  artistNames?: string[];
+  albumArt?: boolean;
 };
 
 export type FakeSpotifyCall = {

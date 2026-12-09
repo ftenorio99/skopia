@@ -1,7 +1,7 @@
 # SPEC-66: Painel Spotify sob Cabine v2 nas três identidades (`precision`, `ambient`, `cockpit`): capa protagonista, controles circulares, progresso vivo, playlists e dispositivos
 
 **Issue:** #66 · **PRD:** F8, F17 (item 31 do fatiamento) · **Fonte do escopo:** — · **Classe:** implementacao-simples · **Tamanho:** M
-**Status:** rascunho · **Atualizada em:** 2026-12-09
+**Status:** implementada · **Atualizada em:** 2026-12-09
 
 ## Contexto
 O M6 do PRD leva o skopia ao Cabine v2 painel a painel. A #63 criou os tokens e as três identidades, a #64 o shell, e Hoje (#65, PR #76), Agenda (#69, PR #77), Tarefas (#70, PR #78), Clima (#67, PR #79) e Produtividade (#68, PR #80) já foram migrados, com as variantes `precision:`, `ambient:` e `cockpit:`, o `SourceStatus palette="v2"` e as classes de `src/lib/cabine-v2/classes.ts`. O painel Spotify (SPEC-39 e SPEC-40) continua no Cabine atual: um cartão confinado, capa de 96 px, sete botões retangulares de texto iguais (o "Pausar" sem destaque), a barra de progresso parada entre uma busca e outra (anda aos saltos de 5 s) e os diálogos de playlists e dispositivos com classes v1. A RES-SKOPIA-002 aponta o Spotify como a maior lacuna entre o skopia e o Focus Dock. A descrição do F8 em M6 e a linha "Spotify" da DESIGN-SKOPIA-002 pedem capa protagonista, metadados, controles icônicos circulares, progresso vivo coerente com a posição real, playlists e dispositivos acessíveis e, opcionalmente, uma ambientação contida pela capa, preservando OAuth, marca Spotify, Premium, rate limit, erros, dispositivos e volume conforme a capacidade. Seek, fila, favoritos, criação de playlist e analytics não estão aprovados.
@@ -202,3 +202,4 @@ nenhum
 
 ## Histórico
 - 2026-12-09: criação.
+- 2026-12-09: implementação: deitado, os avisos (retorno do OAuth, falha de comando e limite) ficam acima da capa, na coluna dela, e não acima dos metadados, porque a altura de 667 × 375 não comporta título em duas linhas, controles, volume e avisos no player; a capa encolhe para caber e continua com no mínimo 160 px. O `SourceStatus` sai da barra de baixo e vai para baixo da capa (deitado) ou do player (em pé), para "Playlists" e "Dispositivos" caberem numa linha só. No pior caso (a), a falha de comando é a genérica ("Não foi possível confirmar o comando…"): uma recusa de autorização do Spotify já troca o painel pelo bloco "Reconectar Spotify", sem player. O fake do Spotify do e2e ganhou título, artistas e capa configuráveis para os piores casos.

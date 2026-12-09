@@ -150,8 +150,8 @@ describe("SpotifyPanel", () => {
     expect(screen.getByText("63%")).toBeTruthy();
 
     const plusBtn = screen.getByRole("button", { name: "Aumentar volume" });
-    expect(plusBtn.className).toContain("min-h-11");
-    expect(plusBtn.className).toContain("min-w-11");
+    // SPEC-66: 44 × 44 px no Cabine v2.
+    expect(plusBtn.className).toContain("size-11");
     fireEvent.click(plusBtn);
 
     await waitFor(() =>
@@ -209,10 +209,10 @@ describe("SpotifyPanel", () => {
     await waitFor(() => expect(screen.getByText("Volume indisponível")).toBeTruthy());
     const shuffleBtn = screen.getByRole("button", { name: "Aleatório" });
     expect(shuffleBtn.getAttribute("aria-pressed")).toBe("true");
-    expect(shuffleBtn.className).toContain("border-accent");
-    expect(shuffleBtn.className).toContain("text-accent");
-    expect(shuffleBtn.className).not.toContain("border-border");
-    expect(shuffleBtn.className).not.toContain("text-foreground");
+    // SPEC-66: ligado preenchido em --v2-accent pelo `aria-pressed`, sem classes do Cabine atual.
+    expect(shuffleBtn.className).toContain("aria-pressed:bg-v2-accent");
+    expect(shuffleBtn.className).toContain("aria-pressed:text-v2-on-accent");
+    expect(shuffleBtn.className).not.toMatch(/(?<![\w:-])(border-border|text-foreground)(?![\w-])/);
 
     expect(
       (screen.getByRole("button", { name: "Diminuir volume" }) as HTMLButtonElement).disabled,
@@ -221,6 +221,40 @@ describe("SpotifyPanel", () => {
       (screen.getByRole("button", { name: "Aumentar volume" }) as HTMLButtonElement).disabled,
     ).toBe(true);
   });
+});
+
+test("SPEC-66 CA4/CA5/CA8: controles circulares só com ícone, estado e volume no Cabine v2", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () =>
+      Response.json(
+        playingSnapshot({ status: "paused", repeatState: "track", shuffleState: false }),
+      ),
+    ),
+  );
+  renderWithRuntime(<SpotifyPanel />);
+  await screen.findByText("Midnight City");
+
+  for (const name of ["Aleatório", "Faixa anterior", "Tocar", "Próxima faixa", "Repetir faixa"]) {
+    const button = screen.getByRole("button", { name });
+    expect(button.textContent).toBe(name === "Repetir faixa" ? "1" : "");
+    expect(button.getAttribute("title")).toBe(name);
+    const icon = button.querySelector("svg");
+    expect(icon?.getAttribute("aria-hidden")).toBe("true");
+  }
+  expect(screen.getByRole("button", { name: "Tocar" }).className).toContain("bg-v2-accent");
+  expect(screen.getByRole("button", { name: "Repetir faixa" }).getAttribute("aria-pressed")).toBe(
+    "true",
+  );
+  expect(screen.getByTestId("spotify-state").textContent).toBe("Pausado");
+  expect(screen.getByRole("group", { name: "Controle de volume" })).toBeTruthy();
+  expect(screen.getByTestId("spotify-volume-fill").style.width).toBe("63%");
+  expect(screen.getByTestId("spotify-progress-elapsed").textContent).toBe("1:05");
+  expect(screen.getByTestId("spotify-progress-fill").style.width).toBe("26.75%");
+  // `SourceStatus palette="v2"`.
+  expect(screen.getByText("Atualizado agora").className).toContain("text-v2-muted");
+  cleanup();
+  vi.unstubAllGlobals();
 });
 
 test("CA10: fecha a lista ao entrar no modo noturno e descarta a leitura pendente", async () => {

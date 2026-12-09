@@ -197,16 +197,12 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
       repeat_state: state.repeatState,
       item: {
         id: "track-fake-1",
-        name: "Midnight City",
+        name: state.trackName ?? "Midnight City",
         duration_ms: 243_000,
-        artists: [{ name: "M83" }],
+        artists: (state.artistNames ?? ["M83"]).map((name) => ({ name })),
         album: {
           name: "Hurry Up, We're Dreaming",
-          images: [
-            {
-              url: SYNTHETIC_ALBUM_ART,
-            },
-          ],
+          images: state.albumArt === false ? [] : [{ url: SYNTHETIC_ALBUM_ART }],
         },
         external_urls: { spotify: "https://open.spotify.com/track/1" },
       },

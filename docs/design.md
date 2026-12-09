@@ -326,7 +326,7 @@ Avaliação pedida pelo operador na #63, feita na #64 (SPEC-64). Nada mudou na #
 
 ### Shell do carrossel
 
-Primeira tela no Cabine v2 (#64). O painel Hoje migrou por dentro na #65 (subseção "Painel Hoje"), a Agenda na #69 (subseção "Painel Agenda"), Tarefas na #70 (subseção "Painel Tarefas"), Clima na #67 (subseção "Painel Clima" do Cabine v2) Produtividade na #68 (subseção "Painel Produtividade (Cabine v2)") e Spotify na #66 (subseção "Painel Spotify (Cabine v2)"); o Mapa Windy continua no Cabine atual por dentro até a #71, e só a moldura externa vem do shell.
+Primeira tela no Cabine v2 (#64). O painel Hoje migrou por dentro na #65 (subseção "Painel Hoje"), a Agenda na #69 (subseção "Painel Agenda"), Tarefas na #70 (subseção "Painel Tarefas"), Clima na #67 (subseção "Painel Clima" do Cabine v2) Produtividade na #68 (subseção "Painel Produtividade (Cabine v2)"), Spotify na #66 (subseção "Painel Spotify (Cabine v2)") e o Mapa Windy na #71 (subseção "Painel Mapa Windy (Cabine v2)").
 
 - **Duas formas, só por CSS, pela largura:**
   - **larga (600 px ou mais, inclusive 600):** uma barra superior de 44 px abaixo do topo seguro, com a marca e o painel atual à esquerda, a navegação ao centro e a engrenagem à direita. Sem barra inferior.
@@ -529,6 +529,28 @@ Sexto painel no Cabine v2 por dentro (#66, SPEC-66), junto com os diálogos de p
 - **Movimento:** só o tempo decorrido e a barra, em degraus de um segundo; nenhuma transição.
 - **Contraste:** só pares já testados: texto v2 sobre canvas, atmosfera e superfícies, `--v2-foreground` sobre `--v2-control`, `--v2-on-accent` sobre `--v2-accent`; barras e medidor em `--v2-accent` e `--v2-border`. Nenhum token novo.
 
+### Painel Mapa Windy (Cabine v2)
+
+Sétimo painel no Cabine v2 por dentro (#71, SPEC-71). Mesmo embed oficial, `sandbox`, `referrerPolicy`, `frame-src`, montagem só com o painel ativo, fora do modo noturno e com a aba visível, timeout de 15 s e "Tentar novamente" da SPEC-41. Sem controle de camada, linha do tempo, legenda, zoom próprio nem dados meteorológicos ao lado do mapa.
+
+- **Composição** (igual nas três identidades e nas duas orientações; código em `src/components/windy-map/` e `src/lib/cabine-v2/classes.ts`): a moldura do mapa em toda a largura e na altura que sobra, e a barra de baixo, com 8 px entre as duas. Sem limite de tamanho: o mapa cresce com a tela e tem no mínimo 90% da largura e 75% da altura úteis do painel.
+- **Nada sobre o mapa:** nenhum elemento do painel cobre a área do `<iframe>`, para a marca e o link do Windy ficarem sempre livres. Fundo da moldura em `--v2-surface`, visível antes do `onLoad` e com o mapa desmontado.
+- **Barra de baixo** (44 px no mínimo): alfinete decorativo em `--v2-accent` e o nome do local (12 px, `--v2-muted`, uma linha, reticências e nome inteiro no `title`); "Carregando mapa do Windy…" em `--v2-muted` (`role="status"`) ou "O mapa do Windy demorou para responder." em `--v2-danger` (`role="alert"`); "Tentar novamente" e "Abrir no Windy" com o `V2_GHOST_LINK_CLASS`, alvo de 44 px. Em retrato ou sem largura, as ações descem para uma segunda linha.
+- **Zona de navegação:** toques no mapa ficam no mapa; um swipe horizontal na barra de baixo troca de painel, além das setas e dos indicadores do shell. O escudo de interação sobre o mapa foi avaliado e não adotado (cobriria a marca do Windy até o primeiro toque); fica como candidato para a homologação #53.
+- **Sem local:** bloco centrado com o desenho de vazio do Clima, ícone de mapa dobrado decorativo, "Local do clima não configurado.", "Escolha a cidade em Configurações." e "Configurar" com o `AGENDA_CONTROL_CLASS`.
+- **Expressão por identidade:**
+
+| Elemento | `precision` | `ambient` | `cockpit` |
+| --- | --- | --- | --- |
+| Moldura | `--v2-surface` com fio, raio de 5 px, recuo de 4 px e quatro cantoneiras de 10 px em `--v2-accent` dentro do recuo | sem fio nem recuo, raio de 24 px | cartão com fio, raio de 18 px, recuo de 6 px |
+| Local | caixa alta, Atkinson Mono, 0,12em | caixa normal | caixa alta, 0,08em |
+| Barra de baixo | fio superior em `--v2-border` | sem fundo nem fio | sem fundo nem fio |
+| Bloco sem local | contorno tracejado, raio de 5 px | `--v2-surface`, raio de 24 px | cartão com fio, raio de 18 px |
+
+- **Estados:** carregado, carregando, demora, máximo (local de 40 caracteres com o aviso de demora) e sem local, sem rolagem nem colisão nas 4 viewports. Capturas em `e2e/telas/mapa-windy.spec.ts`; testes em `e2e/windy-cabine-v2.spec.ts`.
+- **Movimento:** nenhum fora do `<iframe>`.
+- **Contraste:** só pares já testados: texto v2 sobre canvas, atmosfera e superfície, `--v2-foreground` sobre `--v2-control`; alfinete, cantoneiras e ícone do vazio são decorativos. Nenhum token novo.
+
 ### Configurações
 
 - `/settings` inteira no Cabine v2 (#64), sobre `--v2-canvas` sólido, sem fundo atmosférico, com a estrutura da seção "Tela de configurações". Rótulos de grupo em `--v2-muted`; cartões em `--v2-surface` com `--v2-border` e `--v2-radius-card`; campos e opções marcadas em `--v2-control`; "Salvar" em `--v2-accent` com `--v2-on-accent`; erro em `--v2-danger`; foco em `--v2-focus`. As classes reaproveitadas ficam em `src/lib/cabine-v2/classes.ts`.
@@ -557,3 +579,4 @@ Sexto painel no Cabine v2 por dentro (#66, SPEC-66), junto com os diálogos de p
 - 2026-12-09: painel Clima no Cabine v2 nas três identidades, com a condição atual em destaque, ícones próprios em dois tons e barras de amplitude numa escala comum (issue #67).
 - 2026-12-09: painel Produtividade e aviso global de conclusão no Cabine v2 nas três identidades, com o anel do tempo que falta, o contador na fonte display e controles grandes com ícone e texto (issue #68).
 - 2026-12-09: painel Spotify no Cabine v2 nas três identidades: capa protagonista, controles circulares, progresso vivo e diálogos de playlists e dispositivos (issue #66).
+- 2026-12-09: painel Mapa Windy no Cabine v2 nas três identidades: mapa protagonista em moldura discreta, nada sobre o mapa e barra de baixo como zona de swipe (issue #71).

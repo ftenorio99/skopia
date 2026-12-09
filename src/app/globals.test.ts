@@ -314,6 +314,8 @@ const V2_ALLOWED = [
   /^src\/components\/productivity\//,
   // SPEC-66: painel Spotify, os diálogos de playlists e dispositivos e a seção de /settings.
   /^src\/components\/spotify\//,
+  // SPEC-71: painel Mapa Windy.
+  /^src\/components\/windy-map\//,
 ];
 const V2_USAGE = /--v2-|[a-z]-v2-[a-z]/;
 
@@ -458,4 +460,26 @@ test("o painel Spotify não usa mais utilitários do Cabine atual nem o GHOST_LI
   expect(readFileSync(resolve(process.cwd(), `${dir}/spotify-panel.tsx`), "utf8")).toContain(
     'palette="v2"',
   );
+});
+
+// SPEC-71 (CA11): o painel Mapa Windy também deixa o Cabine atual, sem cor literal.
+test("o painel Mapa Windy não usa mais utilitários do Cabine atual nem o GHOST_LINK_CLASS (CA11 da SPEC-71)", () => {
+  const dir = "src/components/windy-map";
+  const files = readdirSync(resolve(process.cwd(), dir))
+    .filter((name) => name.endsWith(".tsx") && !name.endsWith(".test.tsx"))
+    .map((name) => `${dir}/${name}`);
+  expect(files).toContain(`${dir}/windy-map-panel.tsx`);
+  const offenders = files.flatMap((path) => {
+    const source = readFileSync(resolve(process.cwd(), path), "utf8").replaceAll(
+      "V2_GHOST_LINK_CLASS",
+      "",
+    );
+    return [
+      ...[...source.matchAll(PRODUCTIVITY_V1_UTILITIES)].map((match) => `${path}: ${match[0]}`),
+      ...[...source.matchAll(/#[0-9a-f]{3,8}\b|rgb\(|oklch\(/gi)].map(
+        (match) => `${path}: ${match[0]}`,
+      ),
+    ];
+  });
+  expect(offenders).toEqual([]);
 });

@@ -1,7 +1,7 @@
 # SPEC-71: Painel Mapa Windy sob Cabine v2 nas três identidades (`precision`, `ambient`, `cockpit`): mapa protagonista com moldura discreta e zona de navegação preservada
 
 **Issue:** #71 · **PRD:** F9, F17 (item 36 do fatiamento) · **Fonte do escopo:** — · **Classe:** implementacao-simples · **Tamanho:** M
-**Status:** rascunho · **Atualizada em:** 2026-12-09
+**Status:** aprovada · **Atualizada em:** 2026-12-09
 
 ## Contexto
 O M6 do PRD leva o skopia ao Cabine v2 painel a painel. A #63 criou os tokens e as três identidades, a #64 o shell, e os painéis Hoje (#65, PR #76), Agenda (#69, PR #77), Tarefas (#70, PR #78), Clima (#67, PR #79), Produtividade (#68, PR #80) e Spotify (#66, PR #81) já migraram por dentro, com as variantes `precision:`, `ambient:` e `cockpit:` do Tailwind e as classes de `src/lib/cabine-v2/classes.ts`. O painel Mapa Windy (SPEC-41) é o último painel do carrossel ainda no Cabine atual por dentro: `GHOST_LINK_CLASS`, `text-muted-foreground`, `text-destructive`, `rounded-base border-border bg-card`, a barra de ações no topo com um `pr-28` que reservava o espaço da engrenagem do shell antigo e nenhum nome do local visível. A descrição do F9 em M6 e a linha "Windy" da DESIGN-SKOPIA-002 pedem mapa protagonista, moldura discreta e zona de navegação preservada, com o escudo de interação como candidato de UX a validar, mantendo embed oficial, atribuição, sandbox, desmontagem fora de foco, noturno e aba oculta, timeout e retry, e sem prometer controle de camadas ou mapa customizado.
@@ -94,7 +94,7 @@ As capturas `mapa-windy` passam a ser geradas com os estados acima pelo `make sc
 | ID | Critério | Verificação |
 |---|---|---|
 | CA1 | Mapa protagonista: nas 4 viewports (667 × 375, 844 × 390, 390 × 844, 1280 × 800) e nas 3 identidades, a caixa do `<iframe>` tem no mínimo 90% da largura e 75% da altura da área útil do painel, é a maior caixa do painel e fica acima da barra de baixo, sem interseção. | e2e — `e2e/windy-cabine-v2.spec.ts` (caixas dos elementos) |
-| CA2 | Nada sobre o mapa: nenhum elemento do painel além do próprio `<iframe>` intersecta a caixa dele, e `document.elementFromPoint` no centro e nos quatro cantos do `<iframe>` (recuados 4 px) devolve o `<iframe>`, no carregamento, depois do `onLoad` e depois do timeout. | e2e — `e2e/windy-cabine-v2.spec.ts` |
+| CA2 | Nada sobre o mapa: nenhum elemento do painel além do próprio `<iframe>` intersecta a caixa dele, e `document.elementFromPoint` no centro e nos quatro cantos do `<iframe>` (recuados 8 px, dentro do raio de 24 px do `ambient`) devolve o `<iframe>`, no carregamento, depois do `onLoad` e depois do timeout. | e2e — `e2e/windy-cabine-v2.spec.ts` |
 | CA3 | Embed e segurança preservados: o `<iframe>` mantém `title`, `sandbox`, `referrerPolicy` e a URL com os mesmos parâmetros; `src/lib/windy/config.ts` e o `frame-src` do `next.config.ts` não mudam. | unitário — `src/components/windy-map/windy-map-panel.test.tsx` e `src/lib/windy/config.test.ts` (sem mudar); manual — no diff |
 | CA4 | Ciclo de vida preservado: montagem só com painel ativo, fora do noturno e com aba visível; desmontagem ao sair de cada condição; remontagem com "Tentar novamente" e com coordenadas novas; timeout de 15 s com aviso; `onLoad` depois do timeout encerra o aviso; eventos de montagens anteriores descartados. | unitário — `windy-map-panel.test.tsx` (casos atuais, só mudando linhas que citam classes v1); e2e — `e2e/windy-map.spec.ts` (sem mudar a expectativa) |
 | CA5 | Barra de baixo: o local aparece visível com o nome salvo, numa linha, com reticências e o texto inteiro no `title` quando longo; "Carregando mapa do Windy…" (`role="status"`) no carregamento, "O mapa do Windy demorou para responder." (`role="alert"`, cor `--v2-danger`) depois do timeout e nenhuma das duas depois do `onLoad`; "Tentar novamente" e "Abrir no Windy" sempre visíveis no estado configurado, com caixa de no mínimo 44 × 44 px, sem sobrepor nada, e "Abrir no Windy" com `target="_blank"` e `rel="noopener noreferrer"`. | unitário — `windy-map-panel.test.tsx`; e2e — `e2e/windy-cabine-v2.spec.ts` |
@@ -173,3 +173,4 @@ nenhum
 
 ## Histórico
 - 2026-12-09: criação.
+- 2026-12-09: aprovada. Implementação: no CA2, os cantos do `<iframe>` são checados recuados 8 px, porque o raio de 24 px da moldura do `ambient` recorta o ponto a 4 px do canto.

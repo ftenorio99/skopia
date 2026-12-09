@@ -53,7 +53,7 @@ describe("WindyMapPanel", () => {
     expect(screen.getByText("Local do clima não configurado.")).toBeDefined();
     const link = screen.getByRole("link", { name: "Configurar" });
     expect(link.getAttribute("href")).toBe("/settings");
-    expect(link.className).toContain("min-h-11");
+    expect(link.className).toContain("h-11");
     expect(link.className).toContain("focus-visible:outline-[3px]");
     expect(screen.queryByTitle("Mapa meteorológico Windy")).toBeNull();
   });
@@ -117,9 +117,10 @@ describe("WindyMapPanel", () => {
     expect(externalLink.getAttribute("rel")).toBe("noopener noreferrer");
     expect(externalLink.className).toContain("min-h-11");
     expect(externalLink.className).toContain("focus-visible:outline-[3px]");
-    const actionBar = retryButton.parentElement?.parentElement;
-    expect(actionBar?.className).toContain("pr-28");
-    expect(actionBar?.className).toContain("portrait:pr-0");
+    // SPEC-71: as ações ficam na barra de baixo do Cabine v2, sem a reserva antiga da engrenagem.
+    const actionBar = screen.getByTestId("windy-bar");
+    expect(actionBar.contains(retryButton)).toBe(true);
+    expect(actionBar.className).not.toContain("pr-28");
 
     expect(screen.getByText("Carregando mapa do Windy…")).toBeDefined();
 
@@ -322,5 +323,87 @@ describe("WindyMapPanel", () => {
       vi.advanceTimersByTime(5_000);
     });
     expect(screen.getByRole("alert").textContent).toBe("O mapa do Windy demorou para responder.");
+  });
+
+  describe("Cabine v2 (SPEC-71)", () => {
+    it("mostra o local na barra de baixo, numa linha, com o nome inteiro no title (CA5)", () => {
+      const longName = "Santo Antônio do Descoberto das Palmeiras";
+      render(
+        <PanelScope panelId="windy" current={true}>
+          <WindyMapPanel location={{ ...BRASILIA, name: longName }} />
+        </PanelScope>,
+      );
+      const bar = screen.getByTestId("windy-bar");
+      const location = screen.getByTestId("windy-location");
+      expect(bar.contains(location)).toBe(true);
+      expect(location.textContent).toBe(longName);
+      expect(location.getAttribute("title")).toBe(longName);
+      expect(location.className).toContain("truncate");
+    });
+
+    it("põe o carregamento e a demora na barra de baixo, nunca na moldura do mapa (CA2, CA5)", () => {
+      render(
+        <PanelScope panelId="windy" current={true}>
+          <WindyMapPanel location={BRASILIA} />
+        </PanelScope>,
+      );
+      const bar = screen.getByTestId("windy-bar");
+      const frame = screen.getByTestId("windy-frame");
+      expect(bar.contains(screen.getByRole("status"))).toBe(true);
+
+      act(() => {
+        vi.advanceTimersByTime(WINDY_LOAD_TIMEOUT_MS);
+      });
+      const alert = screen.getByRole("alert");
+      expect(bar.contains(alert)).toBe(true);
+      expect(alert.className).toContain("text-v2-danger");
+      // A moldura só tem o iframe e as cantoneiras decorativas.
+      expect(frame.textContent).toBe("");
+      expect(frame.querySelector("iframe")).not.toBeNull();
+      for (const corner of screen.getAllByTestId("windy-corner")) {
+        expect(corner.getAttribute("aria-hidden")).toBe("true");
+      }
+    });
+
+    it("mantém a moldura e a barra com o iframe desmontado (CA4)", () => {
+      render(
+        <PanelScope panelId="windy" current={false}>
+          <WindyMapPanel location={BRASILIA} />
+        </PanelScope>,
+      );
+      expect(screen.queryByTitle("Mapa meteorológico Windy")).toBeNull();
+      expect(screen.getByTestId("windy-frame")).toBeDefined();
+      expect(screen.getByTestId("windy-location").textContent).toBe("Brasília");
+      expect(screen.queryByRole("status")).toBeNull();
+      expect(screen.getByRole("button", { name: "Tentar novamente" })).toBeDefined();
+    });
+
+    it("usa as classes v2 nas ações e no estado sem local (CA9, CA11)", () => {
+      const { unmount } = render(
+        <PanelScope panelId="windy" current={true}>
+          <WindyMapPanel location={BRASILIA} />
+        </PanelScope>,
+      );
+      for (const action of [
+        screen.getByRole("button", { name: "Tentar novamente" }),
+        screen.getByRole("link", { name: "Abrir no Windy" }),
+      ]) {
+        expect(action.className).toContain("focus-visible:outline-v2-focus");
+        expect(action.className).toContain("whitespace-nowrap");
+      }
+      unmount();
+
+      render(
+        <PanelScope panelId="windy" current={true}>
+          <WindyMapPanel location={null} />
+        </PanelScope>,
+      );
+      expect(screen.getByText("Escolha a cidade em Configurações.")).toBeDefined();
+      const link = screen.getByRole("link", { name: "Configurar" });
+      expect(link.className).toContain("h-11");
+      expect(link.className).toContain("bg-v2-control");
+      expect(link.className).toContain("focus-visible:outline-v2-focus");
+      expect(screen.queryByTestId("windy-bar")).toBeNull();
+    });
   });
 });

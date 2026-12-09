@@ -13,6 +13,9 @@ describe("CreateTaskLink (SPEC-16, CA12)", () => {
     expect(link.getAttribute("href")).toBe("http://kairo.test/tarefas");
     expect(link.getAttribute("target")).toBe("_blank");
     expect(link.getAttribute("rel")).toBe("noopener noreferrer");
+    // SPEC-70 (CA11): desenho de controle v2.
+    expect(link.className).toContain("bg-v2-control");
+    expect(link.querySelector("svg")!.getAttribute("aria-hidden")).toBe("true");
   });
 
   it("não aparece quando o endereço é null", () => {

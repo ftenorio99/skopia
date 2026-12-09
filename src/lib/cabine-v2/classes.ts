@@ -42,3 +42,39 @@ export const AGENDA_CALENDAR_CLASS =
 // Item da lista do dia: fio no `precision`, translúcido no `ambient` e cartão no `cockpit`.
 export const AGENDA_ITEM_CLASS =
   "flex min-h-8 min-w-0 items-center gap-2.5 rounded-v2-control px-3 py-1.5 precision:border precision:border-v2-border ambient:bg-v2-surface cockpit:border cockpit:border-v2-border cockpit:bg-v2-surface";
+
+// Painel Tarefas no Cabine v2 (SPEC-70, docs/design.md "Painel Tarefas"), com as mesmas
+// variantes de identidade do Hoje e da Agenda.
+
+// Coluna lateral (resumo, filtros e link do kairo): módulo-instrumento no `precision`,
+// translúcido no `ambient` e cartão editorial no `cockpit`.
+export const TASKS_SIDE_CLASS =
+  "flex min-w-0 flex-col gap-1.5 bg-v2-surface precision:rounded-v2-card precision:border precision:border-v2-border precision:p-2 ambient:rounded-v2-card ambient:px-3 ambient:py-2.5 cockpit:rounded-v2-card cockpit:border cockpit:border-v2-border cockpit:p-2";
+
+// Filtro de 44 px: o ativo é preenchido em --v2-accent (forma, não só cor).
+const TASKS_FILTER_BASE = `flex min-h-11 min-w-11 items-center justify-between gap-1.5 rounded-v2-control px-3 text-sm ambient:rounded-full portrait:justify-center portrait:gap-1 portrait:px-2 ${V2_FOCUS_CLASS}`;
+export const TASKS_FILTER_ACTIVE_CLASS = `${TASKS_FILTER_BASE} bg-v2-accent font-semibold text-v2-on-accent`;
+export const TASKS_FILTER_INACTIVE_CLASS = `${TASKS_FILTER_BASE} text-v2-foreground mouse:hover:bg-v2-surface-raised`;
+
+// Item da lista: fio no `precision`, translúcido no `ambient` e cartão no `cockpit`. Quebra
+// linha para a mensagem de falha da conclusão ocupar a largura toda.
+export const TASKS_ITEM_CLASS =
+  "flex min-h-12 min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 rounded-v2-control px-3 py-1 precision:border precision:border-v2-border ambient:bg-v2-surface cockpit:border cockpit:border-v2-border cockpit:bg-v2-surface";
+
+// Etiqueta de urgência ("Atrasada", "Hoje"), com contorno interno de 1 px na cor do texto.
+export const TASKS_TAG_CLASS =
+  "inline-block rounded-[6px] px-1.5 font-semibold inset-ring-1 precision:rounded-[2px] precision:font-mono precision:tracking-[0.08em] precision:uppercase ambient:rounded-full";
+
+// Botão de concluir nos três estados (SPEC-16): "Concluir", "Confirmar" (armado, preenchido)
+// e "Concluindo…".
+const TASKS_COMPLETE_BASE = `inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-v2-control px-3 text-sm whitespace-nowrap ambient:rounded-full disabled:cursor-not-allowed ${V2_FOCUS_CLASS}`;
+export const TASKS_COMPLETE_CLASS = {
+  idle: `${TASKS_COMPLETE_BASE} bg-v2-control text-v2-foreground`,
+  armed: `${TASKS_COMPLETE_BASE} bg-v2-accent font-semibold text-v2-on-accent`,
+  pending: `${TASKS_COMPLETE_BASE} bg-v2-control text-v2-muted disabled:opacity-60`,
+} as const;
+
+// Estado vazio estruturado: tracejado no `precision`, translúcido no `ambient` e cartão no
+// `cockpit`.
+export const TASKS_EMPTY_CLASS =
+  "flex min-h-44 flex-col items-center justify-center gap-1.5 rounded-v2-card px-4 text-center precision:border precision:border-dashed precision:border-v2-border ambient:bg-v2-surface cockpit:border cockpit:border-v2-border cockpit:bg-v2-surface";

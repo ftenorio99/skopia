@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { groupTasks, paginate, taskDetail, todayInSaoPaulo } from "./group";
+import { groupTasks, paginate, summarizeTasks, taskDetail, todayInSaoPaulo } from "./group";
 import type { TaskItem } from "./types";
 
 const TODAY = "2026-11-26";
@@ -138,5 +138,36 @@ describe("paginate", () => {
     expect(paginate(items, 3).page).toBe(2);
     expect(paginate(items, 0).page).toBe(1);
     expect(paginate([], 3)).toEqual({ items: [], page: 1, pageCount: 1 });
+  });
+});
+
+describe("summarizeTasks (SPEC-70, CA2)", () => {
+  it("divide as abertas por prazo e soma os filtros", () => {
+    const groups = groupTasks(
+      [
+        task("a", { dueDate: "2026-11-20" }),
+        task("h1", { dueDate: TODAY }),
+        task("h2", { dueDate: TODAY, dueTime: "09:00" }),
+        task("f", { dueDate: "2026-12-01" }),
+        task("s"),
+        task("c", { dueDate: "2026-11-20", completedAt: "2026-11-25T12:00:00Z" }),
+      ],
+      TODAY,
+    );
+    expect(summarizeTasks(groups)).toEqual({
+      pending: 5,
+      overdue: 1,
+      today: 2,
+      future: 1,
+      undated: 1,
+    });
+  });
+
+  it("sem tarefas, ou só com concluídas, é tudo zero", () => {
+    const zero = { pending: 0, overdue: 0, today: 0, future: 0, undated: 0 };
+    expect(summarizeTasks(groupTasks([], TODAY))).toEqual(zero);
+    expect(
+      summarizeTasks(groupTasks([task("c", { completedAt: "2026-11-25T12:00:00Z" })], TODAY)),
+    ).toEqual(zero);
   });
 });

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
-import { taskDetailParts } from "@/lib/tasks/group";
+import { TASKS_ITEM_CLASS, TASKS_TAG_CLASS } from "@/lib/cabine-v2/classes";
+import { dueStatus, taskDetailParts } from "@/lib/tasks/group";
 import type { TaskItem } from "@/lib/tasks/types";
 
 type TaskListProps = {
@@ -11,32 +12,72 @@ type TaskListProps = {
   renderActions?: (task: TaskItem) => ReactNode;
 };
 
+// Datas ("20/11", "05/01/2027") e horas ("09:00") do detalhe, para irem em Atkinson Mono.
+const DATE_OR_TIME = /(\d{2}\/\d{2}(?:\/\d{4})?(?: \d{2}:\d{2})?|\d{2}:\d{2})/;
+
+function DetailRest({ text }: { text: string }) {
+  return text.split(DATE_OR_TIME).map((part, index) =>
+    index % 2 === 1 ? (
+      <span key={index} className="font-mono tabular-nums">
+        {part}
+      </span>
+    ) : (
+      part
+    ),
+  );
+}
+
+// Urgência legível (SPEC-70): "Atrasada" e "Hoje" viram etiqueta com contorno na mesma cor.
 function TaskDetail({ task, today }: { task: TaskItem; today: string }) {
   const { mark, rest } = taskDetailParts(task, today);
   return (
-    <p className="min-h-4 truncate text-xs text-muted-foreground">
-      {mark && <span className="font-semibold text-foreground">{mark}</span>}
-      {rest}
+    <p className="min-h-4 truncate text-xs leading-4 text-v2-muted">
+      {mark && (
+        <span
+          className={`${TASKS_TAG_CLASS} ${mark === "Atrasada" ? "text-v2-danger inset-ring-v2-danger" : "text-v2-accent inset-ring-v2-accent"}`}
+        >
+          {mark}
+        </span>
+      )}
+      <DetailRest text={rest} />
     </p>
   );
 }
 
+// Traço decorativo do `precision`, na cor da urgência.
+function urgencyBarClass(task: TaskItem, today: string) {
+  if (task.completedAt !== null || task.dueDate === null) return "bg-v2-border";
+  const status = dueStatus(task.dueDate, today);
+  if (status === "overdue") return "bg-v2-danger";
+  return status === "today" ? "bg-v2-accent" : "bg-v2-border";
+}
+
 export function TaskList({ tasks, today, renderActions }: TaskListProps) {
   return (
-    <ul className="divide-y divide-border">
-      {tasks.map((task) => (
-        <li key={task.id} className="flex min-h-12 items-center gap-2">
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm" title={task.title}>
-              {task.title}
-            </p>
-            <TaskDetail task={task} today={today} />
-          </div>
-          <div data-slot="task-actions" className="flex shrink-0 items-center">
-            {renderActions?.(task)}
-          </div>
-        </li>
-      ))}
+    <ul className="flex flex-col gap-1">
+      {tasks.map((task) => {
+        const completed = task.completedAt !== null;
+        return (
+          <li key={task.id} className={TASKS_ITEM_CLASS}>
+            <span
+              aria-hidden="true"
+              className={`hidden h-8 w-[3px] shrink-0 precision:block ${urgencyBarClass(task, today)}`}
+            />
+            <div className="min-w-0 flex-1">
+              <p
+                className={`truncate text-sm ${completed ? "text-v2-muted line-through" : "text-v2-foreground"}`}
+                title={task.title}
+              >
+                {task.title}
+              </p>
+              <TaskDetail task={task} today={today} />
+            </div>
+            <div data-slot="task-actions" className="contents">
+              {renderActions?.(task)}
+            </div>
+          </li>
+        );
+      })}
     </ul>
   );
 }

@@ -21,7 +21,7 @@ O painel Tarefas passa a ser desenhado só com os tokens do Cabine v2, nas três
 
 ### Composição (igual nas três identidades)
 - **Duas colunas em paisagem** (`orientation: landscape`: 667 × 375, 844 × 390, 1280 × 800 e 1440 × 900):
-  - **coluna lateral**, à esquerda, de cima para baixo: o **resumo das pendências**, os **filtros** (um abaixo do outro) e o link **"Nova tarefa no kairo"**. Largura de 13 rem (208 px) a 16 rem (256 px), conforme o contêiner;
+  - **coluna lateral**, à esquerda, de cima para baixo: o **resumo das pendências**, os **filtros** (um abaixo do outro) e o link **"Nova tarefa no kairo"**. Largura de 15 rem (240 px) a 17 rem (272 px), conforme o contêiner;
   - **coluna da lista**, à direita: a **lista** da página atual e, no pé, a **barra de baixo** (`tasks-footer`), com a paginação à esquerda e a linha de estado (`SourceStatus`, mensagem de falha e ação) à direita, quebrando para uma segunda linha quando falta largura.
 
   O espaço entre as colunas é de 16 px (24 px no `ambient`). O conjunto fica centrado, com no máximo 1152 × 416 px.
@@ -46,7 +46,7 @@ O painel Tarefas passa a ser desenhado só com os tokens do Cabine v2, nas três
   - A mensagem de falha da conclusão (`role="alert"`, 12 px, `--v2-danger`) aparece numa linha própria, abaixo do título e do detalhe, em toda a largura do item, e pode quebrar em duas linhas. O item cresce para caber, e nada é cortado.
 - **Estado vazio estruturado:** quando o filtro ativo não tem tarefas, a área da lista mostra um bloco centrado nela, com um ícone decorativo de 32 px em `--v2-muted` (`aria-hidden`: marca de verificação em "Próximas" e "Concluídas", calendário riscado em "Sem data"), a frase atual ("Nenhuma tarefa próxima.", "Nenhuma tarefa sem data.", "Nenhuma tarefa concluída.") em 14 px, `--v2-foreground`, e uma linha de apoio em 12 px, `--v2-muted`: "As tarefas com prazo aparecem aqui.", "As tarefas sem prazo aparecem aqui." e "As tarefas concluídas aparecem aqui.". O bloco tem o desenho do vazio da identidade (tabela abaixo). Sem dados ainda (primeira busca ou falha sem cache), a área fica vazia, como hoje.
 - **Barra de baixo:** a paginação ("‹" e "›" com o `AGENDA_CONTROL_CLASS` e ícone de 20 px, "N de M" em Atkinson Mono 400, 12 px, `--v2-muted`, `tabular-nums`), só com mais de 4 tarefas no filtro; a linha de estado com `SourceStatus palette="v2"`, a mensagem de falha em `--v2-danger` (`role="alert"`, 12 px) e "Entrar" ou "Tentar de novo" com o `V2_GHOST_LINK_CLASS` (alvo de 44 × 44 px). A mensagem pode quebrar; a ação nunca é cortada.
-- **Sem rolagem:** nem do documento nem dentro do painel, nas 4 viewports e nas 3 identidades, em dois piores casos: (a) 9 tarefas abertas com título de 200 caracteres, com paginação, e falha de leitura com cache visível ("Desatualizado", "O kairo não respondeu." e "Tentar de novo"); (b) as mesmas 9 tarefas com a mensagem de falha de conclusão mais longa ("O token do kairo não tem a permissão “leitura e conclusão”.") num item da página.
+- **Sem rolagem:** nem do documento nem dentro do painel, nas 4 viewports e nas 3 identidades, em dois piores casos: (a) 9 tarefas abertas com título de 200 caracteres, com paginação, e falha de leitura com cache visível ("Erro ao atualizar" (mais longo que "Desatualizado"), "O kairo não respondeu." e "Tentar de novo"); (b) as mesmas 9 tarefas com a mensagem de falha de conclusão mais longa ("O token do kairo não tem a permissão “leitura e conclusão”.") num item da página.
 
 ### Expressão por identidade (só CSS, sobre os mesmos elementos)
 As variantes `precision:`, `ambient:` e `cockpit:` do `src/app/globals.css` aplicam as diferenças abaixo. Elementos só decorativos existem nas três identidades, ficam `aria-hidden` e são escondidos por CSS onde não se aplicam.
@@ -105,7 +105,7 @@ Os mockups `docs/referencias/cabine-v2/mockups/<identidade>/tarefas.png` são in
 | vazio | como `paisagem`, sem tarefas: "0 pendentes" e o estado vazio de "Próximas" | sim |
 | erro-conclusao | como `maximo`, com a conclusão respondendo `403`: a mensagem de permissão no item | sim |
 | erro | kairo indisponível na primeira busca, sem cache ("O kairo não respondeu." e "Tentar de novo") | sim |
-| erro-com-cache | como `maximo`, com o kairo passando a falhar depois da primeira carga: "Desatualizado", "O kairo não respondeu." e "Tentar de novo", com a lista visível | sim |
+| erro-com-cache | como `maximo`, com o kairo passando a falhar depois da primeira carga: "Erro ao atualizar" (mais longo que "Desatualizado"), "O kairo não respondeu." e "Tentar de novo", com a lista visível | sim |
 | sessao-expirada | como `padrao`, com os cookies limpos com o painel aberto: a busca seguinte mostra "Sessão encerrada." e "Entrar" | sim |
 | carregando | a primeira busca ainda sem resposta | não — dura menos que a captura |
 
@@ -204,3 +204,4 @@ nenhum
 
 ## Histórico
 - 2026-12-09: criação.
+- 2026-12-09: implementação: a coluna lateral fica com 15 a 17 rem para caber as palavras do resumo em caixa alta no `precision`, e o pior caso da falha com cache mostra "Erro ao atualizar", que é o que o `SourceStatus` exibe logo após a falha.

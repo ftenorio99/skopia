@@ -307,6 +307,8 @@ const V2_ALLOWED = [
   /^src\/components\/runtime\/source-status\.tsx$/,
   // SPEC-69: painel Agenda.
   /^src\/components\/agenda\//,
+  // SPEC-70: painel Tarefas.
+  /^src\/components\/tasks\//,
 ];
 const V2_USAGE = /--v2-|[a-z]-v2-[a-z]/;
 
@@ -350,6 +352,28 @@ test("o painel Agenda não usa mais utilitários do Cabine atual nem o GHOST_LIN
   );
   expect([...source.matchAll(AGENDA_V1_UTILITIES)].map((match) => match[0])).toEqual([]);
   expect(source).toContain('palette="v2"');
+});
+
+// SPEC-70 (CA13): o painel Tarefas também deixa as cores, a borda, o raio e o foco do Cabine atual.
+const TASKS_V2_FILES = [
+  "src/components/tasks/tasks-panel.tsx",
+  "src/components/tasks/task-list.tsx",
+  "src/components/tasks/complete-task-button.tsx",
+  "src/components/tasks/create-task-link.tsx",
+];
+const TASKS_V1_UTILITIES =
+  /(?<![\w-])(text-foreground|text-muted-foreground|text-destructive|text-accent|bg-accent|bg-muted|bg-card|border-border|divide-border|border-accent|rounded-base|rounded-card|outline-ring)(?![\w-])|GHOST_LINK_CLASS/g;
+
+test("o painel Tarefas não usa mais utilitários do Cabine atual nem o GHOST_LINK_CLASS (CA13 da SPEC-70)", () => {
+  const offenders = TASKS_V2_FILES.flatMap((path) => {
+    const source = readFileSync(resolve(process.cwd(), path), "utf8").replaceAll(
+      "V2_GHOST_LINK_CLASS",
+      "",
+    );
+    return [...source.matchAll(TASKS_V1_UTILITIES)].map((match) => `${path}: ${match[0]}`);
+  });
+  expect(offenders).toEqual([]);
+  expect(readFileSync(resolve(process.cwd(), TASKS_V2_FILES[0]), "utf8")).toContain('palette="v2"');
 });
 
 test("só o globals.css, os arquivos do Cabine v2 e as telas que o adotaram usam tokens --v2-* ou utilitários v2-* (CA9 da SPEC-63, CA33)", () => {

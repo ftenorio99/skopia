@@ -37,10 +37,11 @@ export function CountdownDial({
         <ProgressRing fraction={remainingFraction(seconds, view.durationMs)} />
         <div className="absolute inset-[14%] flex flex-col items-center justify-center gap-1.5 text-center">
           {label}
-          {/* "180:00" tem um caractere a mais: a fonte encolhe para caber no círculo interno. */}
+          {/* "180:00" tem um caractere a mais: a fonte encolhe para caber no círculo interno. Sem
+              kerning, para os pares de algarismos ("11") não mudarem a largura enquanto conta. */}
           <p
             data-testid="productivity-clock"
-            className={`font-v2-display leading-none whitespace-nowrap text-v2-foreground tabular-nums [font-weight:var(--v2-display-weight)] [letter-spacing:var(--v2-display-tracking)] ${
+            className={`font-v2-display leading-none whitespace-nowrap text-v2-foreground tabular-nums [font-kerning:none] [font-weight:var(--v2-display-weight)] [letter-spacing:var(--v2-display-tracking)] ${
               text.length > 5
                 ? "text-[clamp(40px,calc(min(100cqw,100cqh,360px)*0.17),96px)]"
                 : "text-[clamp(40px,calc(min(100cqw,100cqh,360px)*0.22),96px)]"

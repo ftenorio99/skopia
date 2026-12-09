@@ -305,6 +305,8 @@ const V2_ALLOWED = [
   /^src\/components\/today\//,
   /^src\/components\/weather\/weather-summary\.tsx$/,
   /^src\/components\/runtime\/source-status\.tsx$/,
+  // SPEC-69: painel Agenda.
+  /^src\/components\/agenda\//,
 ];
 const V2_USAGE = /--v2-|[a-z]-v2-[a-z]/;
 
@@ -334,6 +336,20 @@ test("o painel Hoje não usa mais utilitários do Cabine atual nem o GHOST_LINK_
     return [...source.matchAll(V1_UTILITIES)].map((match) => `${path}: ${match[0]}`);
   });
   expect(offenders).toEqual([]);
+});
+
+// SPEC-69 (CA11): a Agenda também deixa as cores, a borda, o raio e o foco do Cabine atual.
+const AGENDA_V1_UTILITIES =
+  /(?<![\w-])(text-foreground|text-muted-foreground|text-destructive|text-accent|bg-accent|bg-muted|bg-card|border-border|border-accent|rounded-base|rounded-card|outline-ring)(?![\w-])|GHOST_LINK_CLASS/g;
+
+test("o painel Agenda não usa mais utilitários do Cabine atual nem o GHOST_LINK_CLASS (CA11 da SPEC-69)", () => {
+  const path = "src/components/agenda/agenda-panel.tsx";
+  const source = readFileSync(resolve(process.cwd(), path), "utf8").replaceAll(
+    "V2_GHOST_LINK_CLASS",
+    "",
+  );
+  expect([...source.matchAll(AGENDA_V1_UTILITIES)].map((match) => match[0])).toEqual([]);
+  expect(source).toContain('palette="v2"');
 });
 
 test("só o globals.css, os arquivos do Cabine v2 e as telas que o adotaram usam tokens --v2-* ou utilitários v2-* (CA9 da SPEC-63, CA33)", () => {

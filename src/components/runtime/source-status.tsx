@@ -25,7 +25,7 @@ function updatedLabel(fetchedAt: number) {
 
 const TONES = {
   v1: { normal: "text-muted-foreground", error: "text-destructive" },
-  // Cabine v2: só o painel Hoje passa `palette="v2"` por enquanto (SPEC-65).
+  // Cabine v2: os painéis já migrados (Hoje, SPEC-65; Agenda, SPEC-69) passam `palette="v2"`.
   v2: { normal: "text-v2-muted", error: "text-v2-danger" },
 } as const;
 

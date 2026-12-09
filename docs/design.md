@@ -320,7 +320,7 @@ Avaliação pedida pelo operador na #63, feita na #64 (SPEC-64). Nada mudou na #
 
 ### Shell do carrossel
 
-Primeira tela no Cabine v2 (#64). O painel Hoje migrou por dentro na #65 (subseção "Painel Hoje"); os outros continuam no Cabine atual por dentro até as #66 a #71, e só a moldura externa vem do shell.
+Primeira tela no Cabine v2 (#64). O painel Hoje migrou por dentro na #65 (subseção "Painel Hoje") e a Agenda na #69 (subseção "Painel Agenda"); os outros continuam no Cabine atual por dentro até as #66 a #71, e só a moldura externa vem do shell.
 
 - **Duas formas, só por CSS, pela largura:**
   - **larga (600 px ou mais, inclusive 600):** uma barra superior de 44 px abaixo do topo seguro, com a marca e o painel atual à esquerda, a navegação ao centro e a engrenagem à direita. Sem barra inferior.
@@ -373,6 +373,34 @@ Primeiro painel no Cabine v2 por dentro (#65, SPEC-65). Mesmos dados, textos, es
 - **Movimento:** nenhum. A troca do minuto só atualiza os textos: o foco em "Entrar", "Tentar de novo" ou "Configurar" continua no mesmo elemento.
 - **Contraste:** só os pares já testados (texto v2 sobre canvas, atmosfera, superfície e superfície elevada). Nenhum texto fica sobre `--v2-control` nem sobre `--v2-accent`.
 
+### Painel Agenda
+
+Segundo painel no Cabine v2 por dentro (#69, SPEC-69). Mesmos dados, regras, textos, estados e ações da SPEC-14: mês navegável ("‹", "Hoje", "›"), marca nos dias com evento, lista do dia selecionado paginada de 4 em 4 e as falhas de `describeAgendaFailure` ("Entrar" com a sessão do skopia encerrada; "Tentar de novo" nas falhas do kairo). Sem marcador por tipo (o kairo não manda tipo nem cor), sem dias dos meses vizinhos, sem descrição e sem contagem de compromissos.
+
+- **Composição** (igual nas três identidades; código em `src/components/agenda/agenda-panel.tsx` e `src/lib/cabine-v2/classes.ts`), numa grade com áreas nomeadas e `container-type: size`:
+  - **paisagem:** a grade do mês à esquerda e a coluna do dia à direita, de cima para baixo: barra do mês (título no `h3`, "‹", "Hoje", "›"), destaque da data (com a paginação à direita), lista e linha de estado. 16 px entre as colunas (24 px no `ambient`), no máximo 1152 × 416 px, centrada;
+  - **retrato:** barra do mês, grade em largura total, destaque, lista e linha de estado, empilhados (até 640 px de altura);
+  - **por que a barra fica na coluna do dia em paisagem:** em 667 × 375 o painel tem 323 px de altura, e seis semanas de 44 px mais os dias da semana já usam cerca de 284 px. Como o dia selecionado sempre pertence ao mês exibido, o título do mês fica junto do destaque.
+- **Grade:** dias da semana em três letras ("DOM" … "SÁB", Atkinson 600 de 11 px, `--v2-muted`), com o nome inteiro no `aria-label`. Células de `clamp(44px, min(5,5cqw, 8,5cqh), 56px)` em paisagem e de 44 px de altura (largura de 1/7) em retrato; número em Atkinson Mono 14 px `tabular-nums`; marca de evento de 4 px abaixo do número. As células fora do mês ficam vazias, e o mês tem 4 a 6 linhas.
+- **Estados do dia** (forma, não só cor): selecionado preenchido em `--v2-accent` com o número em `--v2-on-accent`; hoje com contorno interno de 2 px em `--v2-accent`; hoje e selecionado com o preenchimento e um anel interno de 2 px em `--v2-on-accent`; com evento, marca em `--v2-accent` (em `--v2-on-accent` no selecionado); `hover` só com mouse, em `--v2-surface-raised`.
+- **Destaque editorial:** o número do dia selecionado com dois dígitos na fonte display da identidade (`clamp(40px, min(7cqw, 14cqh), 96px)` em paisagem, `aria-hidden`), o rótulo de `formatDayHeader` (12 px, `--v2-accent` quando é hoje, `--v2-muted` nos outros dias) e o dia da semana por extenso (`formatWeekdayLong`, 14 px).
+- **Controles** (barra do mês e paginação): 44 × 44 px, fundo `--v2-control`, ícone de 20 px ou texto em `--v2-muted`, raio `--v2-radius-control`, 40% de opacidade quando desabilitados. Eles nunca encolhem; quem cede é o título do mês.
+- **Lista e estado:** cada item numa linha (horário em Atkinson Mono 12 px, `--v2-muted`, e título em 14 px truncado com o texto inteiro no `title`). A linha de estado tem o `SourceStatus` com `palette="v2"`, a mensagem em `--v2-danger` e a ação com o `V2_GHOST_LINK_CLASS`, quebrando a ação para a linha de baixo quando falta largura.
+- **Expressão por identidade:**
+
+| Elemento | `precision` | `ambient` | `cockpit` |
+| --- | --- | --- | --- |
+| Grade | módulo `--v2-surface` com fio e raio de 5 px; fio abaixo dos dias da semana | módulo translúcido de raio 24 px, sem fio | cartão `--v2-surface` com fio e raio de 18 px |
+| Célula selecionada | raio de 4 px | circular | raio de 12 px |
+| Número do destaque | `--v2-accent`, com barra de 3 px à esquerda | `--v2-foreground` | `--v2-foreground`, com fio de 32 × 2 px acima |
+| Rótulo do dia | caixa alta, Atkinson Mono, 0,12em | caixa alta, 0,2em | caixa normal, 0,08em |
+| Itens | fio, raio de 4 px e traço de 3 px em `--v2-accent` | translúcidos, raio de 16 px | `--v2-surface` com fio, raio de 12 px |
+| Barra do mês | título em caixa alta | título em caixa normal | fio de 1 px abaixo |
+
+- **Estados:** padrão, mês de seis semanas, máximo (9 eventos de 200 caracteres no dia), vazio, erro sem cache, erro com cache e sessão encerrada, sempre sem rolagem e sem colisão nas 4 viewports. Capturas em `e2e/telas/agenda.spec.ts`; testes em `e2e/agenda-cabine-v2.spec.ts`.
+- **Movimento:** nenhum. Trocar de mês, de dia ou de página só troca o conteúdo, e o foco fica no controle tocado.
+- **Contraste:** só pares já testados: texto v2 sobre canvas, atmosfera, superfícies e (só `--v2-muted`) sobre `--v2-control`, e `--v2-on-accent` sobre `--v2-accent` na célula selecionada.
+
 ### Configurações
 
 - `/settings` inteira no Cabine v2 (#64), sobre `--v2-canvas` sólido, sem fundo atmosférico, com a estrutura da seção "Tela de configurações". Rótulos de grupo em `--v2-muted`; cartões em `--v2-surface` com `--v2-border` e `--v2-radius-card`; campos e opções marcadas em `--v2-control`; "Salvar" em `--v2-accent` com `--v2-on-accent`; erro em `--v2-danger`; foco em `--v2-focus`. As classes reaproveitadas ficam em `src/lib/cabine-v2/classes.ts`.
@@ -396,3 +424,4 @@ Primeiro painel no Cabine v2 por dentro (#65, SPEC-65). Mesmos dados, textos, es
 - 2026-12-07: fundações do Cabine v2: identidades, seis paletas OKLCH, cor de ação × identidade, tipografia display e amostra `/cabine-v2` (issue #63).
 - 2026-12-08: shell do carrossel e Configurações no Cabine v2: barra, indicadores, setas só com mouse, moldura comum, fundo atmosférico, seletor de identidades e "Cor da identidade"; avaliação das fontes display (issue #64).
 - 2026-12-08: painel Hoje no Cabine v2 nas três identidades, fontes display no layout raiz sem preload e Newsreader estática auto-hospedada (issue #65).
+- 2026-12-09: painel Agenda no Cabine v2 nas três identidades, com células de 44 px, dia selecionado inequívoco e destaque editorial da data (issue #69).

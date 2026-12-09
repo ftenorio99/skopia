@@ -189,3 +189,4 @@ nenhum
 
 ## Histórico
 - 2026-12-09: criação.
+- 2026-12-09: implementação: no `ambient`, abas, opções e controles viram pílulas, sem controles circulares, porque "Próxima fase" e "Continuar" não cabem num círculo de 64 px; o CA5 vale com 56 × 136 px nas três. O conjunto fica com no máximo 896 × 416 px (não 1152), para o anel não ficar isolado no desktop, e a coluna de comandos com `clamp(18rem, 45%, 24rem)`, para os controles caberem em 667 × 375. No `precision`, a trilha e o arco são recortados pela mesma máscara segmentada: o CA7 confere o `stroke-dasharray` da máscara e as pontas retas do arco. O CA2 compara a largura do contador em duas leituras ("12:34" e "11:11"), porque o `page.clock` adiantado faz a correção pelo relógio do servidor desfazer o avanço.

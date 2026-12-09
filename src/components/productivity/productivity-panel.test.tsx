@@ -359,3 +359,76 @@ describe("leitura (CA21, CA27)", () => {
     expect(clock()).toBe("20:00");
   });
 });
+
+describe("Cabine v2 (SPEC-68)", () => {
+  const arc = () => screen.queryByTestId("productivity-arc");
+
+  it("contador na fonte display com algarismos tabulares, dentro do tabpanel (CA2)", () => {
+    show({ data: snapshot() });
+    render(<ProductivityPanel />);
+    const counter = within(screen.getByRole("tabpanel")).getByText("25:00");
+    expect(counter.className).toContain("font-v2-display");
+    expect(counter.className).toContain("tabular-nums");
+  });
+
+  it("o anel acompanha o número: cheio parado, metade rodando e vazio concluído (CA3)", async () => {
+    show({ data: snapshot() });
+    const { unmount } = render(<ProductivityPanel />);
+    expect(screen.getByTestId("productivity-ring").getAttribute("aria-hidden")).toBe("true");
+    expect(arc()?.getAttribute("data-fraction")).toBe("1.0000");
+    unmount();
+
+    show({
+      data: snapshot({ pomodoro: pomodoro({ status: "running", endsAt: iso(NOW + 750_000) }) }),
+    });
+    render(<ProductivityPanel />);
+    expect(clock()).toBe("12:30");
+    expect(arc()?.getAttribute("data-fraction")).toBe("0.5000");
+    await act(async () => {
+      vi.advanceTimersByTime(60_000);
+    });
+    expect(clock()).toBe("11:30");
+    expect(arc()?.getAttribute("data-fraction")).toBe("0.4600");
+    cleanup();
+
+    show({ data: snapshot({ pomodoro: pomodoro({ status: "completed" }) }) });
+    render(<ProductivityPanel />);
+    expect(arc()).toBeNull();
+  });
+
+  it("pausado: o anel fica no restante e Pausado vai para a linha de estado (CA3, CA8)", () => {
+    show({ data: snapshot({ pomodoro: pomodoro({ status: "paused", remainingMs: 8 * MIN }) }) });
+    render(<ProductivityPanel />);
+    expect(arc()?.getAttribute("data-fraction")).toBe("0.3200");
+    expect(screen.getByText("Pausado").tagName).toBe("P");
+    expect(screen.getByText("Foco", { selector: "p" }).textContent).toBe("Foco");
+  });
+
+  it("abas preenchidas na atual e com o restante na de fora (CA4)", () => {
+    show({
+      data: snapshot({ timer: timer({ status: "running", endsAt: iso(NOW + 252_000) }) }),
+    });
+    render(<ProductivityPanel />);
+    expect(tab(/^Pomodoro/).className).toContain("bg-v2-accent");
+    expect(tab(/^Timer/).className).toContain("bg-v2-control");
+    expect(tab(/^Timer/).textContent).toBe("Timer · 04:12");
+  });
+
+  it("controles com ícone decorativo e o texto como nome (CA5)", () => {
+    show({ data: snapshot() });
+    render(<ProductivityPanel />);
+    for (const name of ["Iniciar", "Reiniciar"]) {
+      const svg = button(name).querySelector("svg");
+      expect(svg?.getAttribute("aria-hidden")).toBe("true");
+    }
+    expect(button("Iniciar").className).toContain("bg-v2-accent");
+  });
+
+  it("sem dado e com falha, o bloco v2 com Tentar de novo (CA8)", () => {
+    show({ state: "error", error: new HttpError(500) });
+    render(<ProductivityPanel />);
+    const empty = screen.getByTestId("productivity-empty");
+    expect(within(empty).getByText("Produtividade indisponível.")).toBeTruthy();
+    expect(within(empty).getByRole("button", { name: "Tentar de novo" })).toBeTruthy();
+  });
+});

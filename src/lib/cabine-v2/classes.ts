@@ -114,3 +114,44 @@ export const WEATHER_TRACK_CLASS =
 // cartão no `cockpit`.
 export const WEATHER_EMPTY_CLASS =
   "flex min-h-44 w-full max-w-md flex-col items-center justify-center gap-2 rounded-v2-card px-6 py-6 text-center precision:border precision:border-dashed precision:border-v2-border ambient:bg-v2-surface cockpit:border cockpit:border-v2-border cockpit:bg-v2-surface";
+
+// Painel Produtividade no Cabine v2 (SPEC-68, docs/design.md "Painel Produtividade"), com as
+// mesmas variantes de identidade dos outros painéis.
+
+// Mostrador (o anel e o contador): módulo-instrumento no `precision`, solto no `ambient` e no
+// `cockpit`.
+export const PRODUCTIVITY_DIAL_CLASS =
+  "grid min-h-0 min-w-0 place-items-center p-1 [container-type:size] precision:rounded-v2-card precision:border precision:border-v2-border precision:bg-v2-surface precision:p-3";
+
+// Fundo da coluna de comandos (decorativo, atrás das abas, opções, controles e barra):
+// módulo com fio no `precision`, translúcido no `ambient` e cartão no `cockpit`.
+export const PRODUCTIVITY_COMMANDS_CLASS =
+  "pointer-events-none rounded-v2-card bg-v2-surface precision:border precision:border-v2-border cockpit:border cockpit:border-v2-border";
+
+// Rótulo da fase e "N sessões": caixa alta em Atkinson Mono no `precision`, caixa normal no
+// `ambient` e caixa alta no `cockpit`.
+export const PRODUCTIVITY_LABEL_CLASS =
+  "text-xs font-semibold precision:font-mono precision:tracking-[0.12em] precision:uppercase cockpit:tracking-[0.08em] cockpit:uppercase";
+
+// Raio dos botões: do token no `precision` e no `cockpit`, pílula no `ambient`.
+const PRODUCTIVITY_SHAPE = "rounded-v2-control ambient:rounded-full";
+const PRODUCTIVITY_DISABLED = "disabled:cursor-not-allowed disabled:opacity-40";
+
+// Aba de 44 px: a atual é preenchida em --v2-accent (forma, não só cor), como os filtros de
+// Tarefas.
+const PRODUCTIVITY_TAB_BASE = `inline-flex min-h-11 min-w-0 flex-1 items-center justify-center px-3 text-sm whitespace-nowrap ${PRODUCTIVITY_SHAPE} ${V2_FOCUS_CLASS}`;
+export const PRODUCTIVITY_TAB_ACTIVE_CLASS = `${PRODUCTIVITY_TAB_BASE} bg-v2-accent font-semibold text-v2-on-accent`;
+export const PRODUCTIVITY_TAB_INACTIVE_CLASS = `${PRODUCTIVITY_TAB_BASE} bg-v2-control text-v2-foreground`;
+
+// Opção de fase ou de duração: a atual com fundo elevado e contorno interno de 2 px em
+// --v2-accent.
+export const PRODUCTIVITY_OPTION_CLASS = `flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center px-2 py-1 text-sm text-v2-foreground bg-v2-control aria-pressed:bg-v2-surface-raised aria-pressed:inset-ring-2 aria-pressed:inset-ring-v2-accent landscape:min-h-[clamp(44px,14cqh,48px)] ${PRODUCTIVITY_SHAPE} ${PRODUCTIVITY_DISABLED} ${V2_FOCUS_CLASS}`;
+
+// Controles grandes: 56 px de altura, com ícone e texto, dividindo a largura da coluna.
+const PRODUCTIVITY_CONTROL_BASE = `inline-flex h-14 min-w-0 flex-1 items-center justify-center gap-2 px-4 whitespace-nowrap ${PRODUCTIVITY_SHAPE} ${PRODUCTIVITY_DISABLED} ${V2_FOCUS_CLASS}`;
+export const PRODUCTIVITY_PRIMARY_CLASS = `${PRODUCTIVITY_CONTROL_BASE} min-w-34 grow-[1.4] bg-v2-accent text-base font-semibold text-v2-on-accent`;
+export const PRODUCTIVITY_SECONDARY_CLASS = `${PRODUCTIVITY_CONTROL_BASE} min-w-14 bg-v2-control text-sm text-v2-foreground`;
+
+// Bloco sem dado: tracejado no `precision`, translúcido no `ambient` e cartão no `cockpit`.
+export const PRODUCTIVITY_EMPTY_CLASS =
+  "flex min-h-44 w-full max-w-md flex-col items-center justify-center gap-2 rounded-v2-card px-6 py-6 text-center precision:border precision:border-dashed precision:border-v2-border ambient:bg-v2-surface cockpit:border cockpit:border-v2-border cockpit:bg-v2-surface";

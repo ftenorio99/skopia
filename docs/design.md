@@ -320,7 +320,7 @@ Avaliação pedida pelo operador na #63, feita na #64 (SPEC-64). Nada mudou na #
 
 ### Shell do carrossel
 
-Primeira tela no Cabine v2 (#64). O painel Hoje migrou por dentro na #65 (subseção "Painel Hoje") e a Agenda na #69 (subseção "Painel Agenda"); os outros continuam no Cabine atual por dentro até as #66 a #71, e só a moldura externa vem do shell.
+Primeira tela no Cabine v2 (#64). O painel Hoje migrou por dentro na #65 (subseção "Painel Hoje"), a Agenda na #69 (subseção "Painel Agenda") e Tarefas na #70 (subseção "Painel Tarefas"); os outros continuam no Cabine atual por dentro até as #66 a #68 e a #71, e só a moldura externa vem do shell.
 
 - **Duas formas, só por CSS, pela largura:**
   - **larga (600 px ou mais, inclusive 600):** uma barra superior de 44 px abaixo do topo seguro, com a marca e o painel atual à esquerda, a navegação ao centro e a engrenagem à direita. Sem barra inferior.
@@ -401,6 +401,35 @@ Segundo painel no Cabine v2 por dentro (#69, SPEC-69). Mesmos dados, regras, tex
 - **Movimento:** nenhum. Trocar de mês, de dia ou de página só troca o conteúdo, e o foco fica no controle tocado.
 - **Contraste:** só pares já testados: texto v2 sobre canvas, atmosfera, superfícies e (só `--v2-muted`) sobre `--v2-control`, e `--v2-on-accent` sobre `--v2-accent` na célula selecionada.
 
+### Painel Tarefas
+
+Terceiro painel no Cabine v2 por dentro (#70, SPEC-70). Mesmos dados, regras, textos, estados e ações das SPEC-15 e SPEC-16: filtros "Próximas", "Sem data" e "Concluídas" com contagem, lista paginada de 4 em 4, conclusão em dois toques ("Concluir" → "Confirmar", desarma em 4 s → "Concluindo…"), "Nova tarefa no kairo" numa aba nova e as falhas de `describeTasksFailure`. Sem quadro, metas, anel de progresso, contextos, gráfico da semana, busca ou criação local.
+
+- **Composição** (igual nas três identidades; código em `src/components/tasks/` e `src/lib/cabine-v2/classes.ts`), numa grade com áreas nomeadas e `container-type: size`:
+  - **paisagem:** a coluna lateral à esquerda (resumo, filtros um abaixo do outro e "Nova tarefa no kairo"), com `clamp(15rem, 32cqw, 17rem)`, e a lista com a barra de baixo à direita. 16 px entre as colunas (24 px no `ambient`), no máximo 1152 × 416 px, centrada;
+  - **retrato:** resumo, os três filtros lado a lado, o link, a lista e a barra de baixo, empilhados (até 640 px de altura).
+- **Resumo das pendências** (grupo "Resumo das tarefas"): o total de abertas (Próximas + Sem data) na fonte display (`clamp(40px, min(7cqw, 14cqh), 80px)`), seguido de "pendente(s)" em 12 px, e uma grade 2 × 2 com "N atrasada(s)", "N hoje", "N futura(s)" e "N sem data" (número em Atkinson Mono 600 de 14 px; atrasadas em `--v2-danger` e hoje em `--v2-accent` quando maiores que zero; traço decorativo de 3 × 12 px na mesma cor). A divisão soma exatamente os filtros (`summarizeTasks`). Antes da primeira resposta, sem números, mantendo a altura.
+- **Filtros:** botões de 44 px com rótulo e contagem; o ativo é preenchido em `--v2-accent` com o texto em `--v2-on-accent` (forma, não só cor); os outros sem fundo, contagem em `--v2-muted`, `hover` só com mouse em `--v2-surface-raised`.
+- **Item:** título em 14 px truncado (texto inteiro no `title`) e detalhe em 12 px `--v2-muted`, com datas e horas em Atkinson Mono. "Atrasada" e "Hoje" viram etiqueta com contorno interno de 1 px (`--v2-danger` e `--v2-accent`), sem mudar o texto do detalhe. A concluída fica riscada em `--v2-muted`. Mínimo de 48 px de altura.
+- **Concluir:** alvo de 44 × 44 px à direita do item. "Concluir" sobre `--v2-control` com círculo decorativo; "Confirmar" preenchido em `--v2-accent` com marca de verificação; "Concluindo…" sobre `--v2-control` em `--v2-muted`, a 60%. A mensagem de falha da conclusão (`--v2-danger`, 12 px) desce para uma linha própria em toda a largura do item.
+- **Vazio estruturado:** ícone decorativo de 32 px, a frase do filtro e uma linha de apoio ("As tarefas com prazo aparecem aqui.", "As tarefas sem prazo aparecem aqui.", "As tarefas concluídas aparecem aqui."), centrados na área da lista. Sem dados, a área fica vazia.
+- **Barra de baixo:** paginação com os controles da Agenda (`AGENDA_CONTROL_CLASS`) à esquerda e, à direita, o `SourceStatus` com `palette="v2"`, a mensagem em `--v2-danger` e a ação com o `V2_GHOST_LINK_CLASS`, quebrando linha quando falta largura. "Nova tarefa no kairo" também usa o desenho dos controles, com o ícone "+".
+- **Expressão por identidade:**
+
+| Elemento | `precision` | `ambient` | `cockpit` |
+| --- | --- | --- | --- |
+| Coluna lateral | módulo `--v2-surface` com fio e raio de 5 px; fio entre o resumo e os filtros | módulo translúcido de raio 24 px, sem fio | cartão `--v2-surface` com fio e raio de 18 px |
+| Número de pendentes | `--v2-accent`, com barra de 3 px à esquerda | `--v2-foreground` | `--v2-foreground`, com fio de 32 × 2 px acima |
+| Palavras do resumo | caixa alta, Atkinson Mono ("pendentes" com 0,12em) | caixa normal | caixa normal |
+| Filtro ativo e "Concluir" | raio de 4 px | pílula | raio de 12 px |
+| Itens | fio, raio de 4 px e traço de 3 px na cor da urgência | translúcidos, raio de 16 px | `--v2-surface` com fio, raio de 12 px |
+| Etiqueta de urgência | caixa alta, Atkinson Mono, 0,08em, raio de 2 px | pílula | raio de 6 px |
+| Vazio | contorno tracejado, raio de 5 px | translúcido, raio de 24 px | cartão com fio, raio de 18 px |
+
+- **Estados:** padrão, armado ("Confirmar"), concluídas, máximo (9 abertas de 200 caracteres e "Concluídas 50+"), vazio, falha de conclusão no item, erro sem cache, erro com cache e sessão encerrada, sempre sem rolagem e sem colisão nas 4 viewports. Capturas em `e2e/telas/tarefas.spec.ts`; testes em `e2e/tasks-cabine-v2.spec.ts`.
+- **Movimento:** nenhum. Trocar de filtro, de página, armar ou desarmar a conclusão só troca conteúdo e estilo.
+- **Contraste:** só pares já testados: texto v2 sobre canvas, atmosfera e superfícies; `--v2-foreground` e `--v2-muted` sobre `--v2-control`; e `--v2-on-accent` sobre `--v2-accent` (filtro ativo e "Confirmar").
+
 ### Configurações
 
 - `/settings` inteira no Cabine v2 (#64), sobre `--v2-canvas` sólido, sem fundo atmosférico, com a estrutura da seção "Tela de configurações". Rótulos de grupo em `--v2-muted`; cartões em `--v2-surface` com `--v2-border` e `--v2-radius-card`; campos e opções marcadas em `--v2-control`; "Salvar" em `--v2-accent` com `--v2-on-accent`; erro em `--v2-danger`; foco em `--v2-focus`. As classes reaproveitadas ficam em `src/lib/cabine-v2/classes.ts`.
@@ -425,3 +454,4 @@ Segundo painel no Cabine v2 por dentro (#69, SPEC-69). Mesmos dados, regras, tex
 - 2026-12-08: shell do carrossel e Configurações no Cabine v2: barra, indicadores, setas só com mouse, moldura comum, fundo atmosférico, seletor de identidades e "Cor da identidade"; avaliação das fontes display (issue #64).
 - 2026-12-08: painel Hoje no Cabine v2 nas três identidades, fontes display no layout raiz sem preload e Newsreader estática auto-hospedada (issue #65).
 - 2026-12-09: painel Agenda no Cabine v2 nas três identidades, com células de 44 px, dia selecionado inequívoco e destaque editorial da data (issue #69).
+- 2026-12-09: painel Tarefas no Cabine v2 nas três identidades, com resumo das pendências, filtros preenchidos, etiquetas de urgência, estado vazio estruturado e "Confirmar" preenchido (issue #70).

@@ -120,3 +120,25 @@ export function paginate<T>(items: T[], page: number, size = PAGE_SIZE) {
     pageCount,
   };
 }
+
+export type TasksSummary = {
+  // Tarefas abertas: Próximas + Sem data.
+  pending: number;
+  overdue: number;
+  today: number;
+  future: number;
+  undated: number;
+};
+
+// Resumo das pendências do painel Tarefas no Cabine v2 (SPEC-70): a divisão por prazo soma
+// exatamente os filtros "Próximas" e "Sem data".
+export function summarizeTasks(groups: ReturnType<typeof groupTasks>): TasksSummary {
+  const count = (status: DueStatus) => groups.upcoming.filter((task) => task.due === status).length;
+  return {
+    pending: groups.upcoming.length + groups.undated.length,
+    overdue: count("overdue"),
+    today: count("today"),
+    future: count("future"),
+    undated: groups.undated.length,
+  };
+}

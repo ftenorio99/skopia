@@ -288,8 +288,13 @@ describe("item (CA9, CA14)", () => {
     ]);
 
     expect(details()).toEqual(["Atrasada · 20/11 09:00", "Hoje · 14:30 · Casa", "05/01/2027"]);
+    expect(screen.getByText("Atrasada").className).toContain("text-v2-danger");
+    expect(screen.getByText("Atrasada").className).toContain("inset-ring-v2-danger");
+    expect(screen.getByText("Hoje").className).toContain("text-v2-accent");
+    expect(screen.getByText("Hoje").className).toContain("inset-ring-v2-accent");
+    expect(screen.getByText("20/11 09:00").className).toContain("font-mono");
     for (const word of ["Atrasada", "Hoje"]) {
-      expect(screen.getByText(word).className).toBe("font-semibold text-foreground");
+      expect(screen.getByText(word).className).toContain("font-semibold");
     }
   });
 
@@ -384,5 +389,96 @@ describe("concluir e criar tarefa no painel (SPEC-16, CA11, CA12)", () => {
 
     expect(screen.queryByRole("link")).toBeNull();
     expect(screen.getByText("próxima 01")).toBeTruthy();
+  });
+});
+
+describe("Cabine v2 (SPEC-70)", () => {
+  const summaryTexts = () =>
+    Array.from(
+      screen.getByRole("group", { name: "Resumo das tarefas" }).querySelectorAll("p"),
+      (p) => p.textContent?.replace(/\s+/g, " "),
+    );
+
+  it("CA2: resume as pendências por prazo, somando os filtros", () => {
+    renderWith([
+      task("a1", { dueDate: "2026-11-20" }),
+      task("a2", { dueDate: "2026-11-25" }),
+      task("h1", { dueDate: "2026-11-26" }),
+      task("h2", { dueDate: "2026-11-26", dueTime: "14:00" }),
+      task("f1", { dueDate: "2026-11-28" }),
+      task("f2", { dueDate: "2026-12-05" }),
+      task("f3", { dueDate: "2027-01-05" }),
+      ...many("avulsa", 2),
+      ...many("feita", 5, { completedAt: "2026-11-25T12:00:00Z" }),
+    ]);
+
+    expect(summaryTexts()).toEqual([
+      "9 pendentes",
+      "2 atrasadas",
+      "2 hoje",
+      "3 futuras",
+      "2 sem data",
+    ]);
+    expect(filterTexts()).toEqual(["Próximas 7", "Sem data 2", "Concluídas 5"]);
+    expect(screen.getByTestId("tasks-pending-count").className).toContain("font-v2-display");
+  });
+
+  it("CA2: usa o singular com uma tarefa e mostra 0 pendentes sem tarefas", () => {
+    renderWith([
+      task("a", { dueDate: "2026-11-20" }),
+      task("h", { dueDate: "2026-11-26" }),
+      task("f", { dueDate: "2026-11-28" }),
+      task("s"),
+    ]);
+    expect(summaryTexts()).toEqual([
+      "4 pendentes",
+      "1 atrasada",
+      "1 hoje",
+      "1 futura",
+      "1 sem data",
+    ]);
+    cleanup();
+
+    renderWith([task("p", { dueDate: "2026-11-28" })]);
+    expect(summaryTexts()[0]).toBe("1 pendente");
+    cleanup();
+
+    renderWith([]);
+    expect(summaryTexts()).toEqual([
+      "0 pendentes",
+      "0 atrasadas",
+      "0 hoje",
+      "0 futuras",
+      "0 sem data",
+    ]);
+  });
+
+  it("CA2: antes da primeira resposta, o resumo não mostra números", () => {
+    show({ state: "loading", data: undefined, fetchedAt: undefined });
+    render(<TasksPanel />);
+    expect(screen.getByRole("group", { name: "Resumo das tarefas" }).textContent).toBe("");
+  });
+
+  it("CA6: a tarefa concluída tem o título riscado", () => {
+    renderWith([task("feita", { completedAt: "2026-11-25T12:00:00Z" })]);
+    click(/^Concluídas/);
+    expect(screen.getByTitle("feita").className).toContain("line-through");
+  });
+
+  it.each([
+    ["Próximas", "Nenhuma tarefa próxima.", "As tarefas com prazo aparecem aqui."],
+    ["Sem data", "Nenhuma tarefa sem data.", "As tarefas sem prazo aparecem aqui."],
+    ["Concluídas", "Nenhuma tarefa concluída.", "As tarefas concluídas aparecem aqui."],
+  ])("CA8: o vazio de %s tem frase, linha de apoio e ícone decorativo", (name, empty, hint) => {
+    renderWith([]);
+    click(new RegExp(`^${name}`));
+    const block = screen.getByText(empty).parentElement!;
+    expect(block.textContent).toBe(`${empty}${hint}`);
+    expect(block.querySelector("svg")!.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("CA13: o estado da fonte usa a paleta v2", () => {
+    renderWith([]);
+    expect(screen.getByRole("status").className).toContain("text-v2-muted");
   });
 });

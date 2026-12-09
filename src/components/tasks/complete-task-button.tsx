@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { completeTaskAction, type CompleteTaskResult } from "@/app/tasks/actions";
+import { TASKS_COMPLETE_CLASS } from "@/lib/cabine-v2/classes";
 
 // Prazo da confirmação, contado do primeiro toque (SPEC-16): o celular deitado na mesa não
 // deixa a tarefa armada para sempre.
@@ -48,8 +49,24 @@ export function completionErrorMessage(result: ErrorResult): string {
   }
 }
 
-const BUTTON_CLASS =
-  "inline-flex min-h-11 items-center justify-center rounded-base border border-border px-3 text-sm whitespace-nowrap hover:bg-muted focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60";
+// Ícone decorativo de cada estado: círculo vazio; marca de verificação quando armado.
+function CompleteIcon({ armed }: { armed: boolean }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 16 16"
+      className="size-4 shrink-0"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <circle cx="8" cy="8" r="6.25" />
+      {armed && <path d="M5.25 8.25l1.875 1.875L10.75 6.25" strokeWidth="2" />}
+    </svg>
+  );
+}
 
 // Concluir em dois toques (SPEC-16): o primeiro marca a intenção, o segundo chama o kairo.
 export function CompleteTaskButton({
@@ -100,18 +117,21 @@ export function CompleteTaskButton({
 
   const label = phase === "armed" ? "Confirmar" : phase === "pending" ? "Concluindo…" : "Concluir";
 
+  // `contents`: o botão e a mensagem viram filhos do item, que põe a mensagem numa linha
+  // própria, em toda a largura (SPEC-70).
   return (
-    <div className="flex max-w-48 flex-col items-end gap-1">
+    <div className="contents">
       <button
         type="button"
         onClick={handleClick}
         disabled={phase === "pending"}
-        className={BUTTON_CLASS}
+        className={TASKS_COMPLETE_CLASS[phase]}
       >
+        <CompleteIcon armed={phase === "armed"} />
         {label}
       </button>
       {message && (
-        <p role="alert" className="text-right text-sm text-destructive">
+        <p role="alert" className="order-last basis-full text-xs text-v2-danger">
           {message}
         </p>
       )}

@@ -300,7 +300,6 @@ const V2_ALLOWED = [
   /^src\/app\/settings\//,
   /^src\/app\/preferences-alert\.tsx$/,
   /^src\/app\/sign-out-button\.tsx$/,
-  /^src\/components\/spotify\/spotify-settings-section\.tsx$/,
   // SPEC-65: painel Hoje, o clima resumido dele e a prop `palette` do SourceStatus.
   /^src\/components\/today\//,
   /^src\/components\/weather\/weather-summary\.tsx$/,
@@ -313,6 +312,8 @@ const V2_ALLOWED = [
   /^src\/components\/weather\/weather-(panel|glyph)\.tsx$/,
   // SPEC-68: painel Produtividade e o aviso global de conclusão.
   /^src\/components\/productivity\//,
+  // SPEC-66: painel Spotify, os diálogos de playlists e dispositivos e a seção de /settings.
+  /^src\/components\/spotify\//,
 ];
 const V2_USAGE = /--v2-|[a-z]-v2-[a-z]/;
 
@@ -428,6 +429,33 @@ test("o painel Produtividade não usa mais utilitários do Cabine atual nem o GH
   });
   expect(offenders).toEqual([]);
   expect(readFileSync(resolve(process.cwd(), `${dir}/productivity-panel.tsx`), "utf8")).toContain(
+    'palette="v2"',
+  );
+});
+
+// SPEC-66 (CA10): o painel Spotify e os diálogos também deixam o Cabine atual. O verde do logo
+// (#1DB954) é a única cor literal.
+test("o painel Spotify não usa mais utilitários do Cabine atual nem o GHOST_LINK_CLASS (CA10 da SPEC-66)", () => {
+  const dir = "src/components/spotify";
+  const files = readdirSync(resolve(process.cwd(), dir))
+    .filter((name) => name.endsWith(".tsx") && !name.endsWith(".test.tsx"))
+    .map((name) => `${dir}/${name}`);
+  expect(files).toContain(`${dir}/spotify-library-dialog.tsx`);
+  const offenders = files.flatMap((path) => {
+    const source = readFileSync(resolve(process.cwd(), path), "utf8").replaceAll(
+      "V2_GHOST_LINK_CLASS",
+      "",
+    );
+    return [...source.matchAll(PRODUCTIVITY_V1_UTILITIES)].map((match) => `${path}: ${match[0]}`);
+  });
+  expect(offenders).toEqual([]);
+  const literals = files.flatMap((path) =>
+    [...readFileSync(resolve(process.cwd(), path), "utf8").matchAll(/#[0-9a-f]{3,8}\b/gi)].map(
+      (match) => match[0].toUpperCase(),
+    ),
+  );
+  expect(new Set(literals)).toEqual(new Set(["#1DB954"]));
+  expect(readFileSync(resolve(process.cwd(), `${dir}/spotify-panel.tsx`), "utf8")).toContain(
     'palette="v2"',
   );
 });

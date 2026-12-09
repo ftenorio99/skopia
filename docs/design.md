@@ -326,7 +326,7 @@ Avaliação pedida pelo operador na #63, feita na #64 (SPEC-64). Nada mudou na #
 
 ### Shell do carrossel
 
-Primeira tela no Cabine v2 (#64). O painel Hoje migrou por dentro na #65 (subseção "Painel Hoje"), a Agenda na #69 (subseção "Painel Agenda"), Tarefas na #70 (subseção "Painel Tarefas"), Clima na #67 (subseção "Painel Clima" do Cabine v2) e Produtividade na #68 (subseção "Painel Produtividade (Cabine v2)"); os outros continuam no Cabine atual por dentro até as #66 e #71, e só a moldura externa vem do shell.
+Primeira tela no Cabine v2 (#64). O painel Hoje migrou por dentro na #65 (subseção "Painel Hoje"), a Agenda na #69 (subseção "Painel Agenda"), Tarefas na #70 (subseção "Painel Tarefas"), Clima na #67 (subseção "Painel Clima" do Cabine v2) Produtividade na #68 (subseção "Painel Produtividade (Cabine v2)") e Spotify na #66 (subseção "Painel Spotify (Cabine v2)"); o Mapa Windy continua no Cabine atual por dentro até a #71, e só a moldura externa vem do shell.
 
 - **Duas formas, só por CSS, pela largura:**
   - **larga (600 px ou mais, inclusive 600):** uma barra superior de 44 px abaixo do topo seguro, com a marca e o painel atual à esquerda, a navegação ao centro e a engrenagem à direita. Sem barra inferior.
@@ -495,6 +495,40 @@ Quinto painel no Cabine v2 por dentro (#68, SPEC-68), junto com o aviso global d
 - **Movimento:** só o número contando e o arco acompanhando, em degraus de um segundo; nenhuma transição.
 - **Contraste:** só pares já testados: texto v2 sobre canvas, atmosfera e superfícies, `--v2-foreground` sobre `--v2-control`, `--v2-on-accent` sobre `--v2-accent`; arco e marcadores em `--v2-accent`. Nenhum token novo.
 
+### Painel Spotify (Cabine v2)
+
+Sexto painel no Cabine v2 por dentro (#66, SPEC-66), junto com os diálogos de playlists e dispositivos. Mesma fonte, comandos, trava, avisos, rate limit, OAuth, marca e estados das SPEC-39 e SPEC-40. Sem seek, slider de volume, fila, favoritos, menu "…", criação de playlist, estatísticas nem playlists com miniatura no painel.
+
+- **Composição** (igual nas três identidades; código em `src/components/spotify/` e `src/lib/cabine-v2/classes.ts`), numa grade com áreas nomeadas (`cover`, `head`, `body`, `status`):
+  - **paisagem:** a capa à esquerda, na altura toda, com os avisos acima dela e o estado da fonte (`SourceStatus palette="v2"`) abaixo; o player à direita (`clamp(18rem, 50%, 30rem)`): cabeçalho, metadados, progresso, controles, volume e a barra de baixo com "Playlists" e "Dispositivos". 16 px entre as colunas (24 px no `ambient`), no máximo 960 × 416 px, centrada;
+  - **retrato:** cabeçalho, avisos, capa (até 300 px), player e estado da fonte, empilhados (até 720 px de altura).
+  - O fundo do player é um elemento decorativo próprio, atrás do cabeçalho e do corpo.
+- **Capa:** o maior quadrado que cabe na área (`min(100cqw, 100cqh, 360px)`), inteira (`object-fit: cover` sobre a imagem 1:1), sem nada por cima e com no máximo 8 px de raio. Sem capa, o mesmo quadrado em `--v2-control` com a nota musical e "Sem capa" (decorativo). A ambientação pela cor da capa foi avaliada e não adotada (CORS do CDN, contraste variando a cada faixa).
+- **Cabeçalho:** logo oficial de 20 px em `#1DB954` (a única cor literal), "Spotify", "· dispositivo" truncado em `--v2-muted` e o estado, "Tocando" ou "Pausado".
+- **Metadados:** o nome da faixa na fonte display da identidade, de 20 a 32 px (`7cqw`), até duas linhas, como link para o Spotify; artistas em 14 px; álbum em 12 px `--v2-muted`, escondido só visualmente deitado com menos de 420 px de altura.
+- **Progresso vivo** (`src/components/spotify/spotify-progress.tsx`): barra decorativa em `--v2-accent` sobre `--v2-border` e os tempos em Atkinson Mono `tabular-nums`. A posição é `livePosition` (`src/lib/spotify/progress.ts`): tocando, a posição informada pelo Spotify mais o tempo passado no aparelho desde a resposta (`fetchedAt`), limitada à duração; pausado, a posição informada. Cada resposta nova recoloca a posição. O relógio local só roda tocando, com o painel atual, a aba visível e fora do modo noturno, em degraus de 1 s.
+- **Controles circulares:** Aleatório, Faixa anterior, Tocar/Pausar, Próxima faixa e Repetir, só com ícone (`src/components/spotify/player-icons.tsx`, decorativo) e o nome acessível no `aria-label` e no `title`. O principal tem 56 px (64 px no `ambient`), em `--v2-accent` com `--v2-on-accent`; os secundários, 44 px. Ligados (`aria-pressed`) preenchidos em `--v2-accent`; "Repetir faixa" leva um "1" no ícone. Desabilitados com 40% de opacidade.
+- **Volume:** "Diminuir volume" e "Aumentar volume" de 44 × 44 px em `--v2-control`, um medidor decorativo com a fração do volume e "NN%"; sem capacidade, os dois desabilitados, o medidor vazio e "Volume indisponível".
+- **Sem reprodução** (desconectado, autorização expirada, sessão expirada, não configurado, indisponível, restrito, limite, nada tocando, carregando): bloco centrado com a marca, a mensagem e a ação de hoje como botão em `--v2-accent`; "Playlists" e "Dispositivos" quando a conta está conectada. Estado da fonte abaixo do bloco.
+- **Diálogos:** mesmo componente, com fundo `--v2-canvas`, fio `--v2-border`, raio `--v2-radius-card`, linhas de 48 px separadas por fio, "Ativo" com ponto em `--v2-accent`, botões de 44 px (tocar e transferir em `--v2-accent`). Só a lista rola.
+- **Expressão por identidade:**
+
+| Elemento | `precision` | `ambient` | `cockpit` |
+| --- | --- | --- | --- |
+| Capa | módulo `--v2-surface` com fio, raio de 5 px e 12 px de respiro; capa com raio de 2 px | solta, raio de 8 px, sombra | solta, raio de 8 px, fio |
+| Player | `--v2-surface` com fio, raio de 5 px | solto | cartão com fio, raio de 18 px |
+| Estado | caixa alta, Atkinson Mono, 0,12em, num quadro de 1 px | caixa normal | caixa alta, 0,08em |
+| Secundários | contorno de 1 px, sem fundo | sem fundo nem contorno | `--v2-control` |
+| Principal | 56 px com anel externo em `--v2-accent` | 64 px | 56 px |
+| Progresso | 4 px, pontas retas, marcas a cada 10% | 4 px, pontas redondas, ponto na posição | 6 px, pontas redondas |
+| Medidor de volume | 20 traços | barra de 4 px | barra de 6 px |
+| Botões da barra e dos diálogos | raio de 4 px | pílulas | raio de 12 px |
+| Bloco sem reprodução | contorno tracejado, raio de 5 px | translúcido, raio de 24 px | cartão com fio, raio de 18 px |
+
+- **Estados:** tocando, pausado, ligados, sem volume, sem capa, máximo (título e artistas longos, dispositivo longo, sem volume, aviso do OAuth e falha de comando), limite com dado e os estados sem reprodução, sempre sem rolagem e sem colisão nas 4 viewports. Capturas em `e2e/telas/spotify.spec.ts`; testes em `e2e/spotify-cabine-v2.spec.ts`.
+- **Movimento:** só o tempo decorrido e a barra, em degraus de um segundo; nenhuma transição.
+- **Contraste:** só pares já testados: texto v2 sobre canvas, atmosfera e superfícies, `--v2-foreground` sobre `--v2-control`, `--v2-on-accent` sobre `--v2-accent`; barras e medidor em `--v2-accent` e `--v2-border`. Nenhum token novo.
+
 ### Configurações
 
 - `/settings` inteira no Cabine v2 (#64), sobre `--v2-canvas` sólido, sem fundo atmosférico, com a estrutura da seção "Tela de configurações". Rótulos de grupo em `--v2-muted`; cartões em `--v2-surface` com `--v2-border` e `--v2-radius-card`; campos e opções marcadas em `--v2-control`; "Salvar" em `--v2-accent` com `--v2-on-accent`; erro em `--v2-danger`; foco em `--v2-focus`. As classes reaproveitadas ficam em `src/lib/cabine-v2/classes.ts`.
@@ -522,3 +556,4 @@ Quinto painel no Cabine v2 por dentro (#68, SPEC-68), junto com o aviso global d
 - 2026-12-09: painel Tarefas no Cabine v2 nas três identidades, com resumo das pendências, filtros preenchidos, etiquetas de urgência, estado vazio estruturado e "Confirmar" preenchido (issue #70).
 - 2026-12-09: painel Clima no Cabine v2 nas três identidades, com a condição atual em destaque, ícones próprios em dois tons e barras de amplitude numa escala comum (issue #67).
 - 2026-12-09: painel Produtividade e aviso global de conclusão no Cabine v2 nas três identidades, com o anel do tempo que falta, o contador na fonte display e controles grandes com ícone e texto (issue #68).
+- 2026-12-09: painel Spotify no Cabine v2 nas três identidades: capa protagonista, controles circulares, progresso vivo e diálogos de playlists e dispositivos (issue #66).

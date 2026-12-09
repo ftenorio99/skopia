@@ -78,3 +78,39 @@ export const TASKS_COMPLETE_CLASS = {
 // `cockpit`.
 export const TASKS_EMPTY_CLASS =
   "flex min-h-44 flex-col items-center justify-center gap-1.5 rounded-v2-card px-4 text-center precision:border precision:border-dashed precision:border-v2-border ambient:bg-v2-surface cockpit:border cockpit:border-v2-border cockpit:bg-v2-surface";
+
+// Painel Clima no Cabine v2 (SPEC-67, docs/design.md "Painel Clima"), com as mesmas variantes
+// de identidade do Hoje, da Agenda e de Tarefas.
+
+// Módulo "agora": módulo-instrumento no `precision`, solto no `ambient` e cartão editorial no
+// `cockpit`.
+export const WEATHER_NOW_CLASS =
+  "relative flex min-w-0 flex-col justify-center gap-2 precision:rounded-v2-card precision:border precision:border-v2-border precision:bg-v2-surface precision:p-3 ambient:px-1 cockpit:rounded-v2-card cockpit:border cockpit:border-v2-border cockpit:bg-v2-surface cockpit:p-3";
+
+// Previsão de 5 dias: módulo com fio no `precision`, translúcido no `ambient` e cartão no
+// `cockpit`.
+export const WEATHER_DAYS_CLASS =
+  "flex min-w-0 flex-col gap-1 rounded-v2-card bg-v2-surface p-2 precision:border precision:border-v2-border ambient:px-3 cockpit:border cockpit:border-v2-border";
+
+// Local e rótulos: caixa alta em Atkinson Mono no `precision`, caixa normal no `ambient` e
+// caixa alta no `cockpit`.
+export const WEATHER_LABEL_CLASS =
+  "text-xs font-semibold text-v2-muted precision:font-mono precision:tracking-[0.12em] precision:uppercase cockpit:tracking-[0.08em] cockpit:uppercase";
+
+// Linha de um dia, alinhada às outras pelo subgrid da lista.
+export const WEATHER_DAY_CLASS =
+  "relative col-span-5 grid min-h-10 grid-cols-subgrid items-center px-2 py-1";
+
+// Linha "Hoje": traço no `precision`, fundo elevado no `ambient` e no `cockpit` (com fio).
+export const WEATHER_TODAY_CLASS =
+  "ambient:rounded-v2-control ambient:bg-v2-surface-raised cockpit:rounded-v2-control cockpit:border cockpit:border-v2-border cockpit:bg-v2-surface-raised";
+
+// Trilha da barra de amplitude: régua no `precision`, pílula de 6 px no `ambient` e de 4 px no
+// `cockpit`.
+export const WEATHER_TRACK_CLASS =
+  "relative h-1 min-w-16 rounded-full bg-v2-border precision:rounded-[1px] ambient:h-1.5";
+
+// Bloco sem local e de falha sem dado: tracejado no `precision`, translúcido no `ambient` e
+// cartão no `cockpit`.
+export const WEATHER_EMPTY_CLASS =
+  "flex min-h-44 w-full max-w-md flex-col items-center justify-center gap-2 rounded-v2-card px-6 py-6 text-center precision:border precision:border-dashed precision:border-v2-border ambient:bg-v2-surface cockpit:border cockpit:border-v2-border cockpit:bg-v2-surface";

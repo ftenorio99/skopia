@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PanelScope } from "@/components/runtime/panel-scope";
@@ -62,6 +62,9 @@ describe("WeatherPanel (CA7, CA11, CA13, CA14, CA15, CA17)", () => {
     const link = screen.getByRole("link", { name: "Configurar" });
     expect(link.getAttribute("href")).toBe("/settings");
     expect(fetchMock).not.toHaveBeenCalled();
+    // SPEC-67 (CA9): linha de apoio nova e ícone só decorativo.
+    expect(screen.getByText("Escolha a cidade em Configurações.")).toBeTruthy();
+    expect(screen.queryByRole("img")).toBeNull();
   });
 
   it("exibe o local em maiúsculas, ícone, temperaturas, 5 dias com Hoje e --° nos dias seguintes", async () => {
@@ -85,6 +88,43 @@ describe("WeatherPanel (CA7, CA11, CA13, CA14, CA15, CA17)", () => {
     expect(screen.getByText("15")).toBeTruthy();
     expect(screen.getAllByText("--°")).toHaveLength(2);
     expect(screen.getByRole("status").textContent).toContain("Atualizado agora");
+  });
+
+  it("no Cabine v2, destaca a condição atual e mostra mín/máx explícitos com a barra decorativa (SPEC-67, CA2, CA4)", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-01-15T10:30:00-03:00"));
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json(FORECAST)));
+
+    render(
+      <RefreshRuntimeProvider userId="user-6">
+        <WeatherPanel location={LOCATION} />
+      </RefreshRuntimeProvider>,
+    );
+    await flush();
+
+    const now = screen.getByRole("group", { name: "Agora" });
+    expect(within(now).getByText("Brasília").getAttribute("title")).toBe("Brasília");
+    expect(within(now).getByRole("img", { name: "Parcialmente nublado" })).toBeTruthy();
+    expect(within(now).getByText("Parcialmente nublado")).toBeTruthy();
+    expect(within(now).getByText("mín.")).toBeTruthy();
+    expect(within(now).getByText("máx.")).toBeTruthy();
+    expect(within(now).getByTestId("weather-temperature").className).toContain("font-v2-display");
+
+    const days = screen.getByRole("list", { name: "Previsão de 5 dias" });
+    const items = within(days).getAllByRole("listitem");
+    expect(items).toHaveLength(5);
+    expect(items[0].textContent).toBe("Hoje15mínima 18°máxima 30°");
+    expect(items[1].textContent).toContain("SEX.");
+    // Barra e marcador são decorativos; o marcador só aparece em "Hoje".
+    for (const track of screen.getAllByTestId("weather-track")) {
+      expect(track.getAttribute("aria-hidden")).toBe("true");
+    }
+    expect(screen.getAllByTestId("weather-marker")).toHaveLength(1);
+    expect(within(items[0]).getByTestId("weather-marker")).toBeTruthy();
+    // O dia sem temperaturas fica só com a trilha.
+    expect(within(items[4]).queryByTestId("weather-segment")).toBeNull();
+    expect(screen.getAllByTestId("weather-segment")).toHaveLength(4);
+    expect(screen.getByRole("status").className).toContain("text-v2-muted");
   });
 
   it("em falha sem dado mostra a mensagem e Tentar de novo", async () => {

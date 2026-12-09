@@ -126,6 +126,8 @@ O skopia é um instrumento de mesa: um celular deitado em paisagem, lido de rela
 
 ### Painel Clima
 
+Desenho do Cabine atual (SPEC-24). Desde a #67, o painel segue a subseção "Painel Clima" do Cabine v2; a linha do clima resumido no Hoje vale como histórico (o Hoje segue a subseção "Painel Hoje").
+
 - Em paisagem, duas áreas lado a lado separadas por um fio em `--border`; em retrato, uma sobre a outra.
 - Área "agora": nome do local em 12 px maiúsculas com 0,08em (`--muted-foreground`), ícone da condição de 40 px em `currentColor`, temperatura atual em `Atkinson Hyperlegible Mono` `tabular-nums` 64 px peso 600 e `↓ <mín>` / `↑ <máx>` de hoje em 16 px (`--muted-foreground` / `--foreground`).
 - Área "5 dias": cinco colunas iguais, com o rótulo do dia em 12 px maiúsculas, o dia do mês em 12 px `tabular-nums`, o ícone de 24 px, a máxima em 14 px `--foreground` e a mínima em 14 px `--muted-foreground`.
@@ -320,7 +322,7 @@ Avaliação pedida pelo operador na #63, feita na #64 (SPEC-64). Nada mudou na #
 
 ### Shell do carrossel
 
-Primeira tela no Cabine v2 (#64). O painel Hoje migrou por dentro na #65 (subseção "Painel Hoje"), a Agenda na #69 (subseção "Painel Agenda") e Tarefas na #70 (subseção "Painel Tarefas"); os outros continuam no Cabine atual por dentro até as #66 a #68 e a #71, e só a moldura externa vem do shell.
+Primeira tela no Cabine v2 (#64). O painel Hoje migrou por dentro na #65 (subseção "Painel Hoje"), a Agenda na #69 (subseção "Painel Agenda"), Tarefas na #70 (subseção "Painel Tarefas") e Clima na #67 (subseção "Painel Clima" do Cabine v2); os outros continuam no Cabine atual por dentro até as #66, #68 e #71, e só a moldura externa vem do shell.
 
 - **Duas formas, só por CSS, pela largura:**
   - **larga (600 px ou mais, inclusive 600):** uma barra superior de 44 px abaixo do topo seguro, com a marca e o painel atual à esquerda, a navegação ao centro e a engrenagem à direita. Sem barra inferior.
@@ -430,6 +432,34 @@ Terceiro painel no Cabine v2 por dentro (#70, SPEC-70). Mesmos dados, regras, te
 - **Movimento:** nenhum. Trocar de filtro, de página, armar ou desarmar a conclusão só troca conteúdo e estilo.
 - **Contraste:** só pares já testados: texto v2 sobre canvas, atmosfera e superfícies; `--v2-foreground` e `--v2-muted` sobre `--v2-control`; e `--v2-on-accent` sobre `--v2-accent` (filtro ativo e "Confirmar").
 
+### Painel Clima (Cabine v2)
+
+Quarto painel no Cabine v2 por dentro (#67, SPEC-67). Mesmos dados, cache, textos e estados da SPEC-24: local, temperatura atual, condição, mínima e máxima de hoje, 5 dias com condição, mínima e máxima (que podem faltar) e as falhas de `describeWeatherFailure`. Sem próximas horas, curvas, precipitação, umidade, vento, pressão, UV, sol ou sensação térmica: o skopia não busca esses dados.
+
+- **Composição** (igual nas três identidades; código em `src/components/weather/weather-panel.tsx` e `src/lib/cabine-v2/classes.ts`), numa grade com áreas nomeadas e `container-type: size`:
+  - **paisagem:** o módulo "agora" à esquerda (`clamp(15rem, 36cqw, 20rem)`), a previsão à direita e a barra de baixo embaixo das duas, alinhada à direita. 16 px entre as colunas (24 px no `ambient`), no máximo 1152 × 416 px, centrada;
+  - **retrato:** módulo "agora", previsão e barra de baixo, empilhados (até 640 px de altura).
+- **Módulo "agora"** (grupo "Agora"): o local em 12 px (truncado, texto inteiro no `title`), o ícone da condição (48 a 56 px) e a temperatura na fonte display (`clamp(56px, min(11cqw, 24cqh), 112px)`), o nome da condição em 16 px e os blocos "mín." / "máx." com "↓ 18°" / "↑ 30°" em Atkinson Mono 600 de 16 px.
+- **Previsão de 5 dias:** rótulo decorativo "Previsão de 5 dias" e a lista com o mesmo nome. Cada linha (mínimo de 40 px, colunas alinhadas por `subgrid`): dia ("Hoje", "SEX.") com o número abaixo, ícone de 24 a 28 px, mínima (`--v2-muted`), barra de amplitude e máxima (`--v2-foreground`, 600), com "mínima" e "máxima" só para leitor de tela. "--°" para temperatura ausente.
+- **Barra de amplitude** (decorativa): trilha de 4 px em `--v2-border` (mínimo de 64 px) e o segmento do dia em `--v2-accent`, na **escala comum** de `temperatureScale` (`src/lib/weather/scale.ts`): da menor mínima à maior máxima dos 5 dias, incluindo a temperatura atual. Segmento de no mínimo 6 px; sem segmento quando falta a mínima ou a máxima. Na linha "Hoje", um ponto de 8 px em `--v2-foreground` marca a temperatura atual.
+- **Ícones** (`WeatherGlyph`, `src/components/weather/weather-glyph.tsx`): os 8 casos de `WeatherCondition` em dois tons por tokens, traço de 1,5 px: estrutura em `--v2-foreground` com preenchimento em `--v2-surface-raised`; sol e raio em `--v2-accent`; gotas, flocos e faixas de neblina em `--v2-muted`. Reconhecíveis sem cor. Só no painel Clima; o Hoje e o modo noturno continuam com o `WeatherIcon`.
+- **Sem local:** bloco centrado com o ícone decorativo de 32 px, "Local do clima não configurado.", a linha de apoio "Escolha a cidade em Configurações." e "Configurar" com o desenho dos controles da Agenda. **Falha sem dado:** o mesmo bloco, com a mensagem em `--v2-danger` e a ação com o `V2_GHOST_LINK_CLASS`.
+- **Barra de baixo:** `SourceStatus` com `palette="v2"`, "· HH:MM" em Atkinson Mono 12 px e, com falha, a mensagem em `--v2-danger` e a ação (alvo de 44 × 44 px), quebrando linha quando falta largura.
+- **Expressão por identidade:**
+
+| Elemento | `precision` | `ambient` | `cockpit` |
+| --- | --- | --- | --- |
+| Módulo "agora" | `--v2-surface` com fio e raio de 5 px; barra de 3 px em `--v2-accent` à esquerda da temperatura | solto, sem fundo nem fio | cartão `--v2-surface` com fio e raio de 18 px; fio de 32 × 2 px em `--v2-accent` acima do local |
+| Previsão | `--v2-surface` com fio, raio de 5 px e fio entre as linhas | translúcida, raio de 24 px | cartão com fio e raio de 18 px |
+| Local e rótulos | caixa alta, Atkinson Mono, 0,12em | caixa normal | caixa alta, 0,08em |
+| Linha "Hoje" | traço de 3 px em `--v2-accent` | fundo `--v2-surface-raised` | fundo `--v2-surface-raised` com fio |
+| Barra | régua (raio de 1 px) | pílula de 6 px | pílula de 4 px |
+| Bloco sem local / falha | contorno tracejado, raio de 5 px | translúcido, raio de 24 px | cartão com fio, raio de 18 px |
+
+- **Estados:** padrão, ícones, máximo (local de 40 caracteres, "-12°" e dias de -15° a 41°), nulos, sem local, erro sem cache, erro com cache, limite (429) e sessão encerrada, sempre sem rolagem e sem colisão nas 4 viewports. Capturas em `e2e/telas/clima.spec.ts`; testes em `e2e/weather-cabine-v2.spec.ts`.
+- **Movimento:** nenhum. Uma atualização só troca números, ícones e posições.
+- **Contraste:** só pares já testados: texto v2 sobre canvas, atmosfera e superfícies, `--v2-foreground` sobre `--v2-control`; ícones e segmento em `--v2-accent`, `--v2-muted` e `--v2-foreground` (≥ 3:1). Nenhum token novo.
+
 ### Configurações
 
 - `/settings` inteira no Cabine v2 (#64), sobre `--v2-canvas` sólido, sem fundo atmosférico, com a estrutura da seção "Tela de configurações". Rótulos de grupo em `--v2-muted`; cartões em `--v2-surface` com `--v2-border` e `--v2-radius-card`; campos e opções marcadas em `--v2-control`; "Salvar" em `--v2-accent` com `--v2-on-accent`; erro em `--v2-danger`; foco em `--v2-focus`. As classes reaproveitadas ficam em `src/lib/cabine-v2/classes.ts`.
@@ -455,3 +485,4 @@ Terceiro painel no Cabine v2 por dentro (#70, SPEC-70). Mesmos dados, regras, te
 - 2026-12-08: painel Hoje no Cabine v2 nas três identidades, fontes display no layout raiz sem preload e Newsreader estática auto-hospedada (issue #65).
 - 2026-12-09: painel Agenda no Cabine v2 nas três identidades, com células de 44 px, dia selecionado inequívoco e destaque editorial da data (issue #69).
 - 2026-12-09: painel Tarefas no Cabine v2 nas três identidades, com resumo das pendências, filtros preenchidos, etiquetas de urgência, estado vazio estruturado e "Confirmar" preenchido (issue #70).
+- 2026-12-09: painel Clima no Cabine v2 nas três identidades, com a condição atual em destaque, ícones próprios em dois tons e barras de amplitude numa escala comum (issue #67).

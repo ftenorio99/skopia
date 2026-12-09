@@ -1,18 +1,32 @@
 "use client";
 
 import Link from "next/link";
+import type { ReactNode } from "react";
 
-import { GHOST_LINK_CLASS } from "@/app/ghost-link";
 import { PANEL_FRAME_CLASS } from "@/components/carousel/panel-frame";
 import { SourceStatus } from "@/components/runtime/source-status";
 import { useSource } from "@/components/runtime/use-source";
+import {
+  AGENDA_CONTROL_CLASS,
+  V2_GHOST_LINK_CLASS,
+  WEATHER_DAY_CLASS,
+  WEATHER_DAYS_CLASS,
+  WEATHER_EMPTY_CLASS,
+  WEATHER_LABEL_CLASS,
+  WEATHER_NOW_CLASS,
+  WEATHER_TODAY_CLASS,
+  WEATHER_TRACK_CLASS,
+} from "@/lib/cabine-v2/classes";
 import { formatClockTime } from "@/lib/preferences/clocks";
 import type { WeatherLocation } from "@/lib/preferences/weather-location";
 import { UnauthorizedError } from "@/lib/runtime/fetch-json";
+import { CONDITION_LABELS } from "@/lib/weather/conditions";
 import { WeatherFetchError } from "@/lib/weather/fetch-weather";
+import { type DaySegment, temperatureScale } from "@/lib/weather/scale";
 import { getWeatherSource } from "@/lib/weather/source";
+import type { WeatherResponse } from "@/lib/weather/types";
 
-import { WeatherIcon } from "./weather-icon";
+import { WeatherGlyph } from "./weather-glyph";
 
 export type WeatherFailure = {
   message: string;
@@ -66,14 +80,14 @@ function FailureAction({
 }) {
   if (action === "login") {
     return (
-      <Link href="/login" className={`${GHOST_LINK_CLASS} shrink-0`}>
+      <Link href="/login" className={`${V2_GHOST_LINK_CLASS} shrink-0`}>
         Entrar
       </Link>
     );
   }
   if (action === "settings") {
     return (
-      <Link href="/settings" className={`${GHOST_LINK_CLASS} shrink-0`}>
+      <Link href="/settings" className={`${V2_GHOST_LINK_CLASS} shrink-0`}>
         Configurar
       </Link>
     );
@@ -83,7 +97,7 @@ function FailureAction({
       <button
         type="button"
         onClick={onRetry}
-        className={`${GHOST_LINK_CLASS} shrink-0 whitespace-nowrap`}
+        className={`${V2_GHOST_LINK_CLASS} shrink-0 whitespace-nowrap`}
       >
         Tentar de novo
       </button>
@@ -92,18 +106,167 @@ function FailureAction({
   return null;
 }
 
-function UnconfiguredWeatherPanel() {
+// Moldura do painel: a região "Clima" com o título oculto.
+function WeatherFrame({ children }: { children: ReactNode }) {
   return (
     <section
       aria-label="Clima"
-      className={`relative flex h-full flex-col items-center justify-center gap-3 overflow-hidden ${PANEL_FRAME_CLASS}`}
+      className={`relative flex h-full flex-col items-center justify-center overflow-hidden ${PANEL_FRAME_CLASS}`}
     >
       <h2 className="sr-only">Clima</h2>
-      <p className="text-center text-sm text-muted-foreground">Local do clima não configurado.</p>
-      <Link href="/settings" className={GHOST_LINK_CLASS}>
-        Configurar
-      </Link>
+      {children}
     </section>
+  );
+}
+
+function UnconfiguredWeatherPanel() {
+  return (
+    <WeatherFrame>
+      <div data-testid="weather-empty" className={WEATHER_EMPTY_CLASS}>
+        <WeatherGlyph condition="partly-cloudy" decorative className="size-8" />
+        <p className="text-sm text-v2-foreground">Local do clima não configurado.</p>
+        <p className="text-xs text-v2-muted">Escolha a cidade em Configurações.</p>
+        <Link
+          href="/settings"
+          className={`${AGENDA_CONTROL_CLASS} mt-1 px-4 text-sm whitespace-nowrap text-v2-foreground`}
+        >
+          Configurar
+        </Link>
+      </div>
+    </WeatherFrame>
+  );
+}
+
+// Módulo "agora": a condição atual é o destaque do painel (SPEC-67).
+function NowModule({ name, data }: { name: string; data: WeatherResponse }) {
+  return (
+    <div
+      role="group"
+      aria-label="Agora"
+      data-testid="weather-now"
+      className={`${WEATHER_NOW_CLASS} self-center [grid-area:now]`}
+    >
+      <span
+        aria-hidden="true"
+        className="absolute top-1.5 left-3 hidden h-0.5 w-8 bg-v2-accent cockpit:block"
+      />
+      <p data-testid="weather-location" title={name} className={`truncate ${WEATHER_LABEL_CLASS}`}>
+        {name}
+      </p>
+      <div className="relative flex min-w-0 items-center gap-3 precision:pl-3">
+        <span
+          aria-hidden="true"
+          className="absolute top-1 bottom-1 left-0 hidden w-[3px] bg-v2-accent precision:block"
+        />
+        <WeatherGlyph
+          condition={data.current.condition}
+          className="size-[clamp(48px,16cqh,56px)] portrait:size-14"
+        />
+        <span
+          data-testid="weather-temperature"
+          className="font-v2-display text-[clamp(56px,min(11cqw,24cqh),112px)] leading-none whitespace-nowrap text-v2-foreground tabular-nums [font-weight:var(--v2-display-weight)] [letter-spacing:var(--v2-display-tracking)] portrait:text-[clamp(56px,20cqw,112px)]"
+        >
+          {formatTemp(data.current.temperature)}
+        </span>
+      </div>
+      <p data-testid="weather-condition" className="truncate text-base text-v2-foreground">
+        {CONDITION_LABELS[data.current.condition]}
+      </p>
+      <div className="flex gap-6">
+        <p className="flex flex-col">
+          <span className="text-xs text-v2-muted">mín.</span>
+          <span className="font-mono text-base font-semibold text-v2-foreground tabular-nums">
+            ↓ {formatTemp(data.today.min)}
+          </span>
+        </p>
+        <p className="flex flex-col">
+          <span className="text-xs text-v2-muted">máx.</span>
+          <span className="font-mono text-base font-semibold text-v2-foreground tabular-nums">
+            ↑ {formatTemp(data.today.max)}
+          </span>
+        </p>
+      </div>
+    </div>
+  );
+}
+
+// Barra de amplitude (decorativa): trilha em --v2-border e o segmento do dia em --v2-accent,
+// na escala comum aos 5 dias; na linha "Hoje", o ponto da temperatura atual.
+function RangeBar({ segment, marker }: { segment: DaySegment | null; marker: number | null }) {
+  return (
+    <span aria-hidden="true" data-testid="weather-track" className={WEATHER_TRACK_CLASS}>
+      {segment && (
+        <span
+          data-testid="weather-segment"
+          className="absolute inset-y-0 min-w-1.5 rounded-[inherit] bg-v2-accent"
+          style={{
+            left: `min(${segment.start * 100}%, 100% - 6px)`,
+            width: `${(segment.end - segment.start) * 100}%`,
+          }}
+        />
+      )}
+      {marker !== null && (
+        <span
+          data-testid="weather-marker"
+          className="absolute top-1/2 size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-v2-foreground ring-2 ring-v2-surface-raised precision:ring-v2-surface"
+          style={{ left: `${marker * 100}%` }}
+        />
+      )}
+    </span>
+  );
+}
+
+function ForecastModule({ data }: { data: WeatherResponse }) {
+  const scale = temperatureScale(data.current.temperature, data.days);
+  return (
+    <div
+      data-testid="weather-days"
+      className={`${WEATHER_DAYS_CLASS} self-center [grid-area:days]`}
+    >
+      <p aria-hidden="true" className={`px-2 ${WEATHER_LABEL_CLASS}`}>
+        Previsão de 5 dias
+      </p>
+      <ul
+        aria-label="Previsão de 5 dias"
+        className="grid grid-cols-[minmax(2.75rem,auto)_auto_minmax(2.5rem,auto)_minmax(4rem,1fr)_minmax(2.5rem,auto)] gap-x-3 precision:divide-y precision:divide-v2-border cockpit:gap-y-0.5"
+      >
+        {data.days.map((day, index) => {
+          const { label, dayNumber } = formatDayHeader(day.date, index);
+          const isToday = index === 0;
+          return (
+            <li
+              key={day.date}
+              data-testid="weather-day"
+              className={`${WEATHER_DAY_CLASS} ${isToday ? WEATHER_TODAY_CLASS : ""}`}
+            >
+              {isToday && (
+                <span
+                  aria-hidden="true"
+                  className="absolute top-2 bottom-2 left-0 hidden w-[3px] bg-v2-accent precision:block"
+                />
+              )}
+              <span className="flex flex-col leading-tight">
+                <span className="text-sm font-semibold text-v2-foreground">{label}</span>
+                <span className="font-mono text-xs text-v2-muted tabular-nums">{dayNumber}</span>
+              </span>
+              <WeatherGlyph condition={day.condition} className="size-[clamp(24px,8cqh,28px)]" />
+              <span className="text-right font-mono text-sm whitespace-nowrap text-v2-muted tabular-nums">
+                <span className="sr-only">mínima </span>
+                <span>{formatTemp(day.min)}</span>
+              </span>
+              <RangeBar
+                segment={scale.days[index]}
+                marker={isToday ? scale.position(data.current.temperature) : null}
+              />
+              <span className="font-mono text-sm font-semibold whitespace-nowrap text-v2-foreground tabular-nums">
+                <span className="sr-only">máxima </span>
+                <span>{formatTemp(day.max)}</span>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
 
@@ -113,96 +276,66 @@ function ConfiguredWeatherPanel({ location }: { location: WeatherLocation }) {
   const { data, error, fetchedAt } = snapshot;
   const failure = error ? describeWeatherFailure(error) : null;
 
+  if (!data && failure) {
+    return (
+      <WeatherFrame>
+        <div data-testid="weather-empty" className={WEATHER_EMPTY_CLASS}>
+          <p role="alert" className="text-sm text-v2-danger">
+            {failure.message}
+          </p>
+          <FailureAction action={failure.action} onRetry={refresh} />
+        </div>
+      </WeatherFrame>
+    );
+  }
+
+  if (!data) {
+    return (
+      <WeatherFrame>
+        <SourceStatus snapshot={snapshot} palette="v2" />
+      </WeatherFrame>
+    );
+  }
+
   return (
-    <section
-      aria-label="Clima"
-      className={`relative flex h-full flex-col justify-center overflow-hidden ${PANEL_FRAME_CLASS}`}
-    >
-      <h2 className="sr-only">Clima</h2>
-      <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
-        {!data && failure ? (
-          <div className="flex flex-col items-center justify-center gap-3 py-6 text-center">
-            <p role="alert" className="text-sm text-destructive">
+    <WeatherFrame>
+      {/* Paisagem: módulo "agora" à esquerda, previsão à direita e a barra de baixo embaixo.
+          Retrato: tudo empilhado (SPEC-67, docs/design.md "Painel Clima"). */}
+      <div
+        data-testid="weather-layout"
+        className="mx-auto grid max-h-104 min-h-0 w-full max-w-6xl flex-1 grid-cols-[clamp(15rem,36cqw,20rem)_minmax(0,1fr)] grid-rows-[auto_auto] content-center gap-x-4 gap-y-1.5 [container-type:size] [grid-template-areas:'now_days'_'foot_foot'] ambient:gap-x-6 portrait:max-h-160 portrait:grid-cols-1 portrait:grid-rows-[auto_auto_auto] portrait:gap-y-3 portrait:[grid-template-areas:'now'_'days'_'foot']"
+      >
+        <NowModule name={location.name} data={data} />
+        <ForecastModule data={data} />
+
+        {/* Barra de baixo: a mensagem pode quebrar, a ação nunca é cortada. */}
+        <div
+          data-testid="weather-footer"
+          className="flex min-h-11 min-w-0 flex-wrap items-center justify-end gap-x-2 [grid-area:foot]"
+        >
+          <div className="flex items-center gap-1.5">
+            <SourceStatus snapshot={snapshot} palette="v2" />
+            {fetchedAt != null && (
+              <span className="font-mono text-xs text-v2-muted tabular-nums">
+                · {formatClockTime(new Date(fetchedAt))}
+              </span>
+            )}
+          </div>
+          {failure && (
+            <p role="alert" className="min-w-0 text-xs text-v2-danger">
               {failure.message}
             </p>
-            <FailureAction action={failure.action} onRetry={refresh} />
-          </div>
-        ) : !data ? (
-          <div className="flex items-center justify-center py-6">
-            <SourceStatus snapshot={snapshot} />
-          </div>
-        ) : (
-          <>
-            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-6 portrait:grid-cols-1 portrait:gap-4">
-              {/* Área agora */}
-              <div className="flex flex-col gap-2 portrait:items-center portrait:text-center">
-                <p className="truncate text-xs tracking-[0.08em] text-muted-foreground uppercase">
-                  {location.name}
-                </p>
-                <div className="flex items-center gap-3">
-                  <WeatherIcon
-                    condition={data.current.condition}
-                    className="size-10 shrink-0 text-foreground"
-                  />
-                  <span className="font-mono text-[4rem] leading-none font-semibold text-foreground tabular-nums">
-                    {formatTemp(data.current.temperature)}
-                  </span>
-                </div>
-                <p className="flex items-center gap-3 text-base tabular-nums">
-                  <span className="text-muted-foreground">↓ {formatTemp(data.today.min)}</span>
-                  <span className="text-foreground">↑ {formatTemp(data.today.max)}</span>
-                </p>
-              </div>
-
-              {/* Área 5 dias */}
-              <ul
-                aria-label="Previsão de 5 dias"
-                className="grid grid-cols-5 gap-3 border-l border-border pl-6 portrait:w-full portrait:border-t portrait:border-l-0 portrait:pt-4 portrait:pl-0"
-              >
-                {data.days.map((day, index) => {
-                  const { label, dayNumber } = formatDayHeader(day.date, index);
-                  return (
-                    <li key={day.date} className="flex flex-col items-center gap-1.5 text-center">
-                      <span className="text-xs text-muted-foreground uppercase">{label}</span>
-                      <span className="text-xs text-muted-foreground tabular-nums">
-                        {dayNumber}
-                      </span>
-                      <WeatherIcon condition={day.condition} className="size-6 text-foreground" />
-                      <span className="text-sm text-foreground tabular-nums">
-                        {formatTemp(day.max)}
-                      </span>
-                      <span className="text-sm text-muted-foreground tabular-nums">
-                        {formatTemp(day.min)}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-
-            {/* Rodapé de uma linha */}
-            <div className="flex min-h-9 items-center justify-end gap-2 portrait:flex-wrap">
-              <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                <SourceStatus snapshot={snapshot} />
-                {fetchedAt != null && (
-                  <span className="tabular-nums">· {formatClockTime(new Date(fetchedAt))}</span>
-                )}
-              </div>
-              {failure && (
-                <p role="alert" className="min-w-0 text-sm text-destructive">
-                  {failure.message}
-                </p>
-              )}
-              {failure && <FailureAction action={failure.action} onRetry={refresh} />}
-            </div>
-          </>
-        )}
+          )}
+          {failure && <FailureAction action={failure.action} onRetry={refresh} />}
+        </div>
       </div>
-    </section>
+    </WeatherFrame>
   );
 }
 
-// Painel Clima (SPEC-24): previsão atual e 5 dias pelo Open-Meteo para o local salvo.
+// Painel Clima (SPEC-24): previsão atual e 5 dias pelo Open-Meteo para o local salvo. No
+// Cabine v2 (SPEC-67), com a condição atual em destaque, os ícones em dois tons e as barras de
+// amplitude numa escala comum.
 export function WeatherPanel({ location }: { location: WeatherLocation | null }) {
   if (!location) return <UnconfiguredWeatherPanel />;
   return <ConfiguredWeatherPanel location={location} />;

@@ -30,6 +30,18 @@ const MONTH_NAMES = [
 ];
 
 const WEEKDAY_SHORT = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+const WEEKDAY_LONG = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
+
+// Cabeçalho da grade (SPEC-69): três letras visíveis e o nome inteiro para leitores de tela.
+export const WEEKDAY_HEADERS = [
+  { short: "DOM", long: "domingo" },
+  { short: "SEG", long: "segunda-feira" },
+  { short: "TER", long: "terça-feira" },
+  { short: "QUA", long: "quarta-feira" },
+  { short: "QUI", long: "quinta-feira" },
+  { short: "SEX", long: "sexta-feira" },
+  { short: "SÁB", long: "sábado" },
+] as const;
 
 function pad2(value: number): string {
   return String(value).padStart(2, "0");
@@ -213,4 +225,11 @@ export function formatEventTime(
   if (event.startTime && event.endTime) return `${event.startTime}–${event.endTime}`;
   if (event.startTime) return event.startTime;
   return "—";
+}
+
+/** Dia da semana por extenso de uma data `AAAA-MM-DD` ("Domingo" a "Sábado"); inválida, `""`. */
+export function formatWeekdayLong(date: string): string {
+  const ms = parseCalendarDate(date);
+  if (ms === null) return "";
+  return WEEKDAY_LONG[new Date(ms).getUTCDay()];
 }

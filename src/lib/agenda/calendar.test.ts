@@ -7,10 +7,12 @@ import {
   formatDayHeader,
   formatEventTime,
   formatMonthTitle,
+  formatWeekdayLong,
   monthGrid,
   monthRange,
   paginateDayEvents,
   shiftMonth,
+  WEEKDAY_HEADERS,
 } from "./calendar";
 import type { AgendaEvent } from "./types";
 
@@ -127,5 +129,44 @@ describe("calendar", () => {
     );
     expect(formatEventTime({ allDay: false, startTime: "14:00", endTime: null })).toBe("14:00");
     expect(formatEventTime({ allDay: false, startTime: null, endTime: null })).toBe("—");
+  });
+
+  it("gera meses de 4, 5 e 6 semanas com o dia 1 na coluna certa (CA2 da SPEC-69)", () => {
+    // Fevereiro 2026: começa no domingo e tem 28 dias -> exatamente 4 semanas.
+    const feb = monthGrid("2026-02");
+    expect(feb).toHaveLength(4);
+    expect(feb[0][0]).toEqual({ date: "2026-02-01", day: 1 });
+    expect(feb[3][6]).toEqual({ date: "2026-02-28", day: 28 });
+    expect(feb.flat().every((cell) => cell !== null)).toBe(true);
+
+    // Novembro 2026: começa no domingo, 30 dias -> 5 semanas, sobrando 5 células vazias.
+    const nov = monthGrid("2026-11");
+    expect(nov).toHaveLength(5);
+    expect(nov.flat().filter((cell) => cell === null)).toHaveLength(5);
+
+    // Agosto 2026: começa no sábado, 31 dias -> 6 semanas; o 31 cai na segunda da 6ª linha.
+    const aug = monthGrid("2026-08");
+    expect(aug).toHaveLength(6);
+    expect(aug[0].findIndex((cell) => cell?.day === 1)).toBe(6);
+    expect(aug[5].findIndex((cell) => cell?.day === 31)).toBe(1);
+    expect(aug.flat().filter(Boolean)).toHaveLength(31);
+  });
+
+  it("dá o dia da semana por extenso e o cabeçalho da grade (CA6 da SPEC-69)", () => {
+    // 2026-08-02 é domingo.
+    expect(
+      ["02", "03", "04", "05", "06", "07", "08"].map((day) => formatWeekdayLong(`2026-08-${day}`)),
+    ).toEqual(["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"]);
+    expect(formatWeekdayLong("2026-02-30")).toBe("");
+    expect(formatWeekdayLong("x")).toBe("");
+    expect(WEEKDAY_HEADERS.map((weekday) => weekday.short)).toEqual([
+      "DOM",
+      "SEG",
+      "TER",
+      "QUA",
+      "QUI",
+      "SEX",
+      "SÁB",
+    ]);
   });
 });

@@ -309,6 +309,8 @@ const V2_ALLOWED = [
   /^src\/components\/agenda\//,
   // SPEC-70: painel Tarefas.
   /^src\/components\/tasks\//,
+  // SPEC-67: painel Clima e os ícones dele (o weather-icon.tsx continua no Cabine atual).
+  /^src\/components\/weather\/weather-(panel|glyph)\.tsx$/,
 ];
 const V2_USAGE = /--v2-|[a-z]-v2-[a-z]/;
 
@@ -374,6 +376,26 @@ test("o painel Tarefas não usa mais utilitários do Cabine atual nem o GHOST_LI
   });
   expect(offenders).toEqual([]);
   expect(readFileSync(resolve(process.cwd(), TASKS_V2_FILES[0]), "utf8")).toContain('palette="v2"');
+});
+
+// SPEC-67 (CA11): o painel Clima e os ícones dele também deixam o Cabine atual.
+const WEATHER_V2_FILES = [
+  "src/components/weather/weather-panel.tsx",
+  "src/components/weather/weather-glyph.tsx",
+];
+
+test("o painel Clima não usa mais utilitários do Cabine atual nem o GHOST_LINK_CLASS (CA11 da SPEC-67)", () => {
+  const offenders = WEATHER_V2_FILES.flatMap((path) => {
+    const source = readFileSync(resolve(process.cwd(), path), "utf8").replaceAll(
+      "V2_GHOST_LINK_CLASS",
+      "",
+    );
+    return [...source.matchAll(TASKS_V1_UTILITIES)].map((match) => `${path}: ${match[0]}`);
+  });
+  expect(offenders).toEqual([]);
+  expect(readFileSync(resolve(process.cwd(), WEATHER_V2_FILES[0]), "utf8")).toContain(
+    'palette="v2"',
+  );
 });
 
 test("só o globals.css, os arquivos do Cabine v2 e as telas que o adotaram usam tokens --v2-* ou utilitários v2-* (CA9 da SPEC-63, CA33)", () => {

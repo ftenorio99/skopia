@@ -202,3 +202,4 @@ nenhum
 
 ## Histórico
 - 2026-12-09: criação.
+- 2026-12-09: implementação: o dia da semana continua em caixa alta nas três identidades ("SEX." vem assim do `formatDayHeader`); a tabela de expressão vale para o local e os rótulos. A subseção nova do `docs/design.md` se chama "Painel Clima (Cabine v2)", porque a "Painel Clima" do Cabine atual continua no documento, com uma linha apontando para a nova.

@@ -42,3 +42,11 @@ export function endsAtMs(view: CountdownView): number | null {
   const value = Date.parse(view.endsAt);
   return Number.isFinite(value) ? value : null;
 }
+
+// Fração que falta da contagem (SPEC-68), de 0 a 1, a partir dos segundos que o contador
+// exibe: o anel e o número nunca discordam. Duração zero ou inválida vale 0.
+export function remainingFraction(seconds: number, durationMs: number): number {
+  const total = durationMs / 1000;
+  if (!Number.isFinite(total) || total <= 0 || !Number.isFinite(seconds)) return 0;
+  return Math.min(1, Math.max(0, seconds / total));
+}

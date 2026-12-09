@@ -144,6 +144,8 @@ Desenho do Cabine atual (SPEC-24). Desde a #67, o painel segue a subseção "Pai
 
 ### Painel Produtividade
 
+No Cabine v2 desde a #68: vale a subseção "Painel Produtividade (Cabine v2)". O texto abaixo descreve o Cabine atual.
+
 - Duas abas no topo, "Pomodoro" e "Timer" (`role="tablist"`, alvo de 44 px), no estilo dos filtros do painel Tarefas: a aba atual com fundo `--muted` e texto `--accent`, a outra em `--muted-foreground`. Quando a aba de fora tem contagem rodando, o rótulo leva o restante em mono (`Timer · 04:12`); concluída, "· Concluído".
 - Tempo em `Atkinson Hyperlegible Mono` `tabular-nums` 64 px peso 600, `MM:SS` (acima de 99 minutos, os minutos crescem: `180:00`). Abaixo, a fase ("Foco", "Pausa curta", "Pausa longa"), "Timer" ou "Concluído" em 12 px maiúsculas com 0,08em em `--muted-foreground` (no estado concluído, "Concluído" em `--accent` peso 600), e "Pausado" ao lado em `--foreground` na contagem pausada.
 - Botões de fase e de duração lado a lado, com alvo de 44 px: o nome em 14 px e a duração (`25 min`) em 12 px mono; o atual com `aria-pressed="true"`, fundo `--muted` e texto `--accent`.
@@ -153,6 +155,8 @@ Desenho do Cabine atual (SPEC-24). Desde a #67, o painel segue a subseção "Pai
 - Ação que falha: "Não foi possível salvar a ação. Tente de novo." abaixo dos botões, no formato de "Mensagem de erro de formulário". Rodapé com o `SourceStatus`; sem dado por falha, "Produtividade indisponível." e "Tentar de novo" (fantasma); sem sessão, "Sessão encerrada." e "Entrar".
 
 ### Aviso de conclusão da produtividade
+
+No Cabine v2 desde a #68: vale a subseção "Painel Produtividade (Cabine v2)".
 
 - Exibido sobre o carrossel quando uma contagem conclui durante a sessão enquanto outro painel está ativo e o modo noturno está desligado.
 - Cartão discreto em `--card` com fio de 1 px em `--border`, ponto indicador em `--accent`, texto em 14 px ("Pomodoro concluído", "Timer concluído" ou ambos), botão "Abrir" em `--accent` e botão "Fechar" em `--muted-foreground`, ambos com alvo de pelo menos 44 px, sem cobrir "Configurações" nem bloquear a navegação.
@@ -322,7 +326,7 @@ Avaliação pedida pelo operador na #63, feita na #64 (SPEC-64). Nada mudou na #
 
 ### Shell do carrossel
 
-Primeira tela no Cabine v2 (#64). O painel Hoje migrou por dentro na #65 (subseção "Painel Hoje"), a Agenda na #69 (subseção "Painel Agenda"), Tarefas na #70 (subseção "Painel Tarefas") e Clima na #67 (subseção "Painel Clima" do Cabine v2); os outros continuam no Cabine atual por dentro até as #66, #68 e #71, e só a moldura externa vem do shell.
+Primeira tela no Cabine v2 (#64). O painel Hoje migrou por dentro na #65 (subseção "Painel Hoje"), a Agenda na #69 (subseção "Painel Agenda"), Tarefas na #70 (subseção "Painel Tarefas"), Clima na #67 (subseção "Painel Clima" do Cabine v2) e Produtividade na #68 (subseção "Painel Produtividade (Cabine v2)"); os outros continuam no Cabine atual por dentro até as #66 e #71, e só a moldura externa vem do shell.
 
 - **Duas formas, só por CSS, pela largura:**
   - **larga (600 px ou mais, inclusive 600):** uma barra superior de 44 px abaixo do topo seguro, com a marca e o painel atual à esquerda, a navegação ao centro e a engrenagem à direita. Sem barra inferior.
@@ -346,7 +350,7 @@ Primeira tela no Cabine v2 (#64). O painel Hoje migrou por dentro na #65 (subse�
 
   "v2" cobre `--v2-foreground`, `--v2-muted`, `--v2-accent` (da identidade e das cinco cores) e `--v2-danger`, todos ≥ 4,5:1, com o foco ≥ 3:1. "v1" cobre os tokens do Cabine atual que os painéis ainda usam por cima do fundo v2: `--foreground`, `--muted-foreground`, `--destructive` e as cinco cores de ação, todos ≥ 4,5:1.
 - **Movimento:** o trilho desliza em 200 ms `ease-out`, e a pílula muda de largura em 200 ms. Com `prefers-reduced-motion: reduce`, as duas valem 0 s. Nada mais no shell se move, e não há animação contínua.
-- **Avisos globais:** o alerta de preferência inválida e o aviso de conclusão da produtividade ficam logo abaixo da barra (`--shell-notice-top`), centrados, com largura máxima de 100% − 2 rem, sem cobrir controles do shell. O alerta de preferência inválida usa o v2: fundo `--v2-canvas` sólido, fio de 1 px em `--v2-border`, raio `--v2-radius-card`, texto em `--v2-danger` e link sublinhado em `--v2-foreground`. O aviso de produtividade muda de visual na #68.
+- **Avisos globais:** o alerta de preferência inválida e o aviso de conclusão da produtividade ficam logo abaixo da barra (`--shell-notice-top`), centrados, com largura máxima de 100% − 2 rem, sem cobrir controles do shell. O alerta de preferência inválida usa o v2: fundo `--v2-canvas` sólido, fio de 1 px em `--v2-border`, raio `--v2-radius-card`, texto em `--v2-danger` e link sublinhado em `--v2-foreground`. O aviso de produtividade também usa o v2 desde a #68 (subseção "Painel Produtividade (Cabine v2)").
 - **Lista vazia:** barra com marca e engrenagem, sem navegação, e "Nenhum painel para mostrar." em `--v2-muted`.
 
 ### Painel Hoje
@@ -460,6 +464,37 @@ Quarto painel no Cabine v2 por dentro (#67, SPEC-67). Mesmos dados, cache, texto
 - **Movimento:** nenhum. Uma atualização só troca números, ícones e posições.
 - **Contraste:** só pares já testados: texto v2 sobre canvas, atmosfera e superfícies, `--v2-foreground` sobre `--v2-control`; ícones e segmento em `--v2-accent`, `--v2-muted` e `--v2-foreground` (≥ 3:1). Nenhum token novo.
 
+### Painel Produtividade (Cabine v2)
+
+Quinto painel no Cabine v2 por dentro (#68, SPEC-68), junto com o aviso global de conclusão. Mesmo estado no servidor, ações, textos, `TabSuffix`, alertas e recuperação de interrupções das SPEC-37 e SPEC-38. Sem sessão atual, meta, tempo de foco, concentração, sequência de dias, gráfico da semana nem botão de pular fase: o skopia não guarda esses dados, e a Tarefa em Foco é do M9.
+
+- **Composição** (igual nas três identidades; código em `src/components/productivity/` e `src/lib/cabine-v2/classes.ts`), numa grade com áreas nomeadas (`dial`, `tabs`, `body`, `foot`):
+  - **paisagem:** o mostrador à esquerda, na altura toda, e a coluna de comandos à direita (`clamp(18rem, 45%, 24rem)`): abas, opções e controles, barra de baixo. 16 px entre as colunas (24 px no `ambient`), no máximo 896 × 416 px, centrada;
+  - **retrato:** abas, mostrador, opções e controles, barra de baixo, empilhados (até 640 px de altura).
+  - O `tabpanel` cobre a grade inteira como subgrade (`grid-template: subgrid`), para o mostrador e os comandos da aba irem cada um para a sua área; as abas e a barra ficam por cima dele (`z-index`). O fundo da coluna de comandos é um elemento decorativo próprio.
+- **Anel** (`src/components/productivity/progress-ring.tsx`, decorativo): trilha inteira em `--v2-border` e o arco em `--v2-accent`, do topo no sentido horário, com diâmetro de `min(100cqw, 100cqh, 360px)` do mostrador. O arco mostra o tempo que **falta**: `remainingFraction(segundos exibidos, duração)` (`src/lib/productivity/view.ts`), com os mesmos segundos do contador. Cheio parado, encolhe a cada segundo rodando, fixo na pausa e some na conclusão. O comprimento usa `pathLength`, então não depende do tamanho.
+- **Dentro do anel:** o rótulo (fase, "Timer" ou "Concluído" em `--v2-accent`), o contador e a linha de estado ("Pausado" e, no pomodoro, os quatro marcadores de 8 px e "N sessões" em Atkinson Mono 12 px).
+- **Contador:** na fonte display da identidade, `tabular-nums`, altura de linha 1, com `font-size` de 22% do anel (17% para "180:00"), entre 40 e 96 px. Cabe inteiro no círculo interno e não muda de largura enquanto conta.
+- **Abas:** metade da largura cada, alvo de 44 px; a atual preenchida em `--v2-accent` com `--v2-on-accent`, a outra em `--v2-control`. O `TabSuffix` fica numa linha só.
+- **Opções** (fases ou durações): alvo de 44 a 48 px, fundo `--v2-control`; a atual com fundo `--v2-surface-raised` e contorno interno de 2 px em `--v2-accent`.
+- **Controles grandes:** 56 px de altura, ícone de 20 px (`src/components/productivity/control-icons.tsx`, decorativo) e texto visível, dividindo a largura da coluna. O principal ("Iniciar", "Continuar", "Próxima fase", "Dispensar" do timer) tem no mínimo 136 px, em `--v2-accent` com `--v2-on-accent`; os secundários ("Pausar", "Reiniciar", "Dispensar" do pomodoro), no mínimo 56 px, em `--v2-control`. Desabilitados com 40% de opacidade.
+- **Falhas:** a da ação abaixo dos controles, 12 px em `--v2-danger`. Sem dado: bloco centrado com "Produtividade indisponível." e "Tentar de novo" (`V2_GHOST_LINK_CLASS`). Barra de baixo com `SourceStatus palette="v2"` e, sem sessão, "Sessão encerrada." e "Entrar".
+- **Aviso global de conclusão:** mesmo componente, posição e textos, com fundo `--v2-canvas` sólido, fio de 1 px em `--v2-border`, raio `--v2-radius-card`, ponto de 8 px em `--v2-accent`, texto em `--v2-foreground`, "Abrir" em `--v2-accent` 600 e "Fechar" em `--v2-muted`, ambos com alvo de 44 px. O formato compacto foi avaliado e não adotado.
+- **Expressão por identidade:**
+
+| Elemento | `precision` | `ambient` | `cockpit` |
+| --- | --- | --- | --- |
+| Mostrador | `--v2-surface` com fio e raio de 5 px | solto | solto |
+| Anel | pontas retas, trilha e arco recortados em 60 segmentos (máscara) | fino, pontas redondas, ponto na ponta do arco | grosso, pontas redondas, contínuo |
+| Coluna de comandos | `--v2-surface` com fio, raio de 5 px | translúcida, raio de 24 px | cartão com fio, raio de 18 px |
+| Rótulo e "N sessões" | caixa alta, Atkinson Mono, 0,12em | caixa normal | caixa alta, 0,08em |
+| Abas, opções e controles | raio de 4 px | pílulas | raio de 12 px |
+| Bloco sem dado | contorno tracejado, raio de 5 px | translúcido, raio de 24 px | cartão com fio, raio de 18 px |
+
+- **Estados:** parado, rodando, pausado e concluído no pomodoro e no timer, máximo ("180:00", timer rodando na aba de fora, falha de ação e sessão encerrada), erro de ação, erro sem dado e sessão encerrada, sempre sem rolagem e sem colisão nas 4 viewports. Capturas em `e2e/telas/produtividade.spec.ts`; testes em `e2e/productivity-cabine-v2.spec.ts`.
+- **Movimento:** só o número contando e o arco acompanhando, em degraus de um segundo; nenhuma transição.
+- **Contraste:** só pares já testados: texto v2 sobre canvas, atmosfera e superfícies, `--v2-foreground` sobre `--v2-control`, `--v2-on-accent` sobre `--v2-accent`; arco e marcadores em `--v2-accent`. Nenhum token novo.
+
 ### Configurações
 
 - `/settings` inteira no Cabine v2 (#64), sobre `--v2-canvas` sólido, sem fundo atmosférico, com a estrutura da seção "Tela de configurações". Rótulos de grupo em `--v2-muted`; cartões em `--v2-surface` com `--v2-border` e `--v2-radius-card`; campos e opções marcadas em `--v2-control`; "Salvar" em `--v2-accent` com `--v2-on-accent`; erro em `--v2-danger`; foco em `--v2-focus`. As classes reaproveitadas ficam em `src/lib/cabine-v2/classes.ts`.
@@ -486,3 +521,4 @@ Quarto painel no Cabine v2 por dentro (#67, SPEC-67). Mesmos dados, cache, texto
 - 2026-12-09: painel Agenda no Cabine v2 nas três identidades, com células de 44 px, dia selecionado inequívoco e destaque editorial da data (issue #69).
 - 2026-12-09: painel Tarefas no Cabine v2 nas três identidades, com resumo das pendências, filtros preenchidos, etiquetas de urgência, estado vazio estruturado e "Confirmar" preenchido (issue #70).
 - 2026-12-09: painel Clima no Cabine v2 nas três identidades, com a condição atual em destaque, ícones próprios em dois tons e barras de amplitude numa escala comum (issue #67).
+- 2026-12-09: painel Produtividade e aviso global de conclusão no Cabine v2 nas três identidades, com o anel do tempo que falta, o contador na fonte display e controles grandes com ícone e texto (issue #68).

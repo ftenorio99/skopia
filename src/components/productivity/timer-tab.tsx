@@ -1,21 +1,22 @@
 "use client";
 
+import {
+  PRODUCTIVITY_OPTION_CLASS,
+  PRODUCTIVITY_PRIMARY_CLASS,
+  PRODUCTIVITY_SECONDARY_CLASS,
+} from "@/lib/cabine-v2/classes";
 import { unlockAudio } from "@/lib/productivity/alerts";
 import { MINUTE_MS, TIMER_PRESETS } from "@/lib/productivity/state";
 import type { CountdownView, TimerAction } from "@/lib/productivity/types";
 
-import {
-  ACTION_ERROR,
-  CountdownDisplay,
-  LABEL_CLASS,
-  OPTION_BUTTON_CLASS,
-  PRIMARY_BUTTON_CLASS,
-  SECONDARY_BUTTON_CLASS,
-} from "./countdown-display";
+import { ActionError, CommandsBody, DialLabel } from "./commands";
+import { ControlGlyph } from "./control-icons";
+import { ACTION_ERROR, CountdownDial } from "./countdown-display";
 
 type Send = (action: TimerAction) => void;
 
-// Aba Timer (SPEC-37): durações prontas, sem duração livre. Ao concluir, só "Dispensar".
+// Aba Timer (SPEC-37; Cabine v2 na SPEC-68): durações prontas, sem duração livre. Ao concluir,
+// só "Dispensar".
 export function TimerTab({
   view,
   clockOffsetMs,
@@ -32,25 +33,23 @@ export function TimerTab({
   send: Send;
 }) {
   const status = view.status === "running" && expired ? "completed" : view.status;
-  const label = status === "completed" ? "Concluído" : status === "paused" ? "Pausado" : "Timer";
 
   return (
-    <div className="grid gap-4 landscape:grid-cols-2 landscape:items-center">
-      <div className="flex flex-col items-center gap-2">
-        <CountdownDisplay view={view} clockOffsetMs={clockOffsetMs} expired={expired} />
-        <p
-          className={
-            status === "completed"
-              ? "text-xs font-semibold tracking-[0.08em] text-accent uppercase"
-              : LABEL_CLASS
-          }
-        >
-          {label}
-        </p>
-      </div>
+    <>
+      <CountdownDial
+        view={view}
+        clockOffsetMs={clockOffsetMs}
+        expired={expired}
+        label={
+          <DialLabel completed={status === "completed"}>
+            {status === "completed" ? "Concluído" : "Timer"}
+          </DialLabel>
+        }
+        status={status === "paused" && <p className="text-xs text-v2-foreground">Pausado</p>}
+      />
 
-      <div className="flex flex-col gap-3">
-        <div role="group" aria-label="Durações do timer" className="flex gap-1">
+      <CommandsBody>
+        <div role="group" aria-label="Durações do timer" className="flex gap-1.5">
           {TIMER_PRESETS.map((minutes) => (
             <button
               key={minutes}
@@ -58,9 +57,11 @@ export function TimerTab({
               aria-pressed={view.durationMs === minutes * MINUTE_MS}
               disabled={pending}
               onClick={() => send({ kind: "timer", action: "select-duration", minutes })}
-              className={OPTION_BUTTON_CLASS}
+              className={PRODUCTIVITY_OPTION_CLASS}
             >
-              <span className="font-mono whitespace-nowrap tabular-nums">{minutes} min</span>
+              <span className="font-mono font-semibold whitespace-nowrap tabular-nums">
+                {minutes} min
+              </span>
             </button>
           ))}
         </div>
@@ -70,8 +71,9 @@ export function TimerTab({
               type="button"
               disabled={pending}
               onClick={() => send({ kind: "timer", action: "dismiss" })}
-              className={PRIMARY_BUTTON_CLASS}
+              className={PRODUCTIVITY_PRIMARY_CLASS}
             >
+              <ControlGlyph icon="dismiss" />
               Dispensar
             </button>
           ) : (
@@ -81,8 +83,9 @@ export function TimerTab({
                   type="button"
                   disabled={pending}
                   onClick={() => send({ kind: "timer", action: "pause" })}
-                  className={SECONDARY_BUTTON_CLASS}
+                  className={PRODUCTIVITY_SECONDARY_CLASS}
                 >
+                  <ControlGlyph icon="pause" />
                   Pausar
                 </button>
               ) : (
@@ -93,8 +96,9 @@ export function TimerTab({
                     void unlockAudio();
                     send({ kind: "timer", action: "start" });
                   }}
-                  className={PRIMARY_BUTTON_CLASS}
+                  className={PRODUCTIVITY_PRIMARY_CLASS}
                 >
+                  <ControlGlyph icon="play" />
                   {status === "paused" ? "Continuar" : "Iniciar"}
                 </button>
               )}
@@ -102,19 +106,16 @@ export function TimerTab({
                 type="button"
                 disabled={pending || status === "idle"}
                 onClick={() => send({ kind: "timer", action: "reset" })}
-                className={SECONDARY_BUTTON_CLASS}
+                className={PRODUCTIVITY_SECONDARY_CLASS}
               >
+                <ControlGlyph icon="reset" />
                 Reiniciar
               </button>
             </>
           )}
         </div>
-        {failed && (
-          <p role="alert" className="text-center text-sm text-destructive">
-            {ACTION_ERROR}
-          </p>
-        )}
-      </div>
-    </div>
+        {failed && <ActionError>{ACTION_ERROR}</ActionError>}
+      </CommandsBody>
+    </>
   );
 }

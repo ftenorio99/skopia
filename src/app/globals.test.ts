@@ -311,6 +311,8 @@ const V2_ALLOWED = [
   /^src\/components\/tasks\//,
   // SPEC-67: painel Clima e os ícones dele (o weather-icon.tsx continua no Cabine atual).
   /^src\/components\/weather\/weather-(panel|glyph)\.tsx$/,
+  // SPEC-68: painel Produtividade e o aviso global de conclusão.
+  /^src\/components\/productivity\//,
 ];
 const V2_USAGE = /--v2-|[a-z]-v2-[a-z]/;
 
@@ -405,4 +407,27 @@ test("só o globals.css, os arquivos do Cabine v2 e as telas que o adotaram usam
     .filter((path) => !/\.test\.tsx?$/.test(path))
     .filter((path) => V2_USAGE.test(readFileSync(path, "utf8")));
   expect(offenders).toEqual([]);
+});
+
+// SPEC-68 (CA10): o painel Produtividade e o aviso global também deixam o Cabine atual.
+const PRODUCTIVITY_V1_UTILITIES =
+  /(?<![\w-])(text-foreground|text-muted-foreground|text-destructive|text-accent|text-primary-foreground|bg-primary|bg-accent|bg-muted|bg-card|border-border|border-accent|rounded-base|rounded-card|outline-ring|shadow-primary-hover)(?![\w-])|GHOST_LINK_CLASS/g;
+
+test("o painel Produtividade não usa mais utilitários do Cabine atual nem o GHOST_LINK_CLASS (CA10 da SPEC-68)", () => {
+  const dir = "src/components/productivity";
+  const files = readdirSync(resolve(process.cwd(), dir))
+    .filter((name) => name.endsWith(".tsx") && !name.endsWith(".test.tsx"))
+    .map((name) => `${dir}/${name}`);
+  expect(files).toContain(`${dir}/productivity-global-notice.tsx`);
+  const offenders = files.flatMap((path) => {
+    const source = readFileSync(resolve(process.cwd(), path), "utf8").replaceAll(
+      "V2_GHOST_LINK_CLASS",
+      "",
+    );
+    return [...source.matchAll(PRODUCTIVITY_V1_UTILITIES)].map((match) => `${path}: ${match[0]}`);
+  });
+  expect(offenders).toEqual([]);
+  expect(readFileSync(resolve(process.cwd(), `${dir}/productivity-panel.tsx`), "utf8")).toContain(
+    'palette="v2"',
+  );
 });

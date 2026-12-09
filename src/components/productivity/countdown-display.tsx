@@ -1,39 +1,60 @@
 "use client";
 
-import type { CountdownView } from "@/lib/productivity/types";
-import { endsAtMs, formatClock, stoppedSeconds } from "@/lib/productivity/view";
+import type { ReactNode } from "react";
 
+import { PRODUCTIVITY_DIAL_CLASS } from "@/lib/cabine-v2/classes";
+import type { CountdownView } from "@/lib/productivity/types";
+import { endsAtMs, formatClock, remainingFraction, stoppedSeconds } from "@/lib/productivity/view";
+
+import { ProgressRing } from "./progress-ring";
 import { useCountdown } from "./use-countdown";
 
-// Classes dos tokens do docs/design.md, divididas pelas abas. Sem transição nem escala: no
-// painel, o único movimento é o número contando (SPEC-37).
-const FOCUS_RING =
-  "focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring";
-const DISABLED = "disabled:cursor-not-allowed disabled:opacity-50";
-
-export const PRIMARY_BUTTON_CLASS = `min-h-11 rounded-base bg-primary px-5 font-semibold text-primary-foreground hover:opacity-90 hover:shadow-primary-hover ${FOCUS_RING} ${DISABLED} disabled:shadow-none`;
-export const SECONDARY_BUTTON_CLASS = `min-h-11 rounded-base border border-border px-5 text-sm text-foreground hover:bg-muted ${FOCUS_RING} ${DISABLED}`;
-export const OPTION_BUTTON_CLASS = `flex min-h-11 flex-1 flex-col items-center justify-center rounded-base px-2 py-1 text-sm aria-pressed:bg-muted aria-pressed:text-accent not-aria-pressed:text-muted-foreground not-aria-pressed:hover:text-foreground ${FOCUS_RING} ${DISABLED}`;
-export const LABEL_CLASS = "text-xs uppercase tracking-[0.08em] text-muted-foreground";
 export const ACTION_ERROR = "Não foi possível salvar a ação. Tente de novo.";
 
-// Tempo da contagem em `MM:SS`. Rodando, conta a cada segundo a partir do `endsAt`; parada,
-// mostra a duração cheia, o restante ou zero. `expired` vem do painel: chegou a zero no aparelho.
-export function CountdownDisplay({
+// Mostrador (SPEC-68): o anel com o rótulo, o contador e a linha de estado dentro. O anel e o
+// número saem dos mesmos segundos: rodando, contam a cada segundo a partir do `endsAt`;
+// parados, mostram a duração cheia, o restante ou zero. `expired` vem do painel: chegou a zero
+// no aparelho. Sem transição nem escala: o único movimento é o número contando, com o arco.
+export function CountdownDial({
   view,
   clockOffsetMs,
   expired,
+  label,
+  status,
 }: {
   view: CountdownView;
   clockOffsetMs: number;
   expired: boolean;
+  label: ReactNode;
+  status?: ReactNode;
 }) {
   const live = useCountdown(endsAtMs(view), clockOffsetMs);
   const seconds = expired ? 0 : (live ?? stoppedSeconds(view));
+  const text = formatClock(seconds);
   return (
-    <p className="font-mono text-[64px] leading-none font-semibold tabular-nums">
-      {formatClock(seconds)}
-    </p>
+    <div data-testid="productivity-dial" className={`${PRODUCTIVITY_DIAL_CLASS} [grid-area:dial]`}>
+      <div className="relative aspect-square w-[min(100cqw,100cqh,360px)]">
+        <ProgressRing fraction={remainingFraction(seconds, view.durationMs)} />
+        <div className="absolute inset-[14%] flex flex-col items-center justify-center gap-1.5 text-center">
+          {label}
+          {/* "180:00" tem um caractere a mais: a fonte encolhe para caber no círculo interno. A
+              caixa tem 1ch (a largura do "0") por caractere, para a largura não mudar enquanto
+              conta mesmo onde a fonte display não aplica os algarismos tabulares. */}
+          <p
+            data-testid="productivity-clock"
+            style={{ width: `${text.length}ch` }}
+            className={`font-v2-display leading-none whitespace-nowrap text-v2-foreground text-center tabular-nums [font-weight:var(--v2-display-weight)] [letter-spacing:var(--v2-display-tracking)] ${
+              text.length > 5
+                ? "text-[clamp(40px,calc(min(100cqw,100cqh,360px)*0.17),96px)]"
+                : "text-[clamp(40px,calc(min(100cqw,100cqh,360px)*0.22),96px)]"
+            }`}
+          >
+            {text}
+          </p>
+          {status}
+        </div>
+      </div>
+    </div>
   );
 }
 

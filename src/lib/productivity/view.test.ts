@@ -4,6 +4,7 @@ import {
   clockOffset,
   filledMarkers,
   formatClock,
+  remainingFraction,
   remainingSeconds,
   sessionsLabel,
   stoppedSeconds,
@@ -62,5 +63,33 @@ describe("sessões", () => {
     [8, 4],
   ])("contador %i preenche %i marcadores", (count, filled) => {
     expect(filledMarkers(count)).toBe(filled);
+  });
+});
+
+describe("anel de progresso (SPEC-68 CA3)", () => {
+  const MIN = 60_000;
+
+  it("parado com a duração cheia vale 1", () => {
+    expect(remainingFraction(25 * 60, 25 * MIN)).toBe(1);
+  });
+
+  it("rodando ou pausado vale o restante sobre a duração", () => {
+    expect(remainingFraction(750, 25 * MIN)).toBe(0.5);
+    expect(remainingFraction(8 * 60, 25 * MIN)).toBeCloseTo(0.32);
+  });
+
+  it("concluído vale 0", () => {
+    expect(remainingFraction(0, 25 * MIN)).toBe(0);
+  });
+
+  it("fica entre 0 e 1", () => {
+    expect(remainingFraction(31 * 60, 25 * MIN)).toBe(1);
+    expect(remainingFraction(-5, 25 * MIN)).toBe(0);
+  });
+
+  it("duração zero ou inválida vale 0, sem dividir por zero", () => {
+    expect(remainingFraction(10, 0)).toBe(0);
+    expect(remainingFraction(10, Number.NaN)).toBe(0);
+    expect(remainingFraction(Number.NaN, 25 * MIN)).toBe(0);
   });
 });

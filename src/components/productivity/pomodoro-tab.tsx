@@ -1,18 +1,18 @@
 "use client";
 
+import {
+  PRODUCTIVITY_OPTION_CLASS,
+  PRODUCTIVITY_PRIMARY_CLASS,
+  PRODUCTIVITY_SECONDARY_CLASS,
+} from "@/lib/cabine-v2/classes";
 import type { PomodoroDurations } from "@/lib/preferences/pomodoro-durations";
 import { unlockAudio } from "@/lib/productivity/alerts";
 import type { PomodoroAction, PomodoroMode, PomodoroView } from "@/lib/productivity/types";
 import { filledMarkers, sessionsLabel } from "@/lib/productivity/view";
 
-import {
-  ACTION_ERROR,
-  CountdownDisplay,
-  LABEL_CLASS,
-  OPTION_BUTTON_CLASS,
-  PRIMARY_BUTTON_CLASS,
-  SECONDARY_BUTTON_CLASS,
-} from "./countdown-display";
+import { ControlGlyph } from "./control-icons";
+import { ACTION_ERROR, CountdownDial } from "./countdown-display";
+import { ActionError, CommandsBody, DialLabel } from "./commands";
 
 const MODES: { mode: PomodoroMode; label: string; key: keyof PomodoroDurations }[] = [
   { mode: "focus", label: "Foco", key: "focus" },
@@ -49,53 +49,52 @@ function Controls({
           type="button"
           disabled={disabled}
           onClick={command("next-phase")}
-          className={PRIMARY_BUTTON_CLASS}
+          className={PRODUCTIVITY_PRIMARY_CLASS}
         >
+          <ControlGlyph icon="next" />
           Próxima fase
         </button>
         <button
           type="button"
           disabled={disabled}
           onClick={command("dismiss")}
-          className={SECONDARY_BUTTON_CLASS}
+          className={PRODUCTIVITY_SECONDARY_CLASS}
         >
+          <ControlGlyph icon="dismiss" />
           Dispensar
         </button>
       </>
     );
   }
-  const main =
-    status === "running"
-      ? { label: "Pausar", action: "pause" as const, className: SECONDARY_BUTTON_CLASS }
-      : {
-          label: status === "paused" ? "Continuar" : "Iniciar",
-          action: "start" as const,
-          className: PRIMARY_BUTTON_CLASS,
-        };
+  const running = status === "running";
   return (
     <>
       <button
         type="button"
         disabled={disabled}
-        onClick={command(main.action)}
-        className={main.className}
+        onClick={command(running ? "pause" : "start")}
+        className={running ? PRODUCTIVITY_SECONDARY_CLASS : PRODUCTIVITY_PRIMARY_CLASS}
       >
-        {main.label}
+        <ControlGlyph icon={running ? "pause" : "play"} />
+        {running ? "Pausar" : status === "paused" ? "Continuar" : "Iniciar"}
       </button>
       <button
         type="button"
         disabled={disabled || status === "idle"}
         onClick={command("reset")}
-        className={SECONDARY_BUTTON_CLASS}
+        className={PRODUCTIVITY_SECONDARY_CLASS}
       >
+        <ControlGlyph icon="reset" />
         Reiniciar
       </button>
     </>
   );
 }
 
-// Aba Pomodoro (SPEC-37). `expired`: a contagem chegou a zero no aparelho e o servidor ainda
-// não respondeu; a tela já mostra "Concluído", e o contador soma depois da busca.
+// Aba Pomodoro (SPEC-37; Cabine v2 na SPEC-68): o mostrador vai para a área `dial` e as
+// opções e os controles para a área `body` da grade do painel. `expired`: a contagem chegou a
+// zero no aparelho e o servidor ainda não respondeu; a tela já mostra "Concluído", e o
+// contador soma depois da busca.
 export function PomodoroTab({
   view,
   durations,
@@ -117,38 +116,40 @@ export function PomodoroTab({
   const filled = filledMarkers(view.completedFocus);
 
   return (
-    <div className="grid gap-4 landscape:grid-cols-2 landscape:items-center">
-      <div className="flex flex-col items-center gap-2">
-        <CountdownDisplay view={view} clockOffsetMs={clockOffsetMs} expired={expired} />
-        <p
-          className={
-            status === "completed"
-              ? "text-xs font-semibold tracking-[0.08em] text-accent uppercase"
-              : LABEL_CLASS
-          }
-        >
-          {status === "completed" ? "Concluído" : MODE_LABELS[view.mode]}
-          {status === "paused" && <span className="ml-2 text-foreground">Pausado</span>}
-        </p>
-        <div className="flex items-center gap-2">
-          <span aria-hidden="true" className="flex gap-1">
-            {[0, 1, 2, 3].map((index) => (
-              <span
-                key={index}
-                data-filled={index < filled}
-                className="size-2.5 rounded-full border border-accent data-[filled=true]:bg-accent"
-              />
-            ))}
-          </span>
-          <span className="font-mono text-xs text-muted-foreground tabular-nums">
-            {sessionsLabel(view.completedFocus)}
-          </span>
-        </div>
-      </div>
+    <>
+      <CountdownDial
+        view={view}
+        clockOffsetMs={clockOffsetMs}
+        expired={expired}
+        label={
+          <DialLabel completed={status === "completed"}>
+            {status === "completed" ? "Concluído" : MODE_LABELS[view.mode]}
+          </DialLabel>
+        }
+        status={
+          <div className="flex flex-col items-center gap-1">
+            {status === "paused" && <p className="text-xs text-v2-foreground">Pausado</p>}
+            <div className="flex items-center gap-2">
+              <span aria-hidden="true" className="flex gap-1">
+                {[0, 1, 2, 3].map((index) => (
+                  <span
+                    key={index}
+                    data-filled={index < filled}
+                    className="size-2 rounded-full border-[1.5px] border-v2-accent data-[filled=true]:bg-v2-accent"
+                  />
+                ))}
+              </span>
+              <span className="font-mono text-xs text-v2-muted tabular-nums precision:tracking-[0.12em] precision:uppercase cockpit:tracking-[0.08em] cockpit:uppercase">
+                {sessionsLabel(view.completedFocus)}
+              </span>
+            </div>
+          </div>
+        }
+      />
 
-      <div className="flex flex-col gap-3">
+      <CommandsBody>
         {status !== "completed" && (
-          <div role="group" aria-label="Fases do pomodoro" className="flex gap-1">
+          <div role="group" aria-label="Fases do pomodoro" className="flex gap-1.5">
             {MODES.map(({ mode, label, key }) => (
               <button
                 key={mode}
@@ -156,10 +157,10 @@ export function PomodoroTab({
                 aria-pressed={view.mode === mode}
                 disabled={pending}
                 onClick={() => send({ kind: "pomodoro", action: "select-mode", mode })}
-                className={OPTION_BUTTON_CLASS}
+                className={PRODUCTIVITY_OPTION_CLASS}
               >
-                <span>{label}</span>
-                <span className="font-mono text-xs whitespace-nowrap tabular-nums">
+                <span className="font-semibold whitespace-nowrap">{label}</span>
+                <span className="font-mono text-xs whitespace-nowrap text-v2-muted tabular-nums">
                   {durations[key]} min
                 </span>
               </button>
@@ -169,12 +170,8 @@ export function PomodoroTab({
         <div className="flex justify-center gap-2">
           <Controls status={status} disabled={pending} send={send} />
         </div>
-        {failed && (
-          <p role="alert" className="text-center text-sm text-destructive">
-            {ACTION_ERROR}
-          </p>
-        )}
-      </div>
-    </div>
+        {failed && <ActionError>{ACTION_ERROR}</ActionError>}
+      </CommandsBody>
+    </>
   );
 }

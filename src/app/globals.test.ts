@@ -5,8 +5,10 @@ import { expect, test } from "vitest";
 
 import {
   contrastRatio,
+  hexToRgb,
   isInSrgbGamut,
   parseOklch,
+  relativeLuminance,
   resolveColor,
   type Rgb,
 } from "@/lib/cabine-v2/contrast";
@@ -316,6 +318,9 @@ const V2_ALLOWED = [
   /^src\/components\/spotify\//,
   // SPEC-71: painel Mapa Windy.
   /^src\/components\/windy-map\//,
+  // SPEC-72: login e modo noturno.
+  /^src\/app\/login\//,
+  /^src\/components\/night-mode\//,
 ];
 const V2_USAGE = /--v2-|[a-z]-v2-[a-z]/;
 
@@ -476,6 +481,56 @@ test("o painel Mapa Windy não usa mais utilitários do Cabine atual nem o GHOST
     );
     return [
       ...[...source.matchAll(PRODUCTIVITY_V1_UTILITIES)].map((match) => `${path}: ${match[0]}`),
+      ...[...source.matchAll(/#[0-9a-f]{3,8}\b|rgb\(|oklch\(/gi)].map(
+        (match) => `${path}: ${match[0]}`,
+      ),
+    ];
+  });
+  expect(offenders).toEqual([]);
+});
+
+// SPEC-72 (CA10): escada de baixo brilho do modo noturno por identidade, igual nos dois temas.
+// Nenhum token fica mais claro que o #8f8f8f da SPEC-25; os de texto têm 4,5:1 sobre o preto.
+test("os tokens --v2-night-* têm luminância ≤ a do #8f8f8f e contraste ≥ 4,5:1 sobre o preto (CA10 da SPEC-72)", () => {
+  const ceiling = relativeLuminance(hexToRgb("#8f8f8f"));
+  for (const { code: identity } of IDENTITIES) {
+    const body = block(`[data-identity="${identity}"]`);
+    const canvas = token(body, "v2-night-canvas");
+    expect(canvas, identity).toBe("#000000");
+    const black = hexToRgb("#000000");
+    for (const name of ["v2-night-foreground", "v2-night-muted"]) {
+      const value = token(body, name) ?? "";
+      expect(value, `${identity} ${name}`).toMatch(/^oklch\(/);
+      expect(isInSrgbGamut(parseOklch(value)), `${identity} ${name}`).toBe(true);
+      const rgb = resolveColor(value);
+      expect(relativeLuminance(rgb), `${identity} ${name}`).toBeLessThanOrEqual(ceiling);
+      expectContrast(`${identity} ${name}`, value, black, 4.5, black);
+    }
+    // Os dois temas herdam o mesmo bloco: nenhum bloco de tema redefine a escada noturna.
+    for (const { code: theme } of THEMES) {
+      expect(block(`[data-identity="${identity}"].${theme}`)).not.toMatch(/--v2-night-/);
+    }
+  }
+  // A escada antiga da SPEC-25 saiu.
+  expect(css).not.toMatch(/--night-(background|foreground|muted)/);
+});
+
+// SPEC-72 (CA16): o login e o modo noturno deixam o Cabine atual, sem cor literal.
+const TRANSVERSAL_V1_UTILITIES =
+  /(?<![\w-])(bg-background|bg-muted|bg-primary|text-primary-foreground|text-foreground|text-muted-foreground|text-destructive|border-border|border-destructive|rounded-base|rounded-card|outline-ring|shadow-primary-hover|[a-z]+-night-(background|foreground|muted))(?![\w-])|(?<!V2_)GHOST_LINK_CLASS/g;
+
+test("o login e o modo noturno não usam mais utilitários do Cabine atual (CA16 da SPEC-72)", () => {
+  const files = ["src/app/login", "src/components/night-mode"].flatMap((dir) =>
+    readdirSync(resolve(process.cwd(), dir))
+      .filter((name) => /\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name))
+      .map((name) => `${dir}/${name}`),
+  );
+  expect(files).toContain("src/app/login/login-form.tsx");
+  expect(files).toContain("src/components/night-mode/night-mode-layer.tsx");
+  const offenders = files.flatMap((path) => {
+    const source = readFileSync(resolve(process.cwd(), path), "utf8");
+    return [
+      ...[...source.matchAll(TRANSVERSAL_V1_UTILITIES)].map((match) => `${path}: ${match[0]}`),
       ...[...source.matchAll(/#[0-9a-f]{3,8}\b|rgb\(|oklch\(/gi)].map(
         (match) => `${path}: ${match[0]}`,
       ),

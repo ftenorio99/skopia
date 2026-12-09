@@ -8,7 +8,9 @@ import { saveUserPreferences } from "@/lib/preferences/store";
 
 import { savePreferences } from "./actions";
 
+const cookieSet = vi.fn();
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("next/headers", () => ({ cookies: async () => ({ set: cookieSet }) }));
 vi.mock("@/lib/auth/session", () => ({ requireSession: vi.fn() }));
 vi.mock("@/lib/preferences/store", () => ({ saveUserPreferences: vi.fn() }));
 
@@ -39,6 +41,7 @@ test("sem sessão, rejeita sem tocar no banco (CA15)", async () => {
 
   await expect(savePreferences({ status: "idle" }, validForm())).rejects.toThrow("Não autenticado");
   expect(saveUserPreferences).not.toHaveBeenCalled();
+  expect(cookieSet).not.toHaveBeenCalled();
 });
 
 test("grava no usuário da sessão e ignora um userId no formulário (CA15)", async () => {
@@ -74,4 +77,26 @@ test("com envio inválido, devolve o motivo e não grava (CA11)", async () => {
     message: "Não foi possível salvar: o tema escolhido é inválido.",
   });
   expect(saveUserPreferences).not.toHaveBeenCalled();
+});
+
+test("depois de salvar, grava o cookie de identidade do login (CA4 da SPEC-72)", async () => {
+  vi.mocked(requireSession).mockResolvedValue({ user: { id: "user-1" } } as never);
+  const data = validForm();
+  data.set("identity", "precision");
+
+  await savePreferences({ status: "idle" }, data);
+  expect(cookieSet).toHaveBeenCalledWith(
+    "skopia-identity",
+    "precision",
+    expect.objectContaining({ httpOnly: true, sameSite: "lax", path: "/" }),
+  );
+});
+
+test("com envio inválido, não grava o cookie (CA4 da SPEC-72)", async () => {
+  vi.mocked(requireSession).mockResolvedValue({ user: { id: "user-1" } } as never);
+  const data = validForm();
+  data.set("identity", "<script>");
+
+  await savePreferences({ status: "idle" }, data);
+  expect(cookieSet).not.toHaveBeenCalled();
 });

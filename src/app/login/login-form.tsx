@@ -4,6 +4,12 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
 import { authClient } from "@/lib/auth/client";
+import {
+  LOGIN_BUTTON_CLASS,
+  LOGIN_CARD_CLASS,
+  LOGIN_INPUT_CLASS,
+  WEATHER_LABEL_CLASS,
+} from "@/lib/cabine-v2/classes";
 
 export const INVALID_CREDENTIALS = "E-mail ou senha incorretos.";
 const UNEXPECTED_ERROR = "Não foi possível entrar. Tente de novo.";
@@ -21,13 +27,6 @@ function errorMessage(status: number, retryAfter: string | null) {
   if (status === 401 || status === 400) return INVALID_CREDENTIALS;
   return UNEXPECTED_ERROR;
 }
-
-// Classes dos tokens do docs/design.md ("Campos de texto" e "Botões").
-const LABEL_CLASS = "text-xs uppercase tracking-[0.08em] text-muted-foreground";
-const INPUT_CLASS =
-  "min-h-11 w-full rounded-base border border-border bg-muted px-3 text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring aria-invalid:border-destructive disabled:opacity-50";
-const BUTTON_CLASS =
-  "min-h-11 w-full rounded-base bg-primary px-4 font-semibold text-primary-foreground transition-transform duration-150 hover:opacity-90 hover:shadow-primary-hover active:scale-[0.96] focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none";
 
 export function LoginForm() {
   const router = useRouter();
@@ -68,9 +67,9 @@ export function LoginForm() {
   return (
     // method e action valem quando o handler não está ligado (antes da hidratação ou sem
     // JavaScript): sem eles, o navegador manda e-mail e senha na URL (SPEC-59).
-    <form method="post" action="/login" onSubmit={handleSubmit} className="flex flex-col gap-4">
+    <form method="post" action="/login" onSubmit={handleSubmit} className={LOGIN_CARD_CLASS}>
       <div className="flex flex-col gap-2">
-        <label htmlFor="email" className={LABEL_CLASS}>
+        <label htmlFor="email" className={WEATHER_LABEL_CLASS}>
           E-mail
         </label>
         <input
@@ -83,11 +82,11 @@ export function LoginForm() {
           onChange={(event) => setEmail(event.target.value)}
           aria-invalid={invalid}
           aria-describedby={describedBy}
-          className={INPUT_CLASS}
+          className={LOGIN_INPUT_CLASS}
         />
       </div>
       <div className="flex flex-col gap-2">
-        <label htmlFor="password" className={LABEL_CLASS}>
+        <label htmlFor="password" className={WEATHER_LABEL_CLASS}>
           Senha
         </label>
         <input
@@ -100,17 +99,36 @@ export function LoginForm() {
           onChange={(event) => setPassword(event.target.value)}
           aria-invalid={invalid}
           aria-describedby={describedBy}
-          className={INPUT_CLASS}
+          className={LOGIN_INPUT_CLASS}
         />
       </div>
-      <button type="submit" disabled={pending} className={BUTTON_CLASS}>
+      <button type="submit" disabled={pending} className={LOGIN_BUTTON_CLASS}>
         {pending ? "Entrando…" : "Entrar"}
       </button>
       {error && (
-        <p id={ERROR_ID} role="alert" className="text-sm text-destructive">
-          {error}
+        <p id={ERROR_ID} role="alert" className="flex items-start gap-2 text-sm text-v2-danger">
+          <AlertIcon />
+          <span>{error}</span>
         </p>
       )}
     </form>
+  );
+}
+
+// Ícone de alerta decorativo: o erro não depende só da cor (SPEC-72).
+function AlertIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      className="mt-0.5 size-4 shrink-0"
+    >
+      <circle cx="8" cy="8" r="6.25" />
+      <path d="M8 4.75v3.75M8 11.25v.01" />
+    </svg>
   );
 }

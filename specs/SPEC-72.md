@@ -1,7 +1,7 @@
 # SPEC-72: Login e modo noturno sob Cabine v2 nas três identidades (`precision`, `ambient`, `cockpit`), preservando SSR, proteção contra credenciais por GET, limite de tentativas, baixo brilho e pausa do runtime
 
 **Issue:** #72 · **PRD:** F6, F10, F17 (item 37 do fatiamento) · **Fonte do escopo:** — · **Classe:** implementacao-simples · **Tamanho:** M
-**Status:** rascunho · **Atualizada em:** 2026-12-09
+**Status:** aprovada · **Atualizada em:** 2026-12-09
 
 ## Contexto
 O M6 do PRD leva o skopia ao Cabine v2 tela a tela. A #63 criou os tokens e as três identidades, a #64 o shell e `/settings`, e os sete painéis do carrossel já migraram por dentro (#65, #69, #70, #67, #68, #66 e #71, PRs #76 a #82). Faltam as duas interfaces transversais do item 37, que ainda usam o Cabine atual:
@@ -231,3 +231,4 @@ nenhum. Depois do deploy, salvar Configurações uma vez faz o login passar a mo
 
 ## Histórico
 - 2026-12-09: criação.
+- 2026-12-09: aprovada. Implementação: a coluna lateral do noturno tem até 192 px, e a data quebra em duas linhas quando não cabe; as classes com variantes compostas ficam escritas por inteiro em `src/lib/cabine-v2/classes.ts`, para o Tailwind encontrá-las.

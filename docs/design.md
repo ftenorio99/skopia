@@ -40,7 +40,7 @@ Fonte da verdade do visual do skopia. Os tokens do cabeçalho e as regras abaixo
 
 O skopia é um instrumento de mesa: um celular deitado em paisagem, lido de relance e ignorado o resto do tempo. A identidade parte da "Cockpit" do Focus Dock (`DESIGN.md` e `PRODUCT.md` dele), que o dono considera o padrão de refinamento: "glanceable, not engaging", tecnologia calma.
 
-- **Escuro por padrão:** o tema escuro é o padrão; o claro existe para ambiente claro e é escolhido em Configurações (F12, #10). O tema sai do servidor como classe `dark` ou `light` no `<html>`; o login usa sempre o escuro.
+- **Escuro por padrão:** o tema escuro é o padrão; o claro existe para ambiente claro e é escolhido em Configurações (F12, #10). O tema sai do servidor como classe `dark` ou `light` no `<html>`; o login usa sempre o escuro (também no Cabine v2, subseção "Login (Cabine v2)").
 - **Escada de luminância:** a hierarquia entre superfícies vem só do brilho (fundo, cartão, controle, fio), nunca de sombra.
 - **Um sinal só:** a cor de destaque (`--accent`) marca só estado ativo e foco, nunca decoração. Uma tela usa um destaque por vez.
 - **Poucos controles, grandes:** até dois toques por ação, alvos de toque com pelo menos 44 px.
@@ -137,6 +137,8 @@ Desenho do Cabine atual (SPEC-24). Desde a #67, o painel segue a subseção "Pai
 
 ### Modo noturno
 
+Desde a #72, o modo noturno segue a subseção "Modo noturno (Cabine v2)"; o texto abaixo é o desenho original da SPEC-25.
+
 - A camada da SPEC-25 usa a própria escada de baixo brilho, fora dos tokens do tema: fundo `#000000` (`--night-background`), texto `#8f8f8f` (`--night-foreground`) e texto secundário `#767676` (`--night-muted`).
 - Relógio principal `HH:MM` em `Atkinson Hyperlegible Mono` `tabular-nums` 80 px peso 600, seguido da data por extenso em 12 px maiúsculas com 0,08em em `--night-muted`; sem cartões, fios nem destaque.
 - Clima resumido em uma linha (ícone de 20 px, temperatura de 16 px, mínima e máxima de 14 px) e a hora da última atualização em 12 px; sem local, "Local do clima não configurado."; sem dado por falha, "Clima indisponível.".
@@ -182,7 +184,7 @@ No Cabine v2 desde a #68: vale a subseção "Painel Produtividade (Cabine v2)".
 
 ## Cabine v2 (fundações)
 
-Contrato visual do Cabine v2 (PRD, F17 e F12; SPEC-63; ADR 0008). Ele convive com as seções acima: **cada tela segue o Cabine atual até a issue dela migrar** (#64 a #72), e só então passa a usar os tokens `--v2-*` desta seção. Referências de origem: `docs/referencias/cabine-v2/` (DESIGN-SKOPIA-002, RES-SKOPIA-002, mockups e Lab v0.3).
+Contrato visual do Cabine v2 (PRD, F17 e F12; SPEC-63; ADR 0008). Ele convive com as seções acima: **cada tela segue o Cabine atual até a issue dela migrar** (#64 a #72; desde a #72, todas as telas estão no v2), e só então passa a usar os tokens `--v2-*` desta seção. Referências de origem: `docs/referencias/cabine-v2/` (DESIGN-SKOPIA-002, RES-SKOPIA-002, mockups e Lab v0.3).
 
 ### Identidades e invariantes
 
@@ -306,7 +308,7 @@ O contraste mínimo é o da cor sobre o canvas ou o cartão. No escuro, o pior c
 | `cockpit` | Newsreader | `next/font/local`, em `src/lib/cabine-v2/fonts/` (desde a #65) | OFL (`OFL.txt` ao lado da fonte) | estática `opsz` 60 / `wght` 300 | `latin` | 22,8 KB (23 348 B) |
 
 - **Glifos PT-BR:** o subconjunto `latin` cobre U+0000–00FF (á, ã, â, à, ç, é, ê, í, ó, õ, ô, ú, ü) nas três fontes.
-- **Carga:** `src/lib/cabine-v2/fonts.ts`, importado pelo layout raiz desde a #65 (o painel Hoje é a primeira tela de `/` com o display), que aplica as três variáveis ao `<html>`. As três têm `preload: false`: cada bloco `[data-identity]` só cita a própria família, e o navegador só baixa uma fonte quando renderiza texto com ela. Assim, o `/` baixa só a fonte da identidade ativa, o `/login` e o modo noturno não baixam nenhuma, e `/settings` e `/cabine-v2` baixam as três (miniaturas e amostra). Conferido por e2e em `e2e/cabine-v2.spec.ts` (CA16 da SPEC-65). Os tamanhos acima são do arquivo `latin`; o navegador baixa os outros subconjuntos só se a página usar aqueles caracteres.
+- **Carga:** `src/lib/cabine-v2/fonts.ts`, importado pelo layout raiz desde a #65 (o painel Hoje é a primeira tela de `/` com o display), que aplica as três variáveis ao `<html>`. As três têm `preload: false`: cada bloco `[data-identity]` só cita a própria família, e o navegador só baixa uma fonte quando renderiza texto com ela. Assim, o `/` baixa só a fonte da identidade ativa (que o relógio do modo noturno reaproveita desde a #72), o `/login` não baixa nenhuma, e `/settings` e `/cabine-v2` baixam as três (miniaturas e amostra). Conferido por e2e em `e2e/cabine-v2.spec.ts` (CA16 da SPEC-65). Os tamanhos acima são do arquivo `latin`; o navegador baixa os outros subconjuntos só se a página usar aqueles caracteres.
 - **Por que estas:** a JetBrains Mono dá ao `precision` o instrumento robusto e tabular dos mockups. Ela substituiu a Barlow Semi Condensed e a Chakra Petch, que não têm algarismos tabulares. A Geist 200 dá ao `ambient` o relógio fino e contemplativo. A Newsreader dá ao `cockpit` a serifa editorial do mockup. Desde a #65 ela vem na instância estática `opsz` 60, perto do `opsz` automático do relógio grande, em vez da variável de 128,8 KB.
 
 ### Fontes display: avaliação de peso e carga
@@ -551,6 +553,43 @@ Sétimo painel no Cabine v2 por dentro (#71, SPEC-71). Mesmo embed oficial, `san
 - **Movimento:** nenhum fora do `<iframe>`.
 - **Contraste:** só pares já testados: texto v2 sobre canvas, atmosfera e superfície, `--v2-foreground` sobre `--v2-control`; alfinete, cantoneiras e ícone do vazio são decorativos. Nenhum token novo.
 
+### Login (Cabine v2)
+
+`/login` no Cabine v2 (#72, SPEC-72). Mesma autenticação, POST nativo (SPEC-59), limite de 5 tentativas por 60 s, mensagens e SSR de antes; só a aparência muda. Código em `src/app/login/` e `src/lib/cabine-v2/classes.ts`.
+
+- **Identidade sem sessão:** o cookie de apresentação `skopia-identity` (`HttpOnly`, `SameSite=Lax`, `Path=/`, 400 dias, `Secure` com a URL base em HTTPS) guarda só o nome da identidade e é gravado pela Server Action de `/settings` ao salvar. Sem sessão, `getCurrentPreferences` o lê: ausente ou qualquer valor fora dos três vale `cockpit`, sem alerta. Com sessão, vale o banco. Sair não apaga o cookie.
+- **Tema e fontes:** sempre escuro e sem fonte display; a marca "skopia" (`h1`) usa Atkinson 600, 24 px, como a marca do shell.
+- **Composição:** o fundo atmosférico da identidade (`bg-v2-backdrop`) e uma coluna centrada de até 360 px com a marca e o cartão do formulário (`--v2-surface`, `--v2-radius-card`, recuo de 20 px). Campos de 44 px em `--v2-control` com fio `--v2-border` e texto de 16 px (sem zoom no Safari), fio `--v2-danger` com `aria-invalid`; "Entrar" em `--v2-accent` com `--v2-on-accent`; erro em `--v2-danger`, 14 px, com ícone de alerta decorativo. Em telas de até 420 px de altura, recuo de 16 px e espaços de 12 px, para caber em 667 × 375 com a mensagem de erro.
+- **Expressão por identidade:**
+
+| Elemento | `precision` | `ambient` | `cockpit` |
+| --- | --- | --- | --- |
+| Cartão | fio de 1 px, raio de 5 px | translúcido, sem fio, raio de 24 px | fio de 1 px, raio de 18 px |
+| Marca | caixa alta, Atkinson Mono, 0,12em, quadrado de 8 px em `--v2-accent` | caixa normal | caixa normal, fio de 24 × 2 px em `--v2-accent` abaixo |
+| Rótulos | Atkinson Mono, caixa alta, 0,12em | caixa normal | caixa alta, 0,08em |
+| Botão | raio de 4 px | pílula | raio de 12 px |
+
+- **Movimento:** só o `active:scale-[0.96]` do botão, em 150 ms; 0 s com `prefers-reduced-motion`.
+- **Contraste:** só pares já testados (texto v2 sobre a superfície na atmosfera e sobre `--v2-control`, `--v2-on-accent` sobre `--v2-accent`). Testes em `e2e/login-cabine-v2.spec.ts`; capturas em `e2e/telas/login.spec.ts`.
+
+### Modo noturno (Cabine v2)
+
+A camada do modo noturno no Cabine v2 (#72, SPEC-72). Mesmo ciclo por horário, pausa do runtime principal, runtime próprio do clima, textos e link "Configurações" da SPEC-25. Código em `src/components/night-mode/`.
+
+- **Escada de baixo brilho por identidade**, igual nos dois temas (o noturno continua preto também com o tema claro), nos blocos `[data-identity]` do `src/app/globals.css`. Nenhum token fica mais claro que o `#8f8f8f` da SPEC-25, e os de texto têm ≥ 4,5:1 sobre o preto (teste em `src/app/globals.test.ts`). A escada `--night-*` antiga saiu.
+
+| Token | `precision` | `ambient` | `cockpit` |
+| --- | --- | --- | --- |
+| `--v2-night-canvas` | `#000000` | `#000000` | `#000000` |
+| `--v2-night-foreground` | `oklch(0.64 0.012 60)` | `oklch(0.64 0.03 50)` | `oklch(0.64 0.03 282)` |
+| `--v2-night-muted` | `oklch(0.575 0.01 60)` | `oklch(0.575 0.026 50)` | `oklch(0.575 0.026 282)` |
+
+- **Composição:** na larga em paisagem (600 px ou mais), o relógio à esquerda e a coluna lateral (data e clima, até 192 px) à direita, 32 px entre os dois; na estreita ou em retrato, uma coluna centrada. Só relógio, data, clima e o link: sem marca, indicadores, cartões, acento ou fundo atmosférico.
+- **Relógio dominante** na fonte display da identidade, `tabular-nums`, `clamp(5rem, min(32vh, 22vw), 10rem)`, em `--v2-night-foreground`. Data em 12 px caixa alta em `--v2-night-muted`; clima com o `WeatherIcon` de 20 px, temperatura em Atkinson Mono 20 px e mínima, máxima e atualização em `--v2-night-muted`.
+- **Saída:** "Configurações" no canto superior direito, 44 × 44 px, em `--v2-night-muted`, com anel de foco de 3 px em `--v2-night-foreground`.
+- **Expressão por identidade:** fio vertical de 1 px em `--v2-night-muted` entre o relógio e a coluna só no `precision` (larga em paisagem); data com 0,12em em Atkinson Mono no `precision`, 0,3em no `ambient` e 0,08em no `cockpit`; relógio em JetBrains Mono 700, Geist 200 ou Newsreader 300.
+- **Movimento:** nenhum. Fora: pixel shift, níveis de luminosidade, sair por toque e os cartões de agenda, tarefas e Spotify dos mockups. Testes em `e2e/night-mode-cabine-v2.spec.ts`; capturas em `e2e/telas/modo-noturno.spec.ts`.
+
 ### Configurações
 
 - `/settings` inteira no Cabine v2 (#64), sobre `--v2-canvas` sólido, sem fundo atmosférico, com a estrutura da seção "Tela de configurações". Rótulos de grupo em `--v2-muted`; cartões em `--v2-surface` com `--v2-border` e `--v2-radius-card`; campos e opções marcadas em `--v2-control`; "Salvar" em `--v2-accent` com `--v2-on-accent`; erro em `--v2-danger`; foco em `--v2-focus`. As classes reaproveitadas ficam em `src/lib/cabine-v2/classes.ts`.
@@ -580,3 +619,4 @@ Sétimo painel no Cabine v2 por dentro (#71, SPEC-71). Mesmo embed oficial, `san
 - 2026-12-09: painel Produtividade e aviso global de conclusão no Cabine v2 nas três identidades, com o anel do tempo que falta, o contador na fonte display e controles grandes com ícone e texto (issue #68).
 - 2026-12-09: painel Spotify no Cabine v2 nas três identidades: capa protagonista, controles circulares, progresso vivo e diálogos de playlists e dispositivos (issue #66).
 - 2026-12-09: painel Mapa Windy no Cabine v2 nas três identidades: mapa protagonista em moldura discreta, nada sobre o mapa e barra de baixo como zona de swipe (issue #71).
+- 2026-12-09: login e modo noturno no Cabine v2 nas três identidades: cookie de identidade para o login, escada de baixo brilho por identidade com teto no `#8f8f8f` e relógio na fonte display (issue #72).

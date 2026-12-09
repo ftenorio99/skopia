@@ -217,3 +217,46 @@ export const WINDY_CORNER_CLASS =
 // `precision`.
 export const WINDY_BAR_CLASS =
   "flex min-h-11 w-full shrink-0 flex-wrap items-center justify-end gap-x-3 gap-y-1 precision:border-t precision:border-v2-border precision:pt-1";
+
+// Login no Cabine v2 (SPEC-72, docs/design.md "Login (Cabine v2)"). Em telas baixas (375 px de
+// altura), os espaços encolhem para o cartão caber com a mensagem de erro. As classes ficam
+// escritas por inteiro para o Tailwind encontrá-las.
+export const LOGIN_COLUMN_CLASS =
+  "flex w-full max-w-[360px] flex-col gap-6 [@media(max-height:420px)]:gap-3";
+
+// Marca: caixa alta em Atkinson Mono no `precision`; os enfeites em --v2-accent são decorativos.
+export const LOGIN_BRAND_CLASS =
+  "flex items-center justify-center gap-2 text-2xl font-semibold text-v2-foreground precision:font-mono precision:tracking-[0.12em] precision:uppercase";
+
+// Cartão: módulo-instrumento no `precision`, translúcido no `ambient` e editorial no `cockpit`.
+export const LOGIN_CARD_CLASS =
+  "flex flex-col gap-4 rounded-v2-card bg-v2-surface p-5 [@media(max-height:420px)]:gap-3 [@media(max-height:420px)]:p-4 precision:border precision:border-v2-border cockpit:border cockpit:border-v2-border";
+
+// Campo: 16 px de texto para o Safari não dar zoom no foco; fio em --v2-danger quando inválido.
+export const LOGIN_INPUT_CLASS = `min-h-11 w-full rounded-v2-control border border-v2-border bg-v2-control px-3 text-base text-v2-foreground placeholder:text-v2-muted aria-invalid:border-v2-danger disabled:opacity-50 ${V2_FOCUS_CLASS}`;
+
+// Botão principal: pílula no `ambient`; o toque encolhe em 150 ms, sem movimento com
+// `prefers-reduced-motion`.
+export const LOGIN_BUTTON_CLASS = `min-h-11 w-full rounded-v2-control bg-v2-accent px-4 font-semibold text-v2-on-accent transition-transform duration-150 active:scale-[0.96] motion-reduce:transition-none motion-reduce:duration-0 mouse:hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 ambient:rounded-full ${V2_FOCUS_CLASS}`;
+
+// Modo noturno no Cabine v2 (SPEC-72, docs/design.md "Modo noturno (Cabine v2)"): só a escada
+// --v2-night-*, sem acento, superfície nem fundo atmosférico. Na larga em paisagem, relógio à
+// esquerda e coluna lateral à direita; na estreita ou em retrato, uma coluna centrada. A larga
+// em paisagem é `min-[600px]:landscape:`, escrita por inteiro para o Tailwind encontrá-la.
+export const NIGHT_BODY_CLASS =
+  "flex flex-col items-center gap-4 min-[600px]:landscape:flex-row min-[600px]:landscape:gap-8";
+
+// Relógio dominante na fonte display da identidade.
+export const NIGHT_CLOCK_CLASS =
+  "font-v2-display text-[clamp(5rem,min(32vh,22vw),10rem)] leading-none whitespace-nowrap text-v2-night-foreground tabular-nums [font-weight:var(--v2-display-weight)] [letter-spacing:var(--v2-display-tracking)]";
+
+// Fio vertical entre o relógio e a coluna lateral, só no `precision` e na larga em paisagem.
+export const NIGHT_SEPARATOR_CLASS =
+  "hidden w-px self-stretch bg-v2-night-muted min-[600px]:landscape:precision:block";
+
+export const NIGHT_SIDE_CLASS =
+  "flex max-w-48 min-w-0 flex-col items-center gap-3 text-center min-[600px]:landscape:items-start min-[600px]:landscape:text-left";
+
+// Data: caixa alta nas três, com o espaçamento e a família de cada identidade.
+export const NIGHT_DATE_CLASS =
+  "text-xs font-semibold text-v2-night-muted uppercase precision:font-mono precision:tracking-[0.12em] ambient:tracking-[0.3em] cockpit:tracking-[0.08em]";

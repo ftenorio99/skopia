@@ -553,6 +553,31 @@ Sétimo painel no Cabine v2 por dentro (#71, SPEC-71). Mesmo embed oficial, `san
 - **Movimento:** nenhum fora do `<iframe>`.
 - **Contraste:** só pares já testados: texto v2 sobre canvas, atmosfera e superfície, `--v2-foreground` sobre `--v2-control`; alfinete, cantoneiras e ícone do vazio são decorativos. Nenhum token novo.
 
+### Painel Central de Atenção (Cabine v2)
+
+Oitavo painel, "Atenção" (#86, SPEC-86), já nascido no Cabine v2: quantas coisas do GitHub pedem o Fernando agora e quais são, com o que está em andamento e o que foi concluído nos últimos 7 dias a um toque. Consome o retrato de `GET /api/attention` (SPEC-84, SPEC-85) pela `getAttentionSource(repos)`; os repositórios vêm do servidor. Sem gráficos, métricas, avatares, filtro por repositório nem qualquer ação no GitHub além de abrir o link.
+
+- **Composição:** o esqueleto do Painel Tarefas (mesma grade, `container-type: size`, coluna lateral de `clamp(15rem, 32cqw, 17rem)` em paisagem e tudo empilhado em retrato). Código em `src/components/attention/`, `src/lib/attention/view.ts` e `src/lib/cabine-v2/classes.ts` (`ATTENTION_ITEM_CLASS`, `ATTENTION_TONE_CLASS`).
+- **Resumo "Precisa de você":** o total das seis categorias de atenção na fonte display (`clamp(32px, min(7cqw, 11cqh), 80px)`) com "pede você"/"pedem você", e uma contagem por linha: "Escalonadas", "Ação externa", "CI falhou", "Specs para aprovar", "Aguardando info", "PRs para revisar". Uma por linha, e não numa grade 2 × 3, para o rótulo nunca ser cortado (a caixa alta do `precision` não cabe em duas colunas em 667 × 375). Acima de 99, "99+". Sem retrato, sem números.
+- **Cores das categorias**, em três níveis e sempre com o rótulo escrito: escalonada, ação externa e CI falhou em `--v2-danger`; spec para aprovar, aguardando info e PR para revisar em `--v2-accent`; em andamento, concluída e zero em `--v2-muted` (traço do item em `--v2-border`). A cor vale para o número e o traço do resumo, o contorno e o texto da etiqueta e o traço do `precision`.
+- **Filtros:** "Atenção" (padrão), "Em andamento" e "Concluído", 44 px, com contagem e `aria-pressed`, no desenho dos filtros de Tarefas. No retrato ficam lado a lado, cada um com a largura do próprio texto. Trocar de filtro volta à página 1.
+- **Item:** o item inteiro é um link (`target="_blank"`, `rel="noopener noreferrer"`) para a página no GitHub, com nome acessível "<categoria>: <título>, <repositório> #<número>", mínimo de 48 px e foco de 3 px. Título em 14 px truncado (inteiro no `title`, sempre texto puro); detalhe em 12 px `--v2-muted` com a etiqueta (no singular; "Mergeado" no PR concluído, "Concluída" na issue), o repositório (sem o dono quando todos são do mesmo dono), o ícone de PR ou issue com `#número` e a idade ("há 3 h") em Atkinson Mono à direita. O item de CI da branch padrão não tem número.
+- **Barra de baixo:** paginação de 4 em 4 com os controles da Agenda à esquerda; à direita, "N repositório(s) sem acesso" (nomes no nome acessível e no `title`), "Lista cortada em <repo>", o `SourceStatus` v2, a mensagem em `--v2-danger` (limite com a hora em que o GitHub volta, sem botão) e "Tentar de novo" ou "Entrar".
+- **Vazios:** no lugar da lista, com o desenho do vazio de Tarefas: "Escolha os repositórios que a Central acompanha." com "Abrir Configurações" (`/settings#central-de-atencao`); token ausente ou recusado, com o ícone de alerta; "Nada pede você agora." com "Os itens que precisam de você aparecem aqui.", "Nada em andamento." e "Nada concluído nos últimos 7 dias.". Erro com cache mantém a lista.
+- **Expressão por identidade** (a árvore de acessibilidade é a mesma):
+
+| Elemento | `precision` | `ambient` | `cockpit` |
+| --- | --- | --- | --- |
+| Coluna lateral | módulo com fio, raio de 5 px; fio entre o resumo e os filtros | translúcido, raio de 24 px, sem fio | cartão com fio, raio de 18 px |
+| Total "pede você" | `--v2-accent`, barra de 3 px à esquerda | `--v2-foreground` | `--v2-foreground`, fio de 32 × 2 px acima |
+| Rótulos do resumo | caixa alta, Atkinson Mono | caixa normal | caixa normal |
+| Itens | fio, raio de 4 px, traço de 3 px na cor da categoria | translúcidos, raio de 16 px | superfície com fio, raio de 12 px |
+| Etiqueta da categoria | caixa alta, Atkinson Mono, raio de 2 px | pílula | raio de 6 px |
+
+- **Estados:** padrão, máximo ("99+", 32 páginas, títulos de 200 caracteres, todos os avisos), em andamento, concluído, nada pede você, sem repositórios, token recusado, repositório sem acesso, erro, erro com cache, limite e sessão encerrada, sem rolagem nem colisão nas 4 viewports. Capturas em `e2e/telas/central-de-atencao.spec.ts`; testes em `e2e/attention-cabine-v2.spec.ts`.
+- **Movimento:** nenhum.
+- **Contraste:** só pares já testados (texto v2, `--v2-danger` e `--v2-accent` sobre canvas e superfícies; `--v2-on-accent` sobre `--v2-accent` no filtro ativo). Nenhum token novo.
+
 ### Login (Cabine v2)
 
 `/login` no Cabine v2 (#72, SPEC-72). Mesma autenticação, POST nativo (SPEC-59), limite de 5 tentativas por 60 s, mensagens e SSR de antes; só a aparência muda. Código em `src/app/login/` e `src/lib/cabine-v2/classes.ts`.
@@ -620,3 +645,4 @@ A camada do modo noturno no Cabine v2 (#72, SPEC-72). Mesmo ciclo por horário, 
 - 2026-12-09: painel Spotify no Cabine v2 nas três identidades: capa protagonista, controles circulares, progresso vivo e diálogos de playlists e dispositivos (issue #66).
 - 2026-12-09: painel Mapa Windy no Cabine v2 nas três identidades: mapa protagonista em moldura discreta, nada sobre o mapa e barra de baixo como zona de swipe (issue #71).
 - 2026-12-09: login e modo noturno no Cabine v2 nas três identidades: cookie de identidade para o login, escada de baixo brilho por identidade com teto no `#8f8f8f` e relógio na fonte display (issue #72).
+- 2026-12-10: painel Central de Atenção no Cabine v2 nas três identidades: resumo "Precisa de você" por categoria, filtros, itens como link para o GitHub e avisos de repositório sem acesso e lista cortada (issue #86).

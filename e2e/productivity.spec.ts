@@ -100,10 +100,11 @@ test.describe("carrossel e configurações (CA11)", () => {
     });
     await page.goto("/");
     const dots = page.getByRole("button", { name: /^Ir para o painel/ });
-    await expect(dots).toHaveCount(7);
+    await expect(dots).toHaveCount(8);
     await expect(dots.nth(4)).toHaveAccessibleName("Ir para o painel Produtividade");
     await expect(dots.nth(5)).toHaveAccessibleName("Ir para o painel Spotify");
-    await expect(dots.last()).toHaveAccessibleName("Ir para o painel Mapa Windy");
+    await expect(dots.nth(6)).toHaveAccessibleName("Ir para o painel Mapa Windy");
+    await expect(dots.last()).toHaveAccessibleName("Ir para o painel Atenção");
 
     await page.goto("/settings");
     await page.getByRole("button", { name: "Subir Produtividade" }).click();
@@ -124,7 +125,7 @@ test.describe("carrossel e configurações (CA11)", () => {
       page.getByRole("status").filter({ hasText: "Preferências salvas." }),
     ).toBeVisible();
     await page.goto("/");
-    await expect(dots).toHaveCount(6);
+    await expect(dots).toHaveCount(7);
     await expect(page.getByRole("button", { name: "Ir para o painel Produtividade" })).toHaveCount(
       0,
     );

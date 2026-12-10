@@ -142,7 +142,7 @@ test.describe("com mouse", () => {
     const region = page.getByRole("region", { name: "Mapa Windy" });
     const retry = region.getByRole("button", { name: "Tentar novamente" });
     const openExternal = region.getByRole("link", { name: "Abrir no Windy" });
-    const settings = page.getByRole("link", { name: "Configurações" });
+    const settings = page.getByRole("link", { name: "Configurações", exact: true });
     const prev = page.getByRole("button", { name: "Painel anterior" });
 
     for (const locator of [retry, openExternal, settings, prev]) {
@@ -186,7 +186,7 @@ for (const viewport of [
     const region = page.getByRole("region", { name: "Mapa Windy" });
     const retry = region.getByRole("button", { name: "Tentar novamente" });
     const openExternal = region.getByRole("link", { name: "Abrir no Windy" });
-    const settings = page.getByRole("link", { name: "Configurações" });
+    const settings = page.getByRole("link", { name: "Configurações", exact: true });
     // Em toque não há setas (SPEC-64): o controle externo de navegação é o indicador.
     const prev = page.getByRole("button", { name: "Ir para o painel Spotify" });
     const iframe = region.getByTitle("Mapa meteorológico Windy");
@@ -238,7 +238,7 @@ for (const viewport of [
     const alert = region.getByRole("alert");
     const retry = region.getByRole("button", { name: "Tentar novamente" });
     const openExternal = region.getByRole("link", { name: "Abrir no Windy" });
-    const settings = page.getByRole("link", { name: "Configurações" });
+    const settings = page.getByRole("link", { name: "Configurações", exact: true });
     const iframe = region.getByTitle("Mapa meteorológico Windy");
 
     await expect(alert).toBeVisible();

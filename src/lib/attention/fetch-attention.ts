@@ -22,12 +22,15 @@ export class AttentionFetchError extends Error {
   readonly code: string;
   /** Segundos até o GitHub liberar, quando o código é `rate_limited`. */
   readonly retryAfterSeconds: number | null;
+  /** Instante (ms) em que o GitHub volta a responder, para o painel mostrar a hora. */
+  readonly retryAt: number | null;
 
-  constructor(code: string, retryAfterSeconds: number | null = null) {
+  constructor(code: string, retryAfterSeconds: number | null = null, now = Date.now()) {
     super(`Falha ao buscar a Central de Atenção: ${code}`);
     this.name = "AttentionFetchError";
     this.code = code;
     this.retryAfterSeconds = retryAfterSeconds;
+    this.retryAt = retryAfterSeconds === null ? null : now + retryAfterSeconds * 1000;
   }
 }
 

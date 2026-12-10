@@ -28,7 +28,7 @@ async function landscape(page: Page, testInfo: TestInfo) {
 }
 
 function agenda(page: Page) {
-  return page.locator('[aria-label="2 de 7: Agenda"]');
+  return page.locator('[aria-label="2 de 8: Agenda"]');
 }
 
 async function openAgenda(page: Page) {

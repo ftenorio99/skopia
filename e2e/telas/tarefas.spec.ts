@@ -27,7 +27,7 @@ async function landscape(page: Page, testInfo: TestInfo) {
 }
 
 function tasks(page: Page) {
-  return page.locator('[aria-label="3 de 7: Tarefas"]');
+  return page.locator('[aria-label="3 de 8: Tarefas"]');
 }
 
 async function openTasks(page: Page) {

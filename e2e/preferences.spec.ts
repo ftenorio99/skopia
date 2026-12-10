@@ -53,7 +53,7 @@ test("sem preferências, / abre em tema escuro, cor verde e painéis padrão, se
   });
   expect((await htmlState(page)).classes).toContain("dark");
   await expect(page.getByRole("region", { name: "Hoje" })).toBeInViewport();
-  await expect(page.getByRole("button", { name: /^Ir para o painel/ })).toHaveCount(7);
+  await expect(page.getByRole("button", { name: /^Ir para o painel/ })).toHaveCount(8);
   await expect(preferenceAlert(page)).toHaveCount(0);
 });
 
@@ -61,7 +61,7 @@ test("Configurações leva a /settings, com Voltar e Sair, todos com alvo de 44 
   page,
 }) => {
   await page.goto("/");
-  const settings = page.getByRole("link", { name: "Configurações" });
+  const settings = page.getByRole("link", { name: "Configurações", exact: true });
   await expectMinTarget(page, settings);
   await expect(page.getByRole("button", { name: "Sair" })).toHaveCount(0);
 
@@ -106,7 +106,16 @@ test("salvar grava as preferências, aplica tema e cor sem recarregar e / segue 
       theme: "light",
       accent: "blue",
       panels: {
-        order: ["tasks", "today", "agenda", "weather", "productivity", "spotify", "windy"],
+        order: [
+          "tasks",
+          "today",
+          "agenda",
+          "weather",
+          "productivity",
+          "spotify",
+          "windy",
+          "attention",
+        ],
         hidden: ["agenda"],
         initial: "today",
       },
@@ -116,7 +125,7 @@ test("salvar grava as preferências, aplica tema e cor sem recarregar e / segue 
 
   await page.getByRole("link", { name: "Voltar" }).click();
   await expect(page).toHaveURL("/");
-  await expect(page.getByRole("button", { name: /^Ir para o painel/ })).toHaveCount(6);
+  await expect(page.getByRole("button", { name: /^Ir para o painel/ })).toHaveCount(7);
   expect(
     await page
       .getByRole("button", { name: /^Ir para o painel/ })
@@ -128,6 +137,7 @@ test("salvar grava as preferências, aplica tema e cor sem recarregar e / segue 
     "Ir para o painel Produtividade",
     "Ir para o painel Spotify",
     "Ir para o painel Mapa Windy",
+    "Ir para o painel Atenção",
   ]);
   await expect.poll(() => currentDot(page)).toBe("Ir para o painel Hoje");
   await expect(page.getByRole("region", { name: "Hoje" })).toBeInViewport();
@@ -209,7 +219,7 @@ test("tema inválido no banco: padrão no tema, cor salva, alerta e / navegável
   await page.getByRole("button", { name: "Ir para o painel Agenda" }).click();
   await expect.poll(() => currentDot(page)).toBe("Ir para o painel Agenda");
 
-  await preferenceAlert(page).getByRole("link", { name: "Configurações" }).click();
+  await preferenceAlert(page).getByRole("link", { name: "Configurações", exact: true }).click();
   await expect(page).toHaveURL("/settings");
 });
 
@@ -234,7 +244,16 @@ test("com campos inválidos, /settings vem com o padrão e salvar faz o alerta s
       theme: "light",
       accent: "identity",
       panels: {
-        order: ["today", "agenda", "tasks", "weather", "productivity", "spotify", "windy"],
+        order: [
+          "today",
+          "agenda",
+          "tasks",
+          "weather",
+          "productivity",
+          "spotify",
+          "windy",
+          "attention",
+        ],
         hidden: [],
         initial: "today",
       },
@@ -290,7 +309,7 @@ test("Subir e Descer ficam desabilitados nas pontas e têm alvo de 44 px (CA13)"
   await page.goto("/settings");
 
   await expect(page.getByRole("button", { name: "Subir Hoje" })).toBeDisabled();
-  await expect(page.getByRole("button", { name: "Descer Mapa Windy" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Descer Atenção" })).toBeDisabled();
   for (const title of [
     "Hoje",
     "Agenda",
@@ -299,6 +318,7 @@ test("Subir e Descer ficam desabilitados nas pontas e têm alvo de 44 px (CA13)"
     "Produtividade",
     "Spotify",
     "Mapa Windy",
+    "Atenção",
   ]) {
     await expectMinTarget(page, page.getByRole("button", { name: `Subir ${title}` }));
     await expectMinTarget(page, page.getByRole("button", { name: `Descer ${title}` }));

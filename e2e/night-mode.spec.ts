@@ -212,7 +212,9 @@ test("Configurações liga e desliga o modo noturno, com alvos de 44 px (CA15)",
   await saveNight(page, { enabled: true, start: "22:00", end: "06:00" });
   await page.goto("/");
   await expect(nightRegion(page)).toBeVisible();
-  await expectMinTarget(nightRegion(page).getByRole("link", { name: "Configurações" }));
+  await expectMinTarget(
+    nightRegion(page).getByRole("link", { name: "Configurações", exact: true }),
+  );
 
   await saveNight(page, { enabled: false, start: "22:00", end: "06:00" });
   await page.goto("/");
@@ -352,7 +354,7 @@ test("com a camada ativa, as setas não trocam o painel escondido; ao sair, volt
   await page.goto("/");
   await expect(nightRegion(page)).toBeVisible();
 
-  const today = page.locator('[aria-label="1 de 7: Hoje"]');
+  const today = page.locator('[aria-label="1 de 8: Hoje"]');
   expect(await today.getAttribute("inert")).toBeNull();
   await page.keyboard.press("ArrowRight");
   expect(await today.getAttribute("inert")).toBeNull();

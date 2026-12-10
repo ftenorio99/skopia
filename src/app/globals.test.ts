@@ -318,6 +318,8 @@ const V2_ALLOWED = [
   /^src\/components\/spotify\//,
   // SPEC-71: painel Mapa Windy.
   /^src\/components\/windy-map\//,
+  // SPEC-86: painel Central de Atenção.
+  /^src\/components\/attention\//,
   // SPEC-72: login e modo noturno.
   /^src\/app\/login\//,
   /^src\/components\/night-mode\//,
@@ -389,6 +391,29 @@ test("o painel Tarefas não usa mais utilitários do Cabine atual nem o GHOST_LI
 });
 
 // SPEC-67 (CA11): o painel Clima e os ícones dele também deixam o Cabine atual.
+const ATTENTION_V2_FILES = [
+  "src/components/attention/attention-panel.tsx",
+  "src/components/attention/attention-summary.tsx",
+  "src/components/attention/attention-filters.tsx",
+  "src/components/attention/attention-list.tsx",
+  "src/components/attention/attention-item.tsx",
+  "src/components/attention/attention-empty.tsx",
+];
+
+test("o painel Central de Atenção usa só o Cabine v2 (SPEC-86)", () => {
+  const offenders = ATTENTION_V2_FILES.flatMap((path) => {
+    const source = readFileSync(resolve(process.cwd(), path), "utf8").replaceAll(
+      "V2_GHOST_LINK_CLASS",
+      "",
+    );
+    return [...source.matchAll(TASKS_V1_UTILITIES)].map((match) => `${path}: ${match[0]}`);
+  });
+  expect(offenders).toEqual([]);
+  expect(readFileSync(resolve(process.cwd(), ATTENTION_V2_FILES[0]), "utf8")).toContain(
+    'palette="v2"',
+  );
+});
+
 const WEATHER_V2_FILES = [
   "src/components/weather/weather-panel.tsx",
   "src/components/weather/weather-glyph.tsx",

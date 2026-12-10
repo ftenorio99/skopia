@@ -16,7 +16,7 @@ Um oitavo painel, "Atenção", mostra de relance quantas coisas pedem o Fernando
 2. **Composição** (mesma grade do Painel Tarefas, `container-type: size`):
    - **paisagem:** coluna lateral à esquerda com o resumo e os três filtros; à direita a lista e a barra de baixo;
    - **retrato:** resumo, filtros lado a lado, lista e barra, empilhados.
-3. **Resumo "Precisa de você"** (grupo com esse nome acessível): o total das seis categorias de atenção (`escalated`, `external_action`, `ci_failed`, `spec_awaiting_approval`, `awaiting_info`, `ready_for_review`) na fonte display, seguido de "pede você" / "pedem você", e uma grade 2 × 3 com a contagem de cada uma: "Escalonadas", "Ação externa", "CI falhou", "Specs para aprovar", "Aguardando info", "PRs para revisar". Contagens maiores que zero de `escalated`, `external_action` e `ci_failed` em `--v2-danger`; das outras três em `--v2-accent`; zero em `--v2-muted`. Cada número tem um traço decorativo na mesma cor, e o rótulo escrito, para não depender só da cor.
+3. **Resumo "Precisa de você"** (grupo com esse nome acessível): o total das seis categorias de atenção (`escalated`, `external_action`, `ci_failed`, `spec_awaiting_approval`, `awaiting_info`, `ready_for_review`) na fonte display, seguido de "pede você" / "pedem você", e a contagem de cada uma, uma por linha: "Escalonadas", "Ação externa", "CI falhou", "Specs para aprovar", "Aguardando info", "PRs para revisar". Contagens maiores que zero de `escalated`, `external_action` e `ci_failed` em `--v2-danger`; das outras três em `--v2-accent`; zero em `--v2-muted`. Cada número tem um traço decorativo na mesma cor, e o rótulo escrito, para não depender só da cor.
 4. **Filtros** (botões de 44 px com rótulo e contagem, `aria-pressed`): "Atenção" (as seis categorias, padrão), "Em andamento" (`in_progress`) e "Concluído" (`done`, últimos 7 dias). O filtro escolhido vale enquanto o painel está montado.
 5. **Lista:** 4 itens por página, sem rolagem (paginação com os controles da Agenda, como Tarefas). No filtro "Atenção", na ordem do retrato (categoria, depois o mais recente). Cada item:
    - etiqueta da categoria (o mesmo texto do resumo, no singular: "Escalonada", "Ação externa", "CI falhou", "Spec para aprovar", "Aguardando info", "PR para revisar", "Em andamento", "Concluída"/"Mergeado"), com contorno na cor da categoria;
@@ -114,3 +114,4 @@ Estados: padrão (as seis categorias com itens), máximo (títulos de 200 caract
 
 ## Histórico
 - 2026-12-10: criação.
+- 2026-12-10: na implementação, o resumo passou de grade 2 × 3 para uma contagem por linha: em duas colunas, os rótulos ("Specs para aprovar", em caixa alta no `precision`) eram cortados em 667 × 375.

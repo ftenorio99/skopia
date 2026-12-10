@@ -235,7 +235,7 @@ test("indicadores com alvo de 44 px, ponto de 6 px em --v2-muted e pílula de 16
   );
   await expect.poll(async () => (await marks())[3].width).toBe(16);
   const all = await marks();
-  expect(all).toHaveLength(7);
+  expect(all).toHaveLength(8);
   all.forEach((mark, position) => {
     if (position === 3) {
       expect(mark).toEqual({ width: 16, height: 6, color: accent, current: "true" });
@@ -302,7 +302,7 @@ test("com mouse e viewport larga, as setas aparecem sem hover, navegam e param n
       await expect(previous).toBeDisabled();
       await next.click();
       await expect(brand(page)).toHaveText("skopia · Agenda");
-      await page.getByRole("button", { name: "Ir para o painel Mapa Windy" }).click();
+      await page.getByRole("button", { name: "Ir para o painel Atenção" }).click();
       await expect(next).toBeDisabled();
     } finally {
       await context.close();

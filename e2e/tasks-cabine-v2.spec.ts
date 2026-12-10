@@ -87,7 +87,7 @@ const MAXIMUM: KairoState = {
 };
 
 function panel(page: Page) {
-  return page.locator('[aria-label="3 de 7: Tarefas"] > div');
+  return page.locator('[aria-label="3 de 8: Tarefas"] > div');
 }
 
 const filter = (page: Page, name: string) =>
@@ -102,7 +102,7 @@ const retry = (page: Page) => panel(page).getByRole("button", { name: "Tentar de
 async function openTasks(page: Page) {
   await page.goto("/");
   await page.getByRole("button", { name: "Ir para o painel Tarefas" }).click();
-  await expect(page.locator('[aria-label="3 de 7: Tarefas"]')).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('[aria-label="3 de 8: Tarefas"]')).toBeInViewport({ ratio: 1 });
   await expect(panel(page).getByRole("status")).not.toHaveText("Carregando…");
   await page.evaluate(() => document.fonts.ready);
 }

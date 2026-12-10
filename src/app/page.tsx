@@ -25,7 +25,12 @@ export default async function Home({
   ]);
   const windyEmbedUrl = readWindyEmbedUrl();
   const { panels, initialIndex } = resolvePanels(
-    buildPanelRegistry(preferences.clocks, preferences.weatherLocation, windyEmbedUrl),
+    buildPanelRegistry(
+      preferences.clocks,
+      preferences.weatherLocation,
+      windyEmbedUrl,
+      preferences.attentionRepos,
+    ),
     preferences.panels,
   );
   const e2eFailPanel =

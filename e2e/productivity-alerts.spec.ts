@@ -240,7 +240,9 @@ test("aviso discreto global fora do painel com Abrir e Fechar e conclusão simul
 
   await page.getByRole("button", { name: "Abrir" }).click();
   await expect(page.getByRole("region", { name: "Produtividade" })).toBeInViewport({ ratio: 1 });
-  await expect(page.getByText("Concluído", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Produtividade" }).getByText("Concluído", { exact: true }),
+  ).toBeVisible();
 });
 
 test("botão Fechar do aviso global oculta o aviso sem alterar o estado no servidor (CA9)", async ({

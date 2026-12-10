@@ -1,4 +1,5 @@
 import { AgendaPanel } from "@/components/agenda/agenda-panel";
+import { AttentionPanel } from "@/components/attention/attention-panel";
 import type { Panel } from "@/components/carousel/carousel";
 import { ProductivityPanel } from "@/components/productivity/productivity-panel";
 import { SpotifyPanel } from "@/components/spotify/spotify-panel";
@@ -17,6 +18,7 @@ export function buildPanelRegistry(
   clocks: ClockConfig[] = [],
   weatherLocation: WeatherLocation | null = null,
   windyEmbedUrl: string = DEFAULT_WINDY_EMBED_URL,
+  attentionRepos: readonly string[] = [],
 ): Panel[] {
   return [
     {
@@ -34,6 +36,7 @@ export function buildPanelRegistry(
       title: "Mapa Windy",
       content: <WindyMapPanel location={weatherLocation} embedBaseUrl={windyEmbedUrl} />,
     },
+    { id: "attention", title: "Atenção", content: <AttentionPanel repos={attentionRepos} /> },
   ];
 }
 

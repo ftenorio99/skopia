@@ -28,7 +28,7 @@ test.afterAll(async () => {
 test("erro-painel-carrossel padrao", async ({ page }, testInfo) => {
   await page.goto("/?panel=weather&e2eFailPanel=weather");
 
-  const weatherGroup = page.locator('[aria-label="4 de 7: Clima"]');
+  const weatherGroup = page.locator('[aria-label="4 de 8: Clima"]');
   await expect(weatherGroup).toBeInViewport({ ratio: 1 });
   await expect(weatherGroup.getByRole("alert")).toBeVisible();
   await expect(weatherGroup.getByText("Erro ao exibir este painel.")).toBeVisible();

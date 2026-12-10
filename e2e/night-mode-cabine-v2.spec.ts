@@ -117,7 +117,7 @@ async function expectLayout(
 ) {
   const time = region(page).locator("time");
   const side = region(page).getByTestId("night-side");
-  const link = region(page).getByRole("link", { name: "Configurações" });
+  const link = region(page).getByRole("link", { name: "Configurações", exact: true });
 
   const metrics = await region(page).evaluate((root) => {
     const time = root.querySelector("time")!;
@@ -247,7 +247,7 @@ test("expressão por identidade, mesma árvore de acessibilidade e foco no link 
     expect(dateStyle.transform).toBe("uppercase");
     expect(dateStyle.spacing).toBeCloseTo(spacing[identity], 1);
 
-    const link = region(page).getByRole("link", { name: "Configurações" });
+    const link = region(page).getByRole("link", { name: "Configurações", exact: true });
     await link.focus();
     await page.keyboard.press("Shift+Tab");
     await page.keyboard.press("Tab");

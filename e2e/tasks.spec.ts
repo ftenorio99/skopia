@@ -47,7 +47,7 @@ const upcomingTasks = (total: number) =>
   );
 
 function tasksPanel(page: Page) {
-  return page.locator('[aria-label="3 de 7: Tarefas"]');
+  return page.locator('[aria-label="3 de 8: Tarefas"]');
 }
 
 async function openTasks(page: Page) {
@@ -170,10 +170,10 @@ test.describe("com mouse", () => {
       page.getByRole("button", { name: "Painel anterior" }),
       page.getByRole("button", { name: "Próximo painel" }),
       ...(await page.getByRole("button", { name: /^Ir para o painel/ }).all()),
-      page.getByRole("link", { name: "Configurações" }),
+      page.getByRole("link", { name: "Configurações", exact: true }),
     ];
     expect(content).toHaveLength(13);
-    expect(controls).toHaveLength(10);
+    expect(controls).toHaveLength(11);
 
     for (const element of content) {
       const bounds = await box(element);
@@ -224,7 +224,7 @@ test.describe("em retrato, 390 px de largura", () => {
     // Na viewport estreita, o shell não tem setas (SPEC-64).
     const controls = [
       ...(await page.getByRole("button", { name: /^Ir para o painel/ }).all()),
-      page.getByRole("link", { name: "Configurações" }),
+      page.getByRole("link", { name: "Configurações", exact: true }),
     ];
     for (const element of [status(page), alert(page), retry(page)]) {
       const bounds = await box(element);
@@ -245,7 +245,7 @@ test("só busca no kairo com o painel Tarefas na tela (CA17)", async ({ page }) 
   });
   await setKairoState(SAMPLE);
   await page.goto("/", { waitUntil: "networkidle" });
-  await expect(page.locator('[aria-label="2 de 7: Agenda"]')).toBeInViewport();
+  await expect(page.locator('[aria-label="2 de 8: Agenda"]')).toBeInViewport();
   await page.clock.fastForward(INTERVAL_MS * 3);
   expect(
     (await kairoCalls()).filter(

@@ -149,7 +149,9 @@ test.describe("geometria com mouse", () => {
       await openSpotifyPanel(page);
 
       const region = spotifyRegion(page);
-      const settingsBox = (await page.getByRole("link", { name: "Configurações" }).boundingBox())!;
+      const settingsBox = (await page
+        .getByRole("link", { name: "Configurações", exact: true })
+        .boundingBox())!;
       const arrowBoxes = await page
         .getByRole("button", { name: /^(Painel anterior|Próximo painel)$/ })
         .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON() as Rect));

@@ -75,7 +75,7 @@ async function maximumKairo(eventsStatus?: number) {
 async function openAgenda(page: Page) {
   await page.goto("/");
   await page.getByRole("button", { name: "Ir para o painel Agenda" }).click();
-  await expect(page.locator('[aria-label="2 de 7: Agenda"]')).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('[aria-label="2 de 8: Agenda"]')).toBeInViewport({ ratio: 1 });
   await expect(agenda(page).getByRole("status")).not.toHaveText("Carregando…");
   await page.evaluate(() => document.fonts.ready);
 }

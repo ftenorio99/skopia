@@ -79,6 +79,31 @@ export const TASKS_COMPLETE_CLASS = {
 export const TASKS_EMPTY_CLASS =
   "flex min-h-44 flex-col items-center justify-center gap-1.5 rounded-v2-card px-4 text-center precision:border precision:border-dashed precision:border-v2-border ambient:bg-v2-surface cockpit:border cockpit:border-v2-border cockpit:bg-v2-surface";
 
+// Painel Central de Atenção no Cabine v2 (SPEC-86, docs/design.md "Painel Central de Atenção"):
+// o esqueleto do Painel Tarefas (coluna lateral, filtros, item, etiqueta, vazio), com o item
+// inteiro como link para o GitHub.
+export const ATTENTION_ITEM_CLASS = `${TASKS_ITEM_CLASS} flex-nowrap mouse:hover:bg-v2-surface-raised ${V2_FOCUS_CLASS}`;
+
+// Cor da categoria em três níveis: texto e contorno da etiqueta, traço do `precision` e número
+// do resumo. Classes inteiras, para o Tailwind gerá-las.
+export const ATTENTION_TONE_CLASS = {
+  danger: {
+    tag: "text-v2-danger inset-ring-v2-danger",
+    bar: "bg-v2-danger",
+    count: "text-v2-danger",
+  },
+  accent: {
+    tag: "text-v2-accent inset-ring-v2-accent",
+    bar: "bg-v2-accent",
+    count: "text-v2-accent",
+  },
+  neutral: {
+    tag: "text-v2-muted inset-ring-v2-border",
+    bar: "bg-v2-border",
+    count: "text-v2-muted",
+  },
+} as const;
+
 // Painel Clima no Cabine v2 (SPEC-67, docs/design.md "Painel Clima"), com as mesmas variantes
 // de identidade do Hoje, da Agenda e de Tarefas.
 

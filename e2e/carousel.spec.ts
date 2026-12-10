@@ -6,7 +6,16 @@ import { clearPreferences, closeDb } from "./db";
 // tela só aparecem com mouse (SPEC-64): os testes que as usam rodam sem toque, onde o Chromium
 // responde `(hover: hover) and (pointer: fine)`.
 
-const TITLES = ["Hoje", "Agenda", "Tarefas", "Clima", "Produtividade", "Spotify", "Mapa Windy"];
+const TITLES = [
+  "Hoje",
+  "Agenda",
+  "Tarefas",
+  "Clima",
+  "Produtividade",
+  "Spotify",
+  "Mapa Windy",
+  "Atenção",
+];
 
 function panel(page: Page, position: number) {
   return page.locator(`[aria-label="${position + 1} de ${TITLES.length}: ${TITLES[position]}"]`);
@@ -66,7 +75,7 @@ test.afterAll(async () => {
 test("abre no painel Hoje, um painel por tela, sem rolagem", async ({ page }) => {
   await expect(page.getByRole("region", { name: "Painéis" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Hoje" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Configurações" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Configurações", exact: true })).toBeVisible();
   await expectCurrent(page, 0);
 
   const current = await panel(page, 0).boundingBox();
@@ -127,8 +136,8 @@ test.describe("com mouse", () => {
 
   test("as setas ficam desabilitadas nas pontas", async ({ page }) => {
     await expect(page.getByRole("button", { name: "Painel anterior" })).toBeDisabled();
-    await page.getByRole("button", { name: "Ir para o painel Mapa Windy" }).click();
-    await expectCurrent(page, 6);
+    await page.getByRole("button", { name: "Ir para o painel Atenção" }).click();
+    await expectCurrent(page, 7);
     await expect(page.getByRole("button", { name: "Próximo painel" })).toBeDisabled();
   });
 });
@@ -146,11 +155,11 @@ test("para nas duas pontas", async ({ page }) => {
   await swipe(panel(page, 0), 200);
   await expectCurrent(page, 0);
 
-  await page.getByRole("button", { name: "Ir para o painel Mapa Windy" }).click();
-  await expectCurrent(page, 6);
+  await page.getByRole("button", { name: "Ir para o painel Atenção" }).click();
+  await expectCurrent(page, 7);
   await page.keyboard.press("ArrowRight");
-  await swipe(panel(page, 6), -200);
-  await expectCurrent(page, 6);
+  await swipe(panel(page, 7), -200);
+  await expectCurrent(page, 7);
 });
 
 type Box = { x: number; y: number; width: number; height: number };
@@ -220,7 +229,9 @@ test.describe("isolamento de falhas por painel (SPEC-50)", () => {
     const cardBox = await alert.boundingBox();
     const prevArrowBox = await page.getByRole("button", { name: "Painel anterior" }).boundingBox();
     const nextArrowBox = await page.getByRole("button", { name: "Próximo painel" }).boundingBox();
-    const settingsBox = await page.getByRole("link", { name: "Configurações" }).boundingBox();
+    const settingsBox = await page
+      .getByRole("link", { name: "Configurações", exact: true })
+      .boundingBox();
     const weatherDotBox = await page
       .getByRole("button", { name: "Ir para o painel Clima" })
       .boundingBox();
@@ -232,7 +243,7 @@ test.describe("isolamento de falhas por painel (SPEC-50)", () => {
     expect(overlaps(cardBox!, weatherDotBox!)).toBe(false);
 
     // CA6: navegação intacta por setas, teclado, swipe e pontos, além do link Configurações.
-    await expect(page.getByRole("link", { name: "Configurações" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Configurações", exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Painel anterior" }).click();
     await expectCurrent(page, 2);
     await expect(panel(page, 2).getByRole("button", { name: /^Próximas/ })).toBeInViewport();

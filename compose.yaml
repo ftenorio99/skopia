@@ -61,6 +61,9 @@ services:
       SPOTIFY_TOKEN_ENCRYPTION_KEY: ${SPOTIFY_TOKEN_ENCRYPTION_KEY:-}
       SPOTIFY_ACCOUNTS_URL: ${SPOTIFY_ACCOUNTS_URL:-}
       SPOTIFY_API_URL: ${SPOTIFY_API_URL:-}
+      # GitHub só leitura (ADR 0006, SPEC-84): vazias, só a Central de Atenção falha.
+      GITHUB_READ_TOKEN: ${GITHUB_READ_TOKEN:-}
+      GITHUB_API_URL: ${GITHUB_API_URL:-}
     ports:
       - "127.0.0.1:3000:3000"
     depends_on:

@@ -19,6 +19,7 @@ const FIELDS: Record<InvalidField, { name: string; fallback: string }> = {
     name: "Produtividade",
     fallback: "visual e som, sem notificações do navegador",
   },
+  attentionRepos: { name: "Central de Atenção", fallback: "nenhum repositório" },
 };
 
 // Alerta de preferência inválida: uma linha por campo, num único role="alert", fixo logo abaixo

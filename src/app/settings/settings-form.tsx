@@ -37,6 +37,7 @@ import {
   type ProductivityAlertMode,
   type ProductivityAlertsConfig,
 } from "@/lib/preferences/productivity-alerts";
+import { MAX_ATTENTION_REPOS } from "@/lib/preferences/attention-repos";
 import {
   MAX_WEATHER_LOCATION_NAME_LENGTH,
   type WeatherLocation,
@@ -70,6 +71,8 @@ export type SettingsFormProps = {
   nightMode?: NightModeConfig;
   pomodoroDurations?: PomodoroDurations;
   productivityAlerts?: ProductivityAlertsConfig;
+  // Repositórios da Central de Atenção (SPEC-85), um `dono/nome` por item.
+  attentionRepos?: string[];
   action: (state: SaveState, formData: FormData) => Promise<SaveState>;
 };
 
@@ -163,6 +166,10 @@ export function SettingsForm(props: SettingsFormProps) {
   const savedAlerts = props.productivityAlerts ?? DEFAULT_PRODUCTIVITY_ALERTS;
   const [alertMode, setAlertMode] = useState<ProductivityAlertMode>(savedAlerts.alertMode);
   const [notifyOnComplete, setNotifyOnComplete] = useState(savedAlerts.notifyOnComplete);
+  // Texto livre, um por linha: o servidor normaliza e valida (SPEC-85).
+  const [attentionRepos, setAttentionRepos] = useState(() =>
+    (props.attentionRepos ?? []).join("\n"),
+  );
   const detectedAudio = useSyncExternalStore(
     subscribeNoop,
     getAudioStatus,
@@ -668,6 +675,31 @@ export function SettingsForm(props: SettingsFormProps) {
               {NOTIFICATION_STATUS_LABELS[notificationStatus]}
             </p>
           </div>
+        </div>
+      </fieldset>
+
+      <fieldset id="central-de-atencao" className="scroll-mt-4">
+        <legend className={LEGEND_CLASS}>Central de Atenção</legend>
+        <div className="flex flex-col gap-2 rounded-v2-card border border-v2-border bg-v2-surface p-3">
+          <label htmlFor="attention-repos" className={FIELD_LABEL_CLASS}>
+            Repositórios (um por linha, dono/nome)
+          </label>
+          <textarea
+            id="attention-repos"
+            name="attentionRepos"
+            rows={4}
+            value={attentionRepos}
+            onChange={(event) => setAttentionRepos(event.target.value)}
+            aria-describedby="attention-repos-help"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            placeholder="ftenorio99/skopia"
+            className={`${INPUT_CLASS} min-h-24 resize-y py-2 font-mono`}
+          />
+          <p id="attention-repos-help" className="text-xs text-v2-muted">
+            Até {MAX_ATTENTION_REPOS}. O token de leitura fica no servidor.
+          </p>
         </div>
       </fieldset>
 

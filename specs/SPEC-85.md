@@ -1,7 +1,7 @@
 # SPEC-85: Repositórios monitorados nas Configurações e fonte da Central de Atenção no runtime, com cache, limite do GitHub e dados desatualizados
 
 **Issue:** #85 · **PRD:** F14, F11, F12 (item 26 do fatiamento, M8) · **Fonte do escopo:** — · **Classe:** implementacao-simples · **Tamanho:** M
-**Status:** rascunho · **Atualizada em:** 2026-12-10
+**Status:** aprovada · **Atualizada em:** 2026-12-10
 
 ## Contexto
 A #84 (SPEC-84) entrega `getAttentionSnapshot(repos)`, que lê até 10 repositórios do GitHub e devolve um retrato classificado. Falta de onde vem a lista, como o navegador chega ao retrato e com que frequência. O PRD deixou para esta spec o conjunto inicial de repositórios e a frequência de atualização, e manda tratar limite do GitHub, indisponibilidade e dados desatualizados pela F11 (runtime do ADR 0004, com estados e cache de leitura).
@@ -15,7 +15,7 @@ O Fernando escolhe nas Configurações quais repositórios a Central de Atençã
 
 ## Comportamento esperado
 1. **Preferência `attentionRepos`:** lista de 0 a 10 repositórios `dono/nome` (letras, números, `-`, `_` e `.`, como o GitHub aceita), sem repetidos (comparação sem diferenciar maiúsculas), guardada em coluna `jsonb` nova de `user_preferences` (migração aditiva `0009`). Valor ausente ou inválido no banco vira lista vazia ao ler, sem quebrar as outras preferências. **Sem conjunto inicial fixo no código:** começa vazia e o Fernando preenche.
-2. **Configurações:** um `fieldset` "Central de Atenção" em `/settings`, depois de "Produtividade", com um `textarea` "Repositórios (um por linha, dono/nome)" e o texto de ajuda "Até 10. O token de leitura fica no servidor." Ao salvar: linhas vazias e espaços nas pontas são ignorados; `https://github.com/dono/nome` colado vira `dono/nome`; linha inválida, repetida ou acima de 10 recusa o envio com a mensagem no campo (`aria-invalid` e `aria-describedby`, como os outros campos), sem perder o que foi digitado e sem mexer nas outras preferências. No Cabine v2, com as classes de `src/lib/cabine-v2/classes.ts`.
+2. **Configurações:** um `fieldset` "Central de Atenção" em `/settings`, depois de "Produtividade", com um `textarea` "Repositórios (um por linha, dono/nome)" e o texto de ajuda "Até 10. O token de leitura fica no servidor." Ao salvar: linhas vazias e espaços nas pontas são ignorados; `https://github.com/dono/nome` colado vira `dono/nome`; linha inválida, repetida ou acima de 10 recusa o envio com a mensagem de erro do formulário (como os outros campos), com o `aria-describedby` do texto de ajuda no campo, sem perder o que foi digitado e sem mexer nas outras preferências. No Cabine v2, com as classes de `src/lib/cabine-v2/classes.ts`.
 3. **Rota `GET /api/attention` (ADR 0006/0007):** `requireSession()`; lê `attentionRepos`; lista vazia responde `200` com retrato vazio e `repos: []` (o painel mostra "Escolha os repositórios", sem chamar o GitHub); senão chama `getAttentionSnapshot` com o `request.signal` e responde `200` com o retrato. Falhas pela tabela do ADR 0007:
 
    | `GitHubError` | Status | `error` |
@@ -101,3 +101,4 @@ Só o campo novo em `/settings`. Estados: vazio, preenchido, erro de validação
 
 ## Histórico
 - 2026-12-10: criação.
+- 2026-12-10: mudança (alterar) na implementação — a recusa do campo aparece na mensagem de erro do formulário (`role="alert"`, "Não foi possível salvar: …"), como todos os outros campos de `/settings`, em vez de `aria-invalid` no próprio campo, que o formulário não usa; o `textarea` controlado preserva o texto. As capturas seguem o gate atual de `e2e/telas` (celular e computador, estados padrão, identidades, tema claro e erro do campo). CAs: alterados CA3 e CA11.

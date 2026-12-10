@@ -113,6 +113,9 @@ export const userPreferences = pgTable("user_preferences", {
   // Identidade visual do Cabine v2: "precision" | "ambient" | "cockpit" (SPEC-63, ADR 0008),
   // validada em src/lib/preferences/; nulo vale "cockpit".
   identity: text("identity"),
+  // string[] de até 10 repositórios `dono/nome` da Central de Atenção (SPEC-85), validado em
+  // src/lib/preferences/; nulo vale lista vazia.
+  attentionRepos: jsonb("attention_repos"),
   updatedAt: timestamp("updated_at")
     .defaultNow()
     .$onUpdate(() => /* @__PURE__ */ new Date())

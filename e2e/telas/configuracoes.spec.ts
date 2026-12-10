@@ -18,6 +18,7 @@ const TYPICAL: StoredPreferences = {
   ],
   pomodoroDurations: { focus: 50, shortBreak: 10, longBreak: 30 },
   productivityAlerts: { alertMode: "visual-sound", notifyOnComplete: true },
+  attentionRepos: ["ftenorio99/skopia", "ftenorio99/kairo", "ftenorio99/fabrica"],
 };
 
 // Espera as três miniaturas com a fonte display carregada antes da captura.
@@ -131,4 +132,19 @@ test("configuracoes indisponivel", async ({ page }, testInfo) => {
   await expect(productivity.getByText("Vibração indisponível neste navegador.")).toBeVisible();
   await expect(productivity.getByText("Notificações indisponíveis neste navegador")).toBeVisible();
   await shot(page, testInfo, "configuracoes", "indisponivel");
+});
+
+test("configuracoes central-de-atencao-erro", async ({ page }, testInfo) => {
+  await setPreferences(TYPICAL);
+  await page.goto("/settings");
+  const field = page
+    .getByRole("group", { name: "Central de Atenção" })
+    .getByLabel("Repositórios (um por linha, dono/nome)");
+  await field.fill("ftenorio99/skopia\nftenorio99/kairo\nsó-o-dono");
+  await page.getByRole("button", { name: "Salvar" }).click();
+  await expect(
+    page.getByRole("alert").filter({ hasText: "Não foi possível salvar" }),
+  ).toBeVisible();
+  await expectSelector(page, "cockpit");
+  await shot(page, testInfo, "configuracoes", "central-de-atencao-erro");
 });

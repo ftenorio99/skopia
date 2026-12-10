@@ -1,5 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
+import { GITHUB_API_URL, GITHUB_PORT, GITHUB_TOKEN } from "./e2e/github";
 import { KAIRO_PORT, KAIRO_TOKEN, KAIRO_URL } from "./e2e/kairo";
 import { OPEN_METEO_PORT, OPEN_METEO_URL } from "./e2e/open-meteo";
 import {
@@ -93,6 +94,17 @@ export default defineConfig({
         FAKE_WINDY_PORT: String(WINDY_PORT),
       },
     },
+    // GitHub falso, no lugar da API GraphQL real (SPEC-85).
+    {
+      command: "node e2e/fake-github.ts",
+      port: GITHUB_PORT,
+      reuseExistingServer: false,
+      timeout: 30_000,
+      env: {
+        FAKE_GITHUB_PORT: String(GITHUB_PORT),
+        FAKE_GITHUB_TOKEN: GITHUB_TOKEN,
+      },
+    },
     // Build de produção, como recomenda a doc do Next. Nunca reaproveita um servidor já de pé:
     // ele poderia estar ligado ao banco de desenvolvimento.
     {
@@ -121,6 +133,9 @@ export default defineConfig({
         // Sempre o Windy falso em ambiente de teste controlado (SPEC-41).
         E2E_TEST: "1",
         WINDY_EMBED_URL,
+        // Sempre o GitHub falso, mesmo com um token configurado no .env (SPEC-85).
+        GITHUB_API_URL,
+        GITHUB_READ_TOKEN: GITHUB_TOKEN,
       },
     },
   ],

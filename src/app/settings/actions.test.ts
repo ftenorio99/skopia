@@ -63,6 +63,7 @@ test("grava no usuário da sessão e ignora um userId no formulário (CA15)", as
     nightMode: DEFAULT_NIGHT_MODE,
     pomodoroDurations: DEFAULT_POMODORO_DURATIONS,
     productivityAlerts: DEFAULT_PRODUCTIVITY_ALERTS,
+    attentionRepos: [],
     identity: "ambient",
   });
 });

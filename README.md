@@ -65,6 +65,17 @@ Agenda e tarefas vêm da API v1 do [kairo](https://github.com/ftenorio99/kairo),
 
 O token é gerado no próprio kairo. No desenvolvimento, use um kairo local ou de homologação e coloque as duas variáveis no `.env`; o token de produção fica só nos secrets do deploy, e trocá-lo exige reiniciar o app. Sem as variáveis, o app sobe, o build e os testes passam, e só as chamadas ao kairo falham com o erro `not_configured`. O kairo aceita até 60 requisições por minuto por token, e o cliente não repete chamadas sozinho.
 
+## Integração com o GitHub (Central de Atenção)
+
+A Central de Atenção (F14) lê o GitHub só pelo servidor, com uma consulta GraphQL só de leitura (`src/lib/github/` e `src/lib/attention/`, [ADR 0006](docs/adr/0006-integracoes-externas-no-servidor.md), SPEC-84). O token nunca vai para o navegador e o skopia nunca escreve no GitHub.
+
+| Variável | O que é |
+|---|---|
+| `GITHUB_READ_TOKEN` | Token *fine-grained* do GitHub, só leitura (Metadata, Issues, Pull requests, Commit statuses e Actions), limitado aos repositórios monitorados |
+| `GITHUB_API_URL` | Vazia usa `https://api.github.com`; o e2e aponta para o servidor falso |
+
+Sem o token, o app sobe, o build e os testes passam, e só a Central falha com `not_configured`. Um repositório só é lido com as labels da Fábrica quando tem `spec-pronta` e `spec-aprovada`; os outros contam só com os sinais nativos do GitHub (CI, rascunho, revisão, concluídos).
+
 ## Integração com o Open-Meteo
 
 O clima vem do [Open-Meteo](https://open-meteo.com/), lido só pelo servidor, com o cliente de `src/lib/weather/` ([ADR 0006](docs/adr/0006-integracoes-externas-no-servidor.md)) e o local salvo em Configurações. Sem local, os painéis mostram "Local do clima não configurado." e nenhuma chamada é feita.

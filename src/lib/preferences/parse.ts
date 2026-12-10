@@ -324,12 +324,18 @@ export function parsePreferencesForm(formData: FormData, panelIds: readonly stri
   const alertsResult = parseProductivityAlertsForm(formData);
   if (!alertsResult.ok) return alertsResult;
 
-  // Campo ausente vale lista vazia; texto inválido recusa o envio inteiro (SPEC-85).
-  const attentionRaw = formData.get("attentionRepos") ?? "";
-  if (typeof attentionRaw !== "string") {
+  // Campo ausente vale lista vazia; texto inválido recusa o envio inteiro (SPEC-85). Com a
+  // lista do token (SPEC-91), as caixas marcadas chegam como vários `attentionRepos`; no modo
+  // texto, o campo é `attentionReposText`. Sem modo, vale o texto em `attentionRepos` (#85).
+  const mode = formData.get("attentionReposMode");
+  const attentionValues =
+    mode === "list"
+      ? formData.getAll("attentionRepos")
+      : [formData.get(mode === "text" ? "attentionReposText" : "attentionRepos") ?? ""];
+  if (attentionValues.some((value) => typeof value !== "string")) {
     return fail("a lista de repositórios da Central de Atenção é inválida");
   }
-  const attentionResult = parseAttentionReposText(attentionRaw);
+  const attentionResult = parseAttentionReposText(attentionValues.join("\n"));
   if (!attentionResult.ok) return fail(attentionResult.reason);
 
   return {

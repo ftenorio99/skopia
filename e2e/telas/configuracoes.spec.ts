@@ -1,6 +1,7 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 
 import { clearPreferences, closeDb, setPreferences, type StoredPreferences } from "../db";
+import { resetGitHub, setGitHubState, tokenRepo } from "../github";
 
 // Dados típicos do estado `padrao`, sem identidade nem cor: Personal Cockpit e "Cor da
 // identidade" marcados (SPEC-64).
@@ -37,6 +38,7 @@ async function shot(page: Page, testInfo: TestInfo, screen: string, state: strin
 
 test.beforeEach(async () => {
   await clearPreferences();
+  await resetGitHub();
 });
 
 test.afterAll(async () => {
@@ -147,4 +149,142 @@ test("configuracoes central-de-atencao-erro", async ({ page }, testInfo) => {
   ).toBeVisible();
   await expectSelector(page, "cockpit");
   await shot(page, testInfo, "configuracoes", "central-de-atencao-erro");
+});
+
+// Escolha dos repositórios pela lista do token (SPEC-91): captura só o bloco da Central.
+const TOKEN_REPOS = [
+  tokenRepo("ftenorio99/skopia", { isPrivate: true, hours: 1 }),
+  tokenRepo("ftenorio99/kairo", { isPrivate: true, hours: 3 }),
+  tokenRepo("ftenorio99/fabrica", { hours: 30 }),
+  tokenRepo("ftenorio99/dotfiles", { hours: 200 }),
+  tokenRepo("ftenorio99/focus-dock", { isArchived: true, hours: 4000 }),
+];
+const MANY_REPOS = Array.from({ length: 14 }, (_, index) =>
+  tokenRepo(`ftenorio99/projeto-${String(index + 1).padStart(2, "0")}`, {
+    isPrivate: index % 3 === 0,
+    hours: index + 1,
+  }),
+);
+
+async function shotCentral(page: Page, testInfo: TestInfo, state: string) {
+  const central = page.locator("#central-de-atencao");
+  await central.scrollIntoViewIfNeeded();
+  await page.evaluate(() => document.fonts.ready);
+  await central.screenshot({
+    path: `screenshots/configuracoes-central--${state}--${testInfo.project.name}.png`,
+  });
+}
+
+const central = (page: Page) => page.getByRole("group", { name: "Central de Atenção" });
+
+const LIST_VARIANTS: [string, StoredPreferences][] = [
+  ["lista", {}],
+  ["lista-precision", { identity: "precision" }],
+  ["lista-ambient", { identity: "ambient" }],
+  ["lista-tema-claro", { theme: "light" }],
+  ["lista-tema-claro-precision", { theme: "light", identity: "precision" }],
+  ["lista-tema-claro-ambient", { theme: "light", identity: "ambient" }],
+];
+for (const [state, preferences] of LIST_VARIANTS) {
+  test(`configuracoes central ${state}`, async ({ page }, testInfo) => {
+    await setPreferences({
+      ...preferences,
+      attentionRepos: ["ftenorio99/skopia", "ftenorio99/kairo"],
+    });
+    await setGitHubState({ tokenRepos: TOKEN_REPOS });
+    await page.goto("/settings");
+    await expect(central(page).getByText("2 de 10 escolhidos")).toBeVisible();
+    await shotCentral(page, testInfo, state);
+  });
+}
+
+test("configuracoes central filtro", async ({ page }, testInfo) => {
+  await setPreferences({ attentionRepos: ["ftenorio99/projeto-03"] });
+  await setGitHubState({ tokenRepos: MANY_REPOS });
+  await page.goto("/settings");
+  await central(page).getByLabel("Filtrar repositórios").fill("projeto-1");
+  await expect(central(page).getByRole("checkbox")).toHaveCount(5);
+  await shotCentral(page, testInfo, "filtro");
+});
+
+test("configuracoes central limite", async ({ page }, testInfo) => {
+  await setPreferences({
+    attentionRepos: MANY_REPOS.slice(0, 10).map((repo) => repo.nameWithOwner),
+  });
+  await setGitHubState({ tokenRepos: MANY_REPOS });
+  await page.goto("/settings");
+  await expect(central(page).getByText(/Limite de 10 atingido/)).toBeVisible();
+  await shotCentral(page, testInfo, "limite");
+});
+
+test("configuracoes central fora-do-token", async ({ page }, testInfo) => {
+  await setPreferences({
+    attentionRepos: ["ftenorio99/repositorio-que-saiu-do-token", "ftenorio99/skopia"],
+  });
+  await setGitHubState({ tokenRepos: TOKEN_REPOS });
+  await page.goto("/settings");
+  await expect(central(page).getByText("sem acesso pelo token")).toBeVisible();
+  await shotCentral(page, testInfo, "fora-do-token");
+});
+
+test("configuracoes central carregando", async ({ page }, testInfo) => {
+  await page.route("**/api/attention/repositories", () => {
+    // Nunca responde: a lista fica carregando.
+  });
+  await setPreferences({ attentionRepos: ["ftenorio99/skopia"] });
+  await page.goto("/settings");
+  await expect(central(page).getByText("Carregando repositórios do token…")).toBeVisible();
+  await shotCentral(page, testInfo, "carregando");
+});
+
+test("configuracoes central token-ausente", async ({ page }, testInfo) => {
+  await page.route("**/api/attention/repositories", (route) =>
+    route.fulfill({ status: 503, json: { error: "github_not_configured" } }),
+  );
+  await setPreferences({ attentionRepos: ["ftenorio99/skopia"] });
+  await page.goto("/settings");
+  await expect(central(page).getByText(/não está configurado/)).toBeVisible();
+  await shotCentral(page, testInfo, "token-ausente");
+});
+
+test("configuracoes central token-recusado", async ({ page }, testInfo) => {
+  await setGitHubState({ status: 401 });
+  await setPreferences({ attentionRepos: ["ftenorio99/skopia"] });
+  await page.goto("/settings");
+  await expect(central(page).getByText("O GitHub recusou o token de leitura.")).toBeVisible();
+  await shotCentral(page, testInfo, "token-recusado");
+});
+
+test("configuracoes central fora-do-ar", async ({ page }, testInfo) => {
+  await setGitHubState({ status: 502 });
+  await setPreferences({ attentionRepos: ["ftenorio99/skopia"] });
+  await page.goto("/settings");
+  await expect(central(page).getByText("O GitHub não respondeu.")).toBeVisible();
+  await shotCentral(page, testInfo, "fora-do-ar");
+});
+
+test("configuracoes central digitar", async ({ page }, testInfo) => {
+  await setPreferences({ attentionRepos: ["ftenorio99/skopia"] });
+  await setGitHubState({ tokenRepos: TOKEN_REPOS });
+  await page.goto("/settings");
+  await central(page).getByRole("button", { name: "Digitar a lista" }).click();
+  await expect(central(page).getByRole("button", { name: "Escolher da lista" })).toBeVisible();
+  await shotCentral(page, testInfo, "digitar");
+});
+
+test("configuracoes central erro-validacao", async ({ page }, testInfo) => {
+  await setGitHubState({ tokenRepos: TOKEN_REPOS });
+  await page.goto("/settings");
+  await central(page).getByRole("button", { name: "Digitar a lista" }).click();
+  await central(page)
+    .getByLabel("Repositórios (um por linha, dono/nome)")
+    .fill("ftenorio99/skopia\nsó-o-dono");
+  await page.getByRole("button", { name: "Salvar" }).click();
+  await expect(
+    page.getByRole("alert").filter({ hasText: "Não foi possível salvar" }),
+  ).toBeVisible();
+  await page.screenshot({
+    path: `screenshots/configuracoes-central--erro-validacao--${testInfo.project.name}.png`,
+    fullPage: true,
+  });
 });

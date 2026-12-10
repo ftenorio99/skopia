@@ -37,7 +37,6 @@ import {
   type ProductivityAlertMode,
   type ProductivityAlertsConfig,
 } from "@/lib/preferences/productivity-alerts";
-import { MAX_ATTENTION_REPOS } from "@/lib/preferences/attention-repos";
 import {
   MAX_WEATHER_LOCATION_NAME_LENGTH,
   type WeatherLocation,
@@ -54,6 +53,16 @@ import {
 } from "@/lib/productivity/alerts";
 
 import type { SaveState } from "./actions";
+import { AttentionReposField } from "./attention-repos-field";
+import {
+  BUTTON_CLASS,
+  CONTROL_CLASS,
+  FIELD_LABEL_CLASS,
+  INPUT_CLASS,
+  LEGEND_CLASS,
+  OPTION_CLASS,
+  SMALL_BUTTON_CLASS,
+} from "./settings-classes";
 
 export type PanelItem = { id: string; title: string; visible: boolean };
 
@@ -81,19 +90,6 @@ type ClockEntry = {
   timeZone: string;
   label: string;
 };
-
-// Classes dos tokens do Cabine v2 (docs/design.md, "Cabine v2" e "Configurações").
-const LEGEND_CLASS = "mb-2 text-xs uppercase tracking-[0.08em] text-v2-muted";
-const OPTION_CLASS =
-  "flex min-h-11 cursor-pointer items-center gap-3 rounded-v2-control px-3 has-[:checked]:bg-v2-control has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-v2-focus";
-const CONTROL_CLASS = "size-5 accent-v2-accent";
-const SMALL_BUTTON_CLASS =
-  "min-h-11 min-w-11 rounded-v2-control border border-v2-border px-3 text-sm text-v2-foreground hover:bg-v2-control focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-v2-focus disabled:cursor-not-allowed disabled:opacity-50";
-const FIELD_LABEL_CLASS = "text-xs uppercase tracking-[0.08em] text-v2-muted";
-const INPUT_CLASS =
-  "min-h-11 w-full rounded-v2-control border border-v2-border bg-v2-control px-3 text-sm text-v2-foreground placeholder:text-v2-muted focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-v2-focus";
-const BUTTON_CLASS =
-  "min-h-11 w-full rounded-v2-control bg-v2-accent px-4 font-semibold text-v2-on-accent hover:opacity-90 focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-v2-focus disabled:cursor-not-allowed disabled:opacity-50";
 
 const IDLE: SaveState = { status: "idle" };
 
@@ -166,10 +162,6 @@ export function SettingsForm(props: SettingsFormProps) {
   const savedAlerts = props.productivityAlerts ?? DEFAULT_PRODUCTIVITY_ALERTS;
   const [alertMode, setAlertMode] = useState<ProductivityAlertMode>(savedAlerts.alertMode);
   const [notifyOnComplete, setNotifyOnComplete] = useState(savedAlerts.notifyOnComplete);
-  // Texto livre, um por linha: o servidor normaliza e valida (SPEC-85).
-  const [attentionRepos, setAttentionRepos] = useState(() =>
-    (props.attentionRepos ?? []).join("\n"),
-  );
   const detectedAudio = useSyncExternalStore(
     subscribeNoop,
     getAudioStatus,
@@ -680,27 +672,7 @@ export function SettingsForm(props: SettingsFormProps) {
 
       <fieldset id="central-de-atencao" className="scroll-mt-4">
         <legend className={LEGEND_CLASS}>Central de Atenção</legend>
-        <div className="flex flex-col gap-2 rounded-v2-card border border-v2-border bg-v2-surface p-3">
-          <label htmlFor="attention-repos" className={FIELD_LABEL_CLASS}>
-            Repositórios (um por linha, dono/nome)
-          </label>
-          <textarea
-            id="attention-repos"
-            name="attentionRepos"
-            rows={4}
-            value={attentionRepos}
-            onChange={(event) => setAttentionRepos(event.target.value)}
-            aria-describedby="attention-repos-help"
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-            placeholder="ftenorio99/skopia"
-            className={`${INPUT_CLASS} min-h-24 resize-y py-2 font-mono`}
-          />
-          <p id="attention-repos-help" className="text-xs text-v2-muted">
-            Até {MAX_ATTENTION_REPOS}. O token de leitura fica no servidor.
-          </p>
-        </div>
+        <AttentionReposField saved={props.attentionRepos ?? []} />
       </fieldset>
 
       <button type="submit" disabled={pending} className={BUTTON_CLASS}>

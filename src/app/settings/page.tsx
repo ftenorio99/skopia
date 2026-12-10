@@ -56,6 +56,7 @@ export default async function SettingsPage() {
           nightMode={preferences.nightMode}
           pomodoroDurations={preferences.pomodoroDurations}
           productivityAlerts={preferences.productivityAlerts}
+          attentionRepos={preferences.attentionRepos}
           action={savePreferences}
         />
         <SpotifySettingsSection

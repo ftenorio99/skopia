@@ -41,6 +41,7 @@ describe("preferências no banco (CA1, CA3)", () => {
       nightMode: { enabled: true, start: "22:00", end: "06:00" },
       pomodoroDurations: { focus: 50, shortBreak: 10, longBreak: 30 },
       productivityAlerts: { alertMode: "visual-vibration", notifyOnComplete: true },
+      attentionRepos: ["ftenorio99/skopia", "dono/outro"],
       identity: "precision",
     });
     expect(await getUserPreferences(USER_ID)).toEqual({
@@ -52,6 +53,7 @@ describe("preferências no banco (CA1, CA3)", () => {
       nightMode: { enabled: true, start: "22:00", end: "06:00" },
       pomodoroDurations: { focus: 50, shortBreak: 10, longBreak: 30 },
       productivityAlerts: { alertMode: "visual-vibration", notifyOnComplete: true },
+      attentionRepos: ["ftenorio99/skopia", "dono/outro"],
       identity: "precision",
     });
 
@@ -68,6 +70,7 @@ describe("preferências no banco (CA1, CA3)", () => {
       nightMode: { enabled: false, start: "23:00", end: "07:00" },
       pomodoroDurations: { focus: 1, shortBreak: 180, longBreak: 15 },
       productivityAlerts: { alertMode: "visual", notifyOnComplete: false },
+      attentionRepos: [],
       identity: "cockpit",
     });
 
@@ -86,6 +89,7 @@ describe("preferências no banco (CA1, CA3)", () => {
       nightMode: { enabled: false, start: "23:00", end: "07:00" },
       pomodoroDurations: { focus: 1, shortBreak: 180, longBreak: 15 },
       productivityAlerts: { alertMode: "visual", notifyOnComplete: false },
+      attentionRepos: [],
       identity: "cockpit",
     });
     expect(rows[0].updatedAt.getTime()).toBeGreaterThanOrEqual(before.updatedAt.getTime());
@@ -105,6 +109,7 @@ describe("preferências no banco (CA1, CA3)", () => {
         pomodoroDurations: { focus: "abc" },
         productivityAlerts: "invalido",
         identity: "neon",
+        attentionRepos: "invalido",
       });
     expect(await getUserPreferences(USER_ID)).toEqual({
       theme: "sepia",
@@ -116,6 +121,7 @@ describe("preferências no banco (CA1, CA3)", () => {
       pomodoroDurations: { focus: "abc" },
       productivityAlerts: "invalido",
       identity: "neon",
+      attentionRepos: "invalido",
     });
   });
 
@@ -129,6 +135,7 @@ describe("preferências no banco (CA1, CA3)", () => {
       nightMode: { enabled: false, start: "22:00", end: "06:00" },
       pomodoroDurations: { focus: 25, shortBreak: 5, longBreak: 15 },
       productivityAlerts: { alertMode: "visual-sound", notifyOnComplete: false },
+      attentionRepos: [],
       identity: "cockpit",
     });
     await getDb().delete(user).where(eq(user.id, USER_ID));
@@ -153,6 +160,7 @@ describe("preferências no banco (CA1, CA3)", () => {
       nightMode: { enabled: false, start: "22:00", end: "06:00" },
       pomodoroDurations: { focus: 25, shortBreak: 5, longBreak: 15 },
       productivityAlerts: { alertMode: "visual-sound" as const, notifyOnComplete: false },
+      attentionRepos: [],
       identity: "ambient" as const,
     };
     await saveUserPreferences(USER_ID, value);

@@ -18,6 +18,9 @@ export const refreshPolicies = {
   homeAssistant: policy(30 * SECOND, 2 * MINUTE),
   spotifyDevices: policy(30 * SECOND, 2 * MINUTE),
   tasks: policy(1 * MINUTE, 3 * MINUTE),
+  // Central de Atenção (SPEC-85): a atenção humana muda devagar; o velho em 10 min avisa se o
+  // GitHub sumir.
+  attention: policy(2 * MINUTE, 10 * MINUTE),
   agenda: policy(5 * MINUTE, 15 * MINUTE),
   finance: policy(5 * MINUTE, 15 * MINUTE),
   jellyfin: policy(5 * MINUTE, 15 * MINUTE),

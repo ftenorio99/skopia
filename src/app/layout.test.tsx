@@ -40,6 +40,7 @@ function preferences(overrides: Partial<Awaited<ReturnType<typeof getCurrentPref
     nightMode: DEFAULT_NIGHT_MODE,
     pomodoroDurations: DEFAULT_POMODORO_DURATIONS,
     productivityAlerts: DEFAULT_PRODUCTIVITY_ALERTS,
+    attentionRepos: [],
     identity: "cockpit",
     accentChoice: "identity",
     invalid: [],

@@ -13,7 +13,28 @@ export type GitHubState = {
   status?: number | null;
   retryAfter?: number | null;
   remaining?: number;
+  /** Repositórios que o token enxerga (SPEC-91), na ordem do push. */
+  tokenRepos?: TokenRepo[];
 };
+
+export type TokenRepo = {
+  nameWithOwner: string;
+  isPrivate: boolean;
+  isArchived: boolean;
+  pushedAt: string;
+};
+
+export function tokenRepo(
+  nameWithOwner: string,
+  options: { isPrivate?: boolean; isArchived?: boolean; hours?: number } = {},
+): TokenRepo {
+  return {
+    nameWithOwner,
+    isPrivate: options.isPrivate ?? false,
+    isArchived: options.isArchived ?? false,
+    pushedAt: new Date(Date.now() - (options.hours ?? 1) * 3_600_000).toISOString(),
+  };
+}
 
 export type GitHubCall = { authorization: string | null; repos: string[]; mutation: boolean };
 
@@ -29,6 +50,10 @@ export async function setGitHubState(state: GitHubState) {
 
 export async function githubCalls(): Promise<GitHubCall[]> {
   return (await control("calls")).json() as Promise<GitHubCall[]>;
+}
+
+export async function githubTokenCalls(): Promise<number> {
+  return ((await (await control("token-calls")).json()) as { count: number }).count;
 }
 
 export async function resetGitHub() {

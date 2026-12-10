@@ -17,6 +17,15 @@ type State = {
   status: number | null;
   retryAfter: number | null;
   remaining: number;
+  // Repositórios que o token enxerga (`viewer.repositories`, SPEC-91), já na ordem do push.
+  tokenRepos: TokenRepo[];
+};
+
+type TokenRepo = {
+  nameWithOwner: string;
+  isPrivate: boolean;
+  isArchived: boolean;
+  pushedAt: string;
 };
 
 type Call = { authorization: string | null; repos: string[]; mutation: boolean };
@@ -27,10 +36,13 @@ const emptyState = (): State => ({
   status: null,
   retryAfter: null,
   remaining: 4999,
+  tokenRepos: [],
 });
 
 let state = emptyState();
 let calls: Call[] = [];
+// Chamadas da lista do token, à parte: abrir /settings não conta como consulta da Central.
+let tokenCalls = 0;
 
 function sendJson(
   response: ServerResponse,
@@ -59,9 +71,11 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
     return sendJson(response, 200, {});
   }
   if (path === "/__control/calls") return sendJson(response, 200, calls);
+  if (path === "/__control/token-calls") return sendJson(response, 200, { count: tokenCalls });
   if (path === "/__control/reset" && method === "POST") {
     state = emptyState();
     calls = [];
+    tokenCalls = 0;
     return sendJson(response, 200, {});
   }
 
@@ -74,12 +88,14 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
     variables?: Record<string, string>;
   };
   const variables = body.variables ?? {};
+  const tokenQuery = /\bquery TokenRepositories\b/.test(body.query ?? "");
   const repos: string[] = [];
   for (let i = 0; `o${i}` in variables; i += 1) {
     repos.push(`${variables[`o${i}`]}/${variables[`n${i}`]}`);
   }
   const authorization = request.headers.authorization ?? null;
-  calls.push({ authorization, repos, mutation: /\bmutation\b/i.test(body.query ?? "") });
+  if (tokenQuery) tokenCalls += 1;
+  else calls.push({ authorization, repos, mutation: /\bmutation\b/i.test(body.query ?? "") });
 
   if (authorization !== `Bearer ${token}`) {
     return sendJson(response, 401, { message: "Bad credentials" });
@@ -93,6 +109,20 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
     );
   }
   if (state.status !== null) return sendJson(response, state.status, { message: "erro" });
+
+  if (tokenQuery) {
+    const first = Number(variables.first) || 100;
+    return sendJson(response, 200, {
+      data: {
+        viewer: {
+          repositories: {
+            totalCount: state.tokenRepos.length,
+            nodes: state.tokenRepos.slice(0, first),
+          },
+        },
+      },
+    });
+  }
 
   const data: Record<string, unknown> = {
     viewer: { login: state.viewer },

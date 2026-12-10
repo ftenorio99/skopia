@@ -909,3 +909,46 @@ describe("repositórios da Central de Atenção (SPEC-85)", () => {
     );
   });
 });
+
+describe("repositórios da Central nos dois modos (SPEC-91, CA6)", () => {
+  function withMode(mode: string, values: string[], text?: string) {
+    const data = form(VALID);
+    data.append("attentionReposMode", mode);
+    for (const value of values) data.append("attentionRepos", value);
+    if (text !== undefined) data.append("attentionReposText", text);
+    return data;
+  }
+
+  it("modo lista: grava as caixas marcadas, ignorando o texto", () => {
+    const result = parsePreferencesForm(
+      withMode("list", ["ftenorio99/skopia", "dono/app"], "outro/ignorado"),
+      PANEL_IDS,
+    );
+    expect(result.ok && result.value.attentionRepos).toEqual(["ftenorio99/skopia", "dono/app"]);
+  });
+
+  it("modo lista sem caixas marcadas: lista vazia", () => {
+    const result = parsePreferencesForm(withMode("list", []), PANEL_IDS);
+    expect(result.ok && result.value.attentionRepos).toEqual([]);
+  });
+
+  it("modo lista: mesmas validações do texto", () => {
+    const eleven = Array.from({ length: 11 }, (_, index) => `dono/repo-${index}`);
+    expect(parsePreferencesForm(withMode("list", eleven), PANEL_IDS)).toEqual({
+      ok: false,
+      reason: "a Central de Atenção acompanha no máximo 10 repositórios",
+    });
+    expect(parsePreferencesForm(withMode("list", ["a/b", "A/B"]), PANEL_IDS)).toEqual({
+      ok: false,
+      reason: 'o repositório "A/B" aparece mais de uma vez',
+    });
+  });
+
+  it("modo texto: lê o campo de texto, ignorando caixas", () => {
+    const result = parsePreferencesForm(
+      withMode("text", ["ignorado/caixa"], "ftenorio99/skopia\n dono/app "),
+      PANEL_IDS,
+    );
+    expect(result.ok && result.value.attentionRepos).toEqual(["ftenorio99/skopia", "dono/app"]);
+  });
+});

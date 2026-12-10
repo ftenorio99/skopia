@@ -1,7 +1,7 @@
 # SPEC-84: Cliente GitHub somente leitura no servidor, com os estados da Fábrica quando presentes e sinais nativos do GitHub como degradação segura
 
 **Issue:** #84 · **PRD:** F14 (item 25 do fatiamento, M8) · **Fonte do escopo:** — · **Classe:** implementacao-simples · **Tamanho:** M
-**Status:** rascunho · **Atualizada em:** 2026-12-10
+**Status:** aprovada · **Atualizada em:** 2026-12-10
 
 ## Contexto
 O M8 cria a Central de Atenção (F14): um painel que mostra, de relance, o que nos repositórios do Fernando pede uma ação humana. O PRD fixa as restrições da fase 1: só leitura nas fontes oficiais do GitHub, repositórios configuráveis (inclusive os que não seguem a Fábrica), sem presumir labels, sem webhooks, sem mudar a Fábrica nem os harnesses, sem mutação no GitHub e sem olhar sessões locais de agentes.
@@ -35,13 +35,13 @@ Uma função `getAttentionSnapshot(repos)` no servidor lê os repositórios conf
    | 4 | `spec_awaiting_approval` | `spec-pronta` sem `spec-aprovada` | — |
    | 5 | `awaiting_info` | `precisa-info` | — |
    | 6 | `ready_for_review` | `pronto-revisao` | PR aberto, fora de rascunho, sem `CHANGES_REQUESTED` |
-   | 7 | `in_progress` | `em-andamento`, `spec-aprovada` ou `agente` | PR em rascunho; issue aberta atribuída ao `viewer` |
+   | 7 | `in_progress` | `em-andamento`, `spec-aprovada` ou `agente` | PR em rascunho ou com `CHANGES_REQUESTED`; issue aberta atribuída ao `viewer` |
    | 8 | `done` | — | issue fechada como concluída ou PR mergeado nos últimos 7 dias |
 
    Issue aberta que não cai em nenhuma categoria fica fora do retrato (não é atenção). A branch padrão com rollup `FAILURE`/`ERROR` gera um item de repositório na categoria `ci_failed`, com link para os checks do commit.
 7. **Retrato normalizado** (`types.ts`, sem `server-only`, para o navegador usar):
    - `AttentionSnapshot = { fetchedAt, viewer, repos: AttentionRepo[], items: AttentionItem[], rateLimit: { remaining, resetAt } }`;
-   - `AttentionRepo = { fullName, url, convention: "fabrica" | "native", status: "ok" | "not_found" | "forbidden", archived }`;
+   - `AttentionRepo = { fullName, url, convention: "fabrica" | "native", status: "ok" | "not_found" | "forbidden", archived, truncated }`;
    - `AttentionItem = { id, repo, kind: "issue" | "pr" | "repo", number | null, title, url, updatedAt, category }`, com `url` sempre em `https://github.com/`.
    - Itens ordenados por categoria (ordem da tabela) e, dentro dela, pelo `updatedAt` mais recente.
    - Títulos chegam como texto puro (o painel nunca interpreta HTML nem Markdown deles).
@@ -112,8 +112,9 @@ nenhuma (Interface: não)
 ## Riscos e dúvidas
 - **Permissões do token *fine-grained* para checks:** o `statusCheckRollup` pode exigir mais que "Commit statuses: read". A implementação confere na documentação oficial; se faltar acesso, o rollup vem nulo e o item simplesmente não cai em `ci_failed` (degrada sem quebrar).
 - **Repositórios de organizações:** algumas exigem aprovação do token *fine-grained* pelo dono da organização; o repositório aparece como `forbidden` até isso acontecer.
-- **Limite de 50 issues e 30 PRs abertos por repositório:** repositórios maiores têm o resto cortado; o retrato traz o `totalCount` para o painel avisar.
+- **Limite de 50 issues e 30 PRs abertos por repositório:** repositórios maiores têm o resto cortado; o retrato marca o repositório com `truncated` para o painel avisar.
 - **Labels da Fábrica mudarem de nome:** a tabela vive num lugar só (`classify.ts`) e quebra testes se mudar.
 
 ## Histórico
 - 2026-12-10: criação.
+- 2026-12-10: mudança (alterar) na implementação — PR aberto com `CHANGES_REQUESTED` passa a contar como `in_progress` (sem isso ficava fora do retrato); `AttentionRepo` ganha `truncated`, que a SPEC-86 usa. CAs: nenhum incluído ou removido; alterado CA6 (caso novo na tabela).

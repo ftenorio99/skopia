@@ -2,6 +2,7 @@
 // formulário vem do navegador, e nenhum dos dois é confiável.
 import type { PanelConfig } from "@/lib/panels/resolve-panels";
 
+import { isAttentionRepoList, parseAttentionReposText } from "./attention-repos";
 import { isValidTimeZone, MAX_CLOCK_LABEL_LENGTH, MAX_CLOCKS, type ClockConfig } from "./clocks";
 import {
   DEFAULT_ACCENT,
@@ -56,7 +57,8 @@ export type InvalidField =
   | "weatherLocation"
   | "nightMode"
   | "pomodoroDurations"
-  | "productivityAlerts";
+  | "productivityAlerts"
+  | "attentionRepos";
 
 // Colunas da tabela user_preferences que viram preferência.
 export type PreferencesRow = {
@@ -69,6 +71,7 @@ export type PreferencesRow = {
   pomodoroDurations?: unknown;
   productivityAlerts?: unknown;
   identity?: string | null;
+  attentionRepos?: unknown;
 };
 
 export type Preferences = {
@@ -80,6 +83,8 @@ export type Preferences = {
   nightMode: NightModeConfig;
   pomodoroDurations: PomodoroDurations;
   productivityAlerts: ProductivityAlertsConfig;
+  // Repositórios `dono/nome` da Central de Atenção (SPEC-85), até 10; vazia por padrão.
+  attentionRepos: string[];
   // Cabine v2 (SPEC-63): identidade resolvida e escolha de acento. `accent` acima segue o
   // Cabine v1 (nulo e `identity` valem verde); `accentChoice` distingue "nunca escolheu" ou
   // "Cor da identidade" (`identity`) de uma cor explícita.
@@ -213,6 +218,15 @@ export function parsePreferences(
     }
   }
 
+  let attentionRepos: string[] = [];
+  if (row?.attentionRepos != null) {
+    if (isAttentionRepoList(row.attentionRepos)) {
+      attentionRepos = [...row.attentionRepos];
+    } else {
+      invalid.push("attentionRepos");
+    }
+  }
+
   return {
     theme,
     accent,
@@ -222,6 +236,7 @@ export function parsePreferences(
     nightMode,
     pomodoroDurations,
     productivityAlerts,
+    attentionRepos,
     identity,
     accentChoice,
     invalid,
@@ -309,6 +324,14 @@ export function parsePreferencesForm(formData: FormData, panelIds: readonly stri
   const alertsResult = parseProductivityAlertsForm(formData);
   if (!alertsResult.ok) return alertsResult;
 
+  // Campo ausente vale lista vazia; texto inválido recusa o envio inteiro (SPEC-85).
+  const attentionRaw = formData.get("attentionRepos") ?? "";
+  if (typeof attentionRaw !== "string") {
+    return fail("a lista de repositórios da Central de Atenção é inválida");
+  }
+  const attentionResult = parseAttentionReposText(attentionRaw);
+  if (!attentionResult.ok) return fail(attentionResult.reason);
+
   return {
     ok: true,
     value: {
@@ -324,6 +347,7 @@ export function parsePreferencesForm(formData: FormData, panelIds: readonly stri
       nightMode: nightResult.value,
       pomodoroDurations: pomodoroResult.value,
       productivityAlerts: alertsResult.value,
+      attentionRepos: attentionResult.value,
       identity,
     },
   };

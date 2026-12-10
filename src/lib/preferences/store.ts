@@ -18,6 +18,7 @@ export async function getUserPreferences(userId: string): Promise<PreferencesRow
       pomodoroDurations: userPreferences.pomodoroDurations,
       productivityAlerts: userPreferences.productivityAlerts,
       identity: userPreferences.identity,
+      attentionRepos: userPreferences.attentionRepos,
     })
     .from(userPreferences)
     .where(eq(userPreferences.userId, userId));
@@ -37,6 +38,7 @@ export async function saveUserPreferences(userId: string, value: PreferencesValu
     pomodoroDurations: value.pomodoroDurations,
     productivityAlerts: value.productivityAlerts,
     identity: value.identity,
+    attentionRepos: value.attentionRepos,
   };
   await getDb()
     .insert(userPreferences)

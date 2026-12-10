@@ -442,3 +442,24 @@ test("indica indisponibilidade de vibração e notificações sem bloquear o for
   expect(within(group).getByText("Notificações indisponíveis neste navegador")).toBeTruthy();
   vi.unstubAllGlobals();
 });
+
+test("Central de Atenção: mostra os repositórios salvos, um por linha, e envia o texto (SPEC-85)", async () => {
+  const action = renderForm({ attentionRepos: ["ftenorio99/skopia", "dono/app"] });
+
+  const group = screen.getByRole("group", { name: "Central de Atenção" });
+  expect(group.id).toBe("central-de-atencao");
+  const field = within(group).getByLabelText(
+    "Repositórios (um por linha, dono/nome)",
+  ) as HTMLTextAreaElement;
+  expect(field.value).toBe("ftenorio99/skopia\ndono/app");
+  expect(field.getAttribute("aria-describedby")).toBe("attention-repos-help");
+  expect(screen.getByText("Até 10. O token de leitura fica no servidor.")).toBeTruthy();
+
+  fireEvent.change(field, { target: { value: "dono/novo" } });
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+  });
+  expect(lastFormData(action).get("attentionRepos")).toBe("dono/novo");
+  // O texto digitado continua no campo depois do envio, também se o servidor recusar.
+  expect(field.value).toBe("dono/novo");
+});

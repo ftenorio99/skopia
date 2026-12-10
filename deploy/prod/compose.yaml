@@ -26,6 +26,10 @@ x-app-env: &app-env
   SPOTIFY_TOKEN_ENCRYPTION_KEY: ${SPOTIFY_TOKEN_ENCRYPTION_KEY:-}
   SPOTIFY_ACCOUNTS_URL: ${SPOTIFY_ACCOUNTS_URL:-}
   SPOTIFY_API_URL: ${SPOTIFY_API_URL:-}
+  # GitHub só leitura (ADR 0006, SPEC-84): vazio, só a Central de Atenção informa que não está configurada.
+  GITHUB_READ_TOKEN: ${GITHUB_READ_TOKEN:-}
+  # Manter vazia em produção para usar https://api.github.com.
+  GITHUB_API_URL: ${GITHUB_API_URL:-}
 
 services:
   app:

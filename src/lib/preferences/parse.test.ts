@@ -81,6 +81,7 @@ describe("parsePreferences", () => {
       nightMode: DEFAULT_NIGHT_MODE,
       pomodoroDurations: DEFAULT_POMODORO_DURATIONS,
       productivityAlerts: DEFAULT_PRODUCTIVITY_ALERTS,
+      attentionRepos: [],
       identity: "cockpit",
       accentChoice: "identity",
       invalid: [],
@@ -102,6 +103,7 @@ describe("parsePreferences", () => {
       nightMode: DEFAULT_NIGHT_MODE,
       pomodoroDurations: DEFAULT_POMODORO_DURATIONS,
       productivityAlerts: DEFAULT_PRODUCTIVITY_ALERTS,
+      attentionRepos: [],
       identity: "cockpit",
       accentChoice: "identity",
       invalid: [],
@@ -134,6 +136,7 @@ describe("parsePreferences", () => {
       nightMode: DEFAULT_NIGHT_MODE,
       pomodoroDurations: DEFAULT_POMODORO_DURATIONS,
       productivityAlerts: DEFAULT_PRODUCTIVITY_ALERTS,
+      attentionRepos: [],
       identity: "cockpit",
       accentChoice: "blue",
       invalid: [],
@@ -312,6 +315,7 @@ type FormFields = {
   pomodoroLongBreak?: string;
   productivityAlertMode?: string;
   productivityNotify?: string;
+  attentionRepos?: string;
 };
 
 function form(fields: FormFields) {
@@ -343,6 +347,7 @@ function form(fields: FormFields) {
     data.append("productivityAlertMode", fields.productivityAlertMode);
   if (fields.productivityNotify !== undefined)
     data.append("productivityNotify", fields.productivityNotify);
+  if (fields.attentionRepos !== undefined) data.append("attentionRepos", fields.attentionRepos);
   return data;
 }
 
@@ -430,6 +435,7 @@ describe("parsePreferencesForm", () => {
         nightMode: DEFAULT_NIGHT_MODE,
         pomodoroDurations: DEFAULT_POMODORO_DURATIONS,
         productivityAlerts: DEFAULT_PRODUCTIVITY_ALERTS,
+        attentionRepos: [],
         identity: "cockpit",
       },
     });
@@ -496,6 +502,7 @@ describe("parsePreferencesForm", () => {
         nightMode: DEFAULT_NIGHT_MODE,
         pomodoroDurations: DEFAULT_POMODORO_DURATIONS,
         productivityAlerts: DEFAULT_PRODUCTIVITY_ALERTS,
+        attentionRepos: [],
         identity: "cockpit",
       },
     });
@@ -852,5 +859,53 @@ describe("alertas da produtividade guardados (CA2)", () => {
     const result = parsePreferences(row(value), DEFAULT_PANELS);
     expect(result.productivityAlerts).toEqual(DEFAULT_PRODUCTIVITY_ALERTS);
     expect(result.invalid).toEqual(["productivityAlerts"]);
+  });
+});
+
+describe("repositórios da Central de Atenção (SPEC-85)", () => {
+  const row = (attentionRepos: unknown) => ({
+    theme: null,
+    accent: null,
+    panels: null,
+    attentionRepos,
+  });
+
+  it("lê a lista válida guardada (CA2)", () => {
+    const result = parsePreferences(row(["ftenorio99/skopia"]), DEFAULT_PANELS);
+    expect(result.attentionRepos).toEqual(["ftenorio99/skopia"]);
+    expect(result.invalid).toEqual([]);
+  });
+
+  it.each(["texto", ["sem-barra"], { a: 1 }])(
+    "valor inválido %j vira lista vazia e só ele entra em invalid (CA2)",
+    (value) => {
+      const result = parsePreferences(
+        { theme: "light", accent: "blue", panels: null, attentionRepos: value },
+        DEFAULT_PANELS,
+      );
+      expect(result.attentionRepos).toEqual([]);
+      expect(result.theme).toBe("light");
+      expect(result.accent).toBe("blue");
+      expect(result.invalid).toEqual(["attentionRepos"]);
+    },
+  );
+
+  it("o envio normaliza o campo e o guarda (CA3)", () => {
+    const result = parsePreferencesForm(
+      form({ ...VALID, attentionRepos: " https://github.com/ftenorio99/skopia \n\ndono/app\n" }),
+      PANEL_IDS,
+    );
+    expect(result.ok && result.value.attentionRepos).toEqual(["ftenorio99/skopia", "dono/app"]);
+  });
+
+  it("sem o campo, lista vazia", () => {
+    const result = parsePreferencesForm(form(VALID), PANEL_IDS);
+    expect(result.ok && result.value.attentionRepos).toEqual([]);
+  });
+
+  it("recusa o envio inteiro com o campo inválido (CA3)", () => {
+    expect(parsePreferencesForm(form({ ...VALID, attentionRepos: "a/b\nA/B" }), PANEL_IDS)).toEqual(
+      { ok: false, reason: 'o repositório "A/B" aparece mais de uma vez' },
+    );
   });
 });

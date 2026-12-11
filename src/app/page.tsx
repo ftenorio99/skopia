@@ -68,6 +68,7 @@ export default async function Home({
         weatherLocation={preferences.weatherLocation}
         productivityAlerts={preferences.productivityAlerts}
         initialProductivity={initialProductivity}
+        attentionRepos={preferences.attentionRepos}
       />
     </main>
   );

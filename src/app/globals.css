@@ -335,12 +335,14 @@
   --font-v2-display: var(--v2-font-display);
 }
 
-/* Reserva do shell do carrossel (SPEC-64, docs/design.md "Shell do carrossel"): a moldura de
-   todo painel (PANEL_FRAME_CLASS) e os avisos globais leem estas variáveis. Estreita (até
-   599 px): barra superior e barra inferior de 44 px. Larga (600 px ou mais): só a barra
-   superior. */
+/* Reserva do shell do carrossel (SPEC-64, SPEC-93, docs/design.md "Cabine v3 (fundações)"): a
+   moldura de todo painel (PANEL_FRAME_CLASS) e os avisos globais leem estas variáveis. Topo:
+   cabeçalho de 40 px, com a engrenagem de 44 px presa ao topo, por isso a reserva é de 44 px.
+   Estreita (até 599 px): trilho numa barra inferior de 44 px. Larga (600 px ou mais): trilho de
+   56 px à esquerda, depois da área segura, mais 8 px de respiro. */
 :root {
   --shell-bar: 2.75rem;
+  --shell-rail: 3.5rem;
   --shell-inset-top: calc(env(safe-area-inset-top) + var(--shell-bar));
   --shell-inset-right: max(1rem, env(safe-area-inset-right));
   --shell-inset-bottom: calc(env(safe-area-inset-bottom) + var(--shell-bar));
@@ -350,6 +352,7 @@
 @media (width >= 600px) {
   :root {
     --shell-inset-bottom: max(0.5rem, env(safe-area-inset-bottom));
+    --shell-inset-left: calc(env(safe-area-inset-left) + var(--shell-rail) + 0.5rem);
   }
 }
 

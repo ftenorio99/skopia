@@ -155,7 +155,8 @@ test.describe("geometria com mouse", () => {
       const arrowBoxes = await page
         .getByRole("button", { name: /^(Painel anterior|Próximo painel)$/ })
         .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON() as Rect));
-      expect(arrowBoxes).toHaveLength(vp.width >= 600 ? 2 : 0);
+      // Desde a SPEC-93 não há setas de mouse: o trilho é a navegação.
+      expect(arrowBoxes).toHaveLength(0);
       const hitsArrow = (box: Rect) => arrowBoxes.some((arrow) => intersects(box, arrow));
       const dotBoxes = await page
         .getByRole("button", { name: /^Ir para o painel/ })
@@ -654,7 +655,9 @@ test("SPEC-40 CA10: encerra listas e descarta a resposta ao ocultar a aba ou tro
           document.dispatchEvent(new Event("visibilitychange"));
         } else {
           document
-            .querySelector<HTMLButtonElement>('button[aria-label="Painel anterior"]')
+            .querySelector<HTMLButtonElement>(
+              'button[aria-label^="Ir para o painel Produtividade"]',
+            )
             ?.click();
         }
       }, change);

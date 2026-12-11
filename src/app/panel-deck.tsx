@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type ComponentProps } from "react";
 
 import { GearIcon } from "@/components/cabine-v2/icons";
+import { useRailBadges } from "@/components/cabine-v2/use-rail-badges";
 import { Carousel, type Panel } from "@/components/carousel/carousel";
 import { clampIndex } from "@/components/carousel/carousel-state";
 import { NightModeLayer } from "@/components/night-mode/night-mode-layer";
@@ -34,7 +35,19 @@ type PanelDeckProps = {
   weatherLocation?: WeatherLocation | null;
   productivityAlerts?: ProductivityAlertsConfig;
   initialProductivity?: ProductivityResponse;
+  // Repositórios da Central de Atenção, para o selo do trilho ler a mesma fonte do painel.
+  attentionRepos?: readonly string[];
 };
+
+// O carrossel com os selos do trilho (SPEC-93): fica dentro do provedor do runtime, que a leitura
+// passiva das fontes usa.
+function DeckCarousel({
+  attentionRepos,
+  ...props
+}: ComponentProps<typeof Carousel> & { attentionRepos: readonly string[] }) {
+  const badges = useRailBadges(attentionRepos);
+  return <Carousel {...props} badges={badges} />;
+}
 
 // Carrossel ligado ao runtime de atualização: só as fontes do painel atual atualizam. Com o
 // modo noturno ativo, a camada cobre o carrossel e o runtime principal fica em pausa global.
@@ -46,6 +59,7 @@ export function PanelDeck({
   weatherLocation = null,
   productivityAlerts = DEFAULT_PRODUCTIVITY_ALERTS,
   initialProductivity,
+  attentionRepos = [],
 }: PanelDeckProps) {
   const [index, setIndex] = useState(() => clampIndex(initialIndex, panels.length));
   const { active, now } = useNightModeActive(nightMode);
@@ -64,7 +78,8 @@ export function PanelDeck({
   return (
     <RefreshRuntimeProvider userId={userId} paused={active}>
       <NightModePause active={active} />
-      <Carousel
+      <DeckCarousel
+        attentionRepos={attentionRepos}
         panels={scoped}
         initialIndex={initialIndex}
         activeIndex={index}

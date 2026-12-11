@@ -225,7 +225,7 @@ export function createRefreshRuntime({
     for (const entry of entries.values()) update(entry);
   }
 
-  return {
+  const runtime = {
     subscribe<T>(
       source: Source<T>,
       { active }: { active: boolean },
@@ -249,6 +249,12 @@ export function createRefreshRuntime({
           update(entry);
         },
       };
+    },
+
+    // Leitura passiva (SPEC-93, trilho da Cabine v3): lê o cache e avisa quando o retrato muda,
+    // mas nunca conta como assinante visível, então não dispara busca nem muda o intervalo.
+    subscribePassive<T>(source: Source<T>, onChange: () => void): () => void {
+      return runtime.subscribe(source, { active: false }, onChange).unsubscribe;
     },
 
     getSnapshot<T>(source: Source<T>): SourceSnapshot<T> {
@@ -284,4 +290,6 @@ export function createRefreshRuntime({
       }
     },
   };
+
+  return runtime;
 }

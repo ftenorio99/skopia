@@ -52,16 +52,13 @@ describe("Carousel", () => {
     expect(currentDot()).toEqual(["Ir para o painel Um"]);
   });
 
-  it("abre no painel do índice inicial, com o ponto dele marcado e as setas coerentes", () => {
+  it("abre no painel do índice inicial, com o item dele marcado no trilho", () => {
     render(<Carousel panels={panels} initialIndex={2} />);
 
     expect(currentPanel()).toBe("3 de 3: Três");
     expect(currentDot()).toEqual(["Ir para o painel Três"]);
     expect(track().style.transform).toBe("translateX(-200%)");
-    expect(
-      (screen.getByRole("button", { name: "Próximo painel" }) as HTMLButtonElement).disabled,
-    ).toBe(true);
-    fireEvent.click(screen.getByRole("button", { name: "Painel anterior" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ir para o painel Dois" }));
     expect(currentPanel()).toBe("2 de 3: Dois");
   });
 
@@ -112,7 +109,7 @@ describe("Carousel", () => {
     expect(track().className).toContain("duration-200");
     expect(track().className).toContain("ease-out");
     expect(track().className).toContain("motion-reduce:transition-none");
-    fireEvent.click(screen.getByRole("button", { name: "Próximo painel" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ir para o painel Dois" }));
     expect(track().style.transform).toBe("translateX(-100%)");
   });
 
@@ -219,28 +216,45 @@ describe("Carousel", () => {
     });
   });
 
-  describe("setas e pontos", () => {
-    it("as setas da tela avançam e voltam", () => {
+  describe("trilho (SPEC-93)", () => {
+    it("não tem mais as setas de mouse nem os pontos", () => {
       render(<Carousel panels={panels} />);
 
-      fireEvent.click(screen.getByRole("button", { name: "Próximo painel" }));
-      expect(currentPanel()).toBe("2 de 3: Dois");
-      fireEvent.click(screen.getByRole("button", { name: "Painel anterior" }));
-      expect(currentPanel()).toBe("1 de 3: Um");
+      expect(screen.queryByRole("button", { name: "Próximo painel" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Painel anterior" })).toBeNull();
+      expect(screen.queryAllByTestId("shell-indicator")).toHaveLength(0);
     });
 
-    it("tocar num ponto vai para o painel dele e marca o ponto com o destaque", () => {
+    it("tocar num item vai para o painel dele e marca o item com fundo, cor e barra", () => {
       render(<Carousel panels={panels} />);
 
       fireEvent.click(screen.getByRole("button", { name: "Ir para o painel Três" }));
       expect(currentPanel()).toBe("3 de 3: Três");
       expect(currentDot()).toEqual(["Ir para o painel Três"]);
-      const dot = screen.getByRole("button", { name: "Ir para o painel Três" });
-      expect(dot.className).toContain("rounded-full");
-      expect(dot.querySelector("span")?.className).toContain("bg-v2-accent");
-      expect(dot.querySelector("span")?.className).toContain("w-4");
+      const item = screen.getByRole("button", { name: "Ir para o painel Três" });
+      expect(item.className).toContain("bg-v2-surface-raised");
+      expect(item.className).toContain("text-v2-accent");
+      expect(within(item).getByTestId("rail-current-bar")).toBeDefined();
       const other = screen.getByRole("button", { name: "Ir para o painel Um" });
-      expect(other.querySelector("span")?.className).not.toContain("bg-v2-accent");
+      expect(other.className).not.toContain("bg-v2-surface-raised");
+    });
+
+    it("usa o ícone do painel ou o do id e repete o selo no nome acessível", () => {
+      render(
+        <Carousel
+          panels={[
+            { id: "tasks", title: "Tarefas", content: <p>t</p> },
+            { id: "x", title: "Outro", icon: "spotify", content: <p>x</p> },
+          ]}
+          badges={{ tasks: { badge: { kind: "overdue" }, label: "2 atrasadas" } }}
+        />,
+      );
+
+      expect(
+        screen.getByRole("button", { name: "Ir para o painel Tarefas, 2 atrasadas" }),
+      ).toBeDefined();
+      expect(screen.getByRole("button", { name: "Ir para o painel Outro" })).toBeDefined();
+      expect(screen.getAllByTestId("rail-badge")).toHaveLength(1);
     });
   });
 
@@ -248,9 +262,6 @@ describe("Carousel", () => {
     it("no primeiro painel, não volta", () => {
       render(<Carousel panels={panels} />);
 
-      expect(
-        (screen.getByRole("button", { name: "Painel anterior" }) as HTMLButtonElement).disabled,
-      ).toBe(true);
       fireEvent.keyDown(window, { key: "ArrowLeft" });
       swipe(200);
       expect(currentPanel()).toBe("1 de 3: Um");
@@ -260,9 +271,6 @@ describe("Carousel", () => {
       render(<Carousel panels={panels} />);
 
       fireEvent.click(screen.getByRole("button", { name: "Ir para o painel Três" }));
-      expect(
-        (screen.getByRole("button", { name: "Próximo painel" }) as HTMLButtonElement).disabled,
-      ).toBe(true);
       fireEvent.keyDown(window, { key: "ArrowRight" });
       swipe(-200);
       expect(currentPanel()).toBe("3 de 3: Três");
@@ -291,15 +299,9 @@ describe("Carousel", () => {
     expect(onIndexChange.mock.calls).toEqual([[1], [2]]);
   });
 
-  it("com um painel só, desabilita as duas setas e mostra um ponto", () => {
+  it("com um painel só, mostra um item no trilho", () => {
     render(<Carousel panels={panels.slice(0, 1)} />);
 
-    expect(
-      (screen.getByRole("button", { name: "Painel anterior" }) as HTMLButtonElement).disabled,
-    ).toBe(true);
-    expect(
-      (screen.getByRole("button", { name: "Próximo painel" }) as HTMLButtonElement).disabled,
-    ).toBe(true);
     expect(screen.getAllByRole("button", { name: /^Ir para o painel/ })).toHaveLength(1);
     fireEvent.keyDown(window, { key: "ArrowRight" });
     expect(screen.getByRole("group", { name: "1 de 1: Um" }).hasAttribute("inert")).toBe(false);
@@ -318,32 +320,30 @@ describe("Carousel", () => {
     }
   });
 
-  describe("shell Cabine v2 (SPEC-64)", () => {
+  describe("shell Cabine v3 (SPEC-64, SPEC-93)", () => {
     function brand() {
       return screen.getByTestId("shell-brand");
     }
 
-    it("o título da barra acompanha o painel atual por indicador, swipe, teclado, seta e índice inicial (CA2)", () => {
+    it("o título do cabeçalho acompanha o painel atual pelo trilho, swipe, teclado e índice inicial", () => {
       const { unmount } = render(<Carousel panels={panels} />);
-      expect(brand().textContent).toBe("skopia · Um");
+      expect(brand().textContent).toBe("skopia/Um");
 
       fireEvent.click(screen.getByRole("button", { name: "Ir para o painel Três" }));
-      expect(brand().textContent).toBe("skopia · Três");
+      expect(brand().textContent).toBe("skopia/Três");
       swipe(200);
-      expect(brand().textContent).toBe("skopia · Dois");
+      expect(brand().textContent).toBe("skopia/Dois");
       swipe(200);
-      expect(brand().textContent).toBe("skopia · Um");
+      expect(brand().textContent).toBe("skopia/Um");
       fireEvent.keyDown(window, { key: "ArrowRight" });
-      expect(brand().textContent).toBe("skopia · Dois");
-      fireEvent.click(screen.getByRole("button", { name: "Próximo painel" }));
-      expect(brand().textContent).toBe("skopia · Três");
-      fireEvent.click(screen.getByRole("button", { name: "Painel anterior" }));
-      expect(brand().textContent).toBe("skopia · Dois");
+      expect(brand().textContent).toBe("skopia/Dois");
+      fireEvent.click(screen.getByRole("button", { name: "Ir para o painel Três" }));
+      expect(brand().textContent).toBe("skopia/Três");
       unmount();
 
       // O `?panel=` chega ao carrossel como índice inicial.
       render(<Carousel panels={panels} initialIndex={2} />);
-      expect(brand().textContent).toBe("skopia · Três");
+      expect(brand().textContent).toBe("skopia/Três");
     });
 
     it("o título é texto comum, truncado, sem heading nem região viva (CA2)", () => {
@@ -352,22 +352,12 @@ describe("Carousel", () => {
       expect(brand().tagName).toBe("P");
       expect(brand().closest("[aria-live]")).toBeNull();
       expect(screen.queryAllByRole("heading")).toHaveLength(0);
-      expect(brand().className.split(/\s+/)).toEqual(
-        expect.arrayContaining(["min-w-0", "truncate"]),
-      );
+      expect(brand().className.split(/\s+/)).toContain("min-w-0");
+      expect(within(brand()).getByText("Um").className.split(/\s+/)).toContain("truncate");
+      expect(screen.getByTestId("panel-header").className.split(/\s+/)).toContain("h-10");
     });
 
-    it("as setas só aparecem com mouse e viewport larga, pela variante mouse (CA4, CA5)", () => {
-      render(<Carousel panels={panels} />);
-
-      for (const name of ["Painel anterior", "Próximo painel"]) {
-        const classes = screen.getByRole("button", { name }).className.split(/\s+/);
-        expect(classes).toContain("hidden");
-        expect(classes).toContain("mouse:min-[600px]:flex");
-      }
-    });
-
-    it("os indicadores ficam entre as setas, com nome por painel e aria-current no atual (CA3)", () => {
+    it("o trilho tem um item por painel, com nome e aria-current no atual", () => {
       render(<Carousel panels={panels} initialIndex={1} />);
 
       const nav = screen.getByRole("navigation", { name: "Navegação entre painéis" });
@@ -375,23 +365,20 @@ describe("Carousel", () => {
         within(nav)
           .getAllByRole("button")
           .map((b) => b.getAttribute("aria-label")),
-      ).toEqual([
-        "Painel anterior",
-        "Ir para o painel Um",
-        "Ir para o painel Dois",
-        "Ir para o painel Três",
-        "Próximo painel",
-      ]);
+      ).toEqual(["Ir para o painel Um", "Ir para o painel Dois", "Ir para o painel Três"]);
       expect(currentDot()).toEqual(["Ir para o painel Dois"]);
     });
 
-    it("o slot actions fica no fim da barra, depois da navegação (CA6)", () => {
+    it("o slot actions fica no fim do cabeçalho, fora do trilho", () => {
       render(<Carousel panels={panels} actions={<a href="/settings">Engrenagem</a>} />);
 
       const nav = screen.getByRole("navigation", { name: "Navegação entre painéis" });
       const action = screen.getByRole("link", { name: "Engrenagem" });
-      expect(nav.compareDocumentPosition(action) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-      expect(brand().compareDocumentPosition(nav) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(within(screen.getByTestId("panel-header")).getByRole("link")).toBe(action);
+      expect(nav.contains(action)).toBe(false);
+      expect(
+        brand().compareDocumentPosition(action) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
     });
 
     it("com a lista vazia, a barra mostra a marca e as ações, sem navegação", () => {
@@ -457,7 +444,7 @@ describe("Carousel", () => {
       expect(screen.getByRole("button", { name: "Estado Um: 1" })).toBeDefined();
 
       // Navega para o painel 2 em falha: exibe fallback isolado.
-      fireEvent.click(screen.getByRole("button", { name: "Próximo painel" }));
+      fireEvent.click(screen.getByRole("button", { name: "Ir para o painel Dois" }));
       expect(currentPanel()).toBe("2 de 3: Dois");
       const secondGroup = screen.getByRole("group", { name: "2 de 3: Dois" });
       expect(within(secondGroup).getByRole("alert").textContent).toContain(
@@ -465,25 +452,25 @@ describe("Carousel", () => {
       );
 
       // Navega para o painel 3 saudável e altera estado interno dele.
-      fireEvent.click(screen.getByRole("button", { name: "Próximo painel" }));
+      fireEvent.click(screen.getByRole("button", { name: "Ir para o painel Três" }));
       expect(currentPanel()).toBe("3 de 3: Três");
       fireEvent.click(screen.getByRole("button", { name: "Estado Três: 0" }));
       expect(screen.getByRole("button", { name: "Estado Três: 1" })).toBeDefined();
 
       // Volta ao painel 2 e aciona recuperação isolada.
-      fireEvent.click(screen.getByRole("button", { name: "Painel anterior" }));
+      fireEvent.click(screen.getByRole("button", { name: "Ir para o painel Dois" }));
       failSecond = false;
       fireEvent.click(within(secondGroup).getByRole("button", { name: "Tentar novamente" }));
       expect(within(secondGroup).getByText("Conteúdo Dois recuperado")).toBeDefined();
 
       // Confirma que os painéis 1 e 3 mantiveram o estado sem desmontar.
-      fireEvent.click(screen.getByRole("button", { name: "Painel anterior" }));
+      fireEvent.click(screen.getByRole("button", { name: "Ir para o painel Um" }));
       expect(screen.getByRole("button", { name: "Estado Um: 1" })).toBeDefined();
       fireEvent.click(screen.getByRole("button", { name: "Ir para o painel Três" }));
       expect(screen.getByRole("button", { name: "Estado Três: 1" })).toBeDefined();
     });
 
-    it("mantém swipe, teclado, setas, pontos e regras de ponta funcionais com painel em fallback (CA6)", () => {
+    it("mantém swipe, teclado, trilho e regras de ponta funcionais com painel em fallback (CA6)", () => {
       vi.spyOn(console, "error").mockImplementation(() => {});
 
       const { unmount } = render(
@@ -504,24 +491,20 @@ describe("Carousel", () => {
         />,
       );
 
-      // Falha no primeiro painel: seta anterior desabilitada, navegação por swipe/teclado/setas/pontos ativa.
-      expect(
-        (screen.getByRole("button", { name: "Painel anterior" }) as HTMLButtonElement).disabled,
-      ).toBe(true);
+      // Falha no primeiro painel: navegação por swipe, teclado e trilho ativa.
       swipe(-200);
       expect(currentPanel()).toBe("2 de 3: Meio");
       fireEvent.keyDown(window, { key: "ArrowRight" });
       expect(currentPanel()).toBe("3 de 3: Último");
-      expect(
-        (screen.getByRole("button", { name: "Próximo painel" }) as HTMLButtonElement).disabled,
-      ).toBe(true);
+      fireEvent.keyDown(window, { key: "ArrowRight" });
+      expect(currentPanel()).toBe("3 de 3: Último");
       fireEvent.click(screen.getByRole("button", { name: "Ir para o painel Meio" }));
       expect(currentPanel()).toBe("2 de 3: Meio");
-      fireEvent.click(screen.getByRole("button", { name: "Painel anterior" }));
+      fireEvent.click(screen.getByRole("button", { name: "Ir para o painel Primeiro" }));
       expect(currentPanel()).toBe("1 de 3: Primeiro");
       unmount();
 
-      // Falha no único painel: ambas as setas desabilitadas e fallback visível.
+      // Falha no único painel: um item no trilho e fallback visível.
       render(
         <Carousel
           panels={[
@@ -533,12 +516,7 @@ describe("Carousel", () => {
           ]}
         />,
       );
-      expect(
-        (screen.getByRole("button", { name: "Painel anterior" }) as HTMLButtonElement).disabled,
-      ).toBe(true);
-      expect(
-        (screen.getByRole("button", { name: "Próximo painel" }) as HTMLButtonElement).disabled,
-      ).toBe(true);
+      expect(screen.getAllByRole("button", { name: /^Ir para o painel/ })).toHaveLength(1);
       expect(screen.getByRole("alert").textContent).toContain("Único");
     });
 

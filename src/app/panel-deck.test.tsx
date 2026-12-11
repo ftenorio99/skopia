@@ -77,14 +77,14 @@ describe("PanelDeck", () => {
     expect(fetcher).not.toHaveBeenCalled();
     expect(status()).toBe("Pausado");
 
-    await click("Próximo painel");
+    await click("Ir para o painel Dois");
     expect(fetcher).toHaveBeenCalledTimes(1);
     expect(status()).toBe("Atualizado agora");
     expect(screen.getByTestId("data").textContent).toBe("dado");
     await advance(5_000);
     expect(fetcher).toHaveBeenCalledTimes(2);
 
-    await click("Painel anterior");
+    await click("Ir para o painel Um");
     await advance(60_000);
     expect(fetcher).toHaveBeenCalledTimes(2);
     expect(status()).toBe("Pausado");
@@ -110,7 +110,7 @@ describe("PanelDeck", () => {
     });
     render(<PanelDeck userId="A" panels={panels} initialIndex={1} />);
 
-    await click("Painel anterior");
+    await click("Ir para o painel Um");
     expect(signal.aborted).toBe(false);
     await act(async () => resolve("atrasado"));
 

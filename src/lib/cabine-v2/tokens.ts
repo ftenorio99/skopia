@@ -170,3 +170,26 @@ export const EXPLICIT_ACCENTS: Record<
     cyan: { accent: "oklch(0.492 0.087 215.3)", "on-accent": "oklch(0.99 0 0)" },
   },
 };
+
+// Escada do modo noturno por identidade (SPEC-72), igual nos dois temas. Espelho do
+// src/app/globals.css para o design system gerado (SPEC-93); o globals.test.ts compara os dois.
+export const NIGHT_TOKENS: Record<
+  Identity,
+  { "night-canvas": string; "night-foreground": string; "night-muted": string }
+> = {
+  precision: {
+    "night-canvas": "#000000",
+    "night-foreground": "oklch(0.64 0.012 60)",
+    "night-muted": "oklch(0.575 0.01 60)",
+  },
+  ambient: {
+    "night-canvas": "#000000",
+    "night-foreground": "oklch(0.64 0.03 50)",
+    "night-muted": "oklch(0.575 0.026 50)",
+  },
+  cockpit: {
+    "night-canvas": "#000000",
+    "night-foreground": "oklch(0.64 0.03 282)",
+    "night-muted": "oklch(0.575 0.026 282)",
+  },
+};

@@ -328,6 +328,8 @@ Avaliação pedida pelo operador na #63, feita na #64 (SPEC-64). Nada mudou na #
 
 ### Shell do carrossel
 
+> Desde a #93, o trilho, o cabeçalho e a reserva do shell seguem a seção "Cabine v3 (fundações)". O resto desta subseção (fundo atmosférico, avisos globais, engrenagem) continua valendo.
+
 Primeira tela no Cabine v2 (#64). O painel Hoje migrou por dentro na #65 (subseção "Painel Hoje"), a Agenda na #69 (subseção "Painel Agenda"), Tarefas na #70 (subseção "Painel Tarefas"), Clima na #67 (subseção "Painel Clima" do Cabine v2) Produtividade na #68 (subseção "Painel Produtividade (Cabine v2)"), Spotify na #66 (subseção "Painel Spotify (Cabine v2)") e o Mapa Windy na #71 (subseção "Painel Mapa Windy (Cabine v2)").
 
 - **Duas formas, só por CSS, pela largura:**
@@ -414,7 +416,7 @@ Segundo painel no Cabine v2 por dentro (#69, SPEC-69). Mesmos dados, regras, tex
 Terceiro painel no Cabine v2 por dentro (#70, SPEC-70). Mesmos dados, regras, textos, estados e ações das SPEC-15 e SPEC-16: filtros "Próximas", "Sem data" e "Concluídas" com contagem, lista paginada de 4 em 4, conclusão em dois toques ("Concluir" → "Confirmar", desarma em 4 s → "Concluindo…"), "Nova tarefa no kairo" numa aba nova e as falhas de `describeTasksFailure`. Sem quadro, metas, anel de progresso, contextos, gráfico da semana, busca ou criação local.
 
 - **Composição** (igual nas três identidades; código em `src/components/tasks/` e `src/lib/cabine-v2/classes.ts`), numa grade com áreas nomeadas e `container-type: size`:
-  - **paisagem:** a coluna lateral à esquerda (resumo, filtros um abaixo do outro e "Nova tarefa no kairo"), com `clamp(15rem, 32cqw, 17rem)`, e a lista com a barra de baixo à direita. 16 px entre as colunas (24 px no `ambient`), no máximo 1152 × 416 px, centrada;
+  - **paisagem:** a coluna lateral à esquerda (resumo, filtros um abaixo do outro e "Nova tarefa no kairo"), com `clamp(13rem, 32cqw, 17rem)` (era 15rem; o mínimo caiu na #93 para caber na área de 587 px ao lado do trilho), e a lista com a barra de baixo à direita. 16 px entre as colunas (24 px no `ambient`), no máximo 1152 × 416 px, centrada;
   - **retrato:** resumo, os três filtros lado a lado, o link, a lista e a barra de baixo, empilhados (até 640 px de altura).
 - **Resumo das pendências** (grupo "Resumo das tarefas"): o total de abertas (Próximas + Sem data) na fonte display (`clamp(40px, min(7cqw, 14cqh), 80px)`), seguido de "pendente(s)" em 12 px, e uma grade 2 × 2 com "N atrasada(s)", "N hoje", "N futura(s)" e "N sem data" (número em Atkinson Mono 600 de 14 px; atrasadas em `--v2-danger` e hoje em `--v2-accent` quando maiores que zero; traço decorativo de 3 × 12 px na mesma cor). A divisão soma exatamente os filtros (`summarizeTasks`). Antes da primeira resposta, sem números, mantendo a altura.
 - **Filtros:** botões de 44 px com rótulo e contagem; o ativo é preenchido em `--v2-accent` com o texto em `--v2-on-accent` (forma, não só cor); os outros sem fundo, contagem em `--v2-muted`, `hover` só com mouse em `--v2-surface-raised`.
@@ -557,7 +559,7 @@ Sétimo painel no Cabine v2 por dentro (#71, SPEC-71). Mesmo embed oficial, `san
 
 Oitavo painel, "Atenção" (#86, SPEC-86), já nascido no Cabine v2: quantas coisas do GitHub pedem o Fernando agora e quais são, com o que está em andamento e o que foi concluído nos últimos 7 dias a um toque. Consome o retrato de `GET /api/attention` (SPEC-84, SPEC-85) pela `getAttentionSource(repos)`; os repositórios vêm do servidor. Sem gráficos, métricas, avatares, filtro por repositório nem qualquer ação no GitHub além de abrir o link.
 
-- **Composição:** o esqueleto do Painel Tarefas (mesma grade, `container-type: size`, coluna lateral de `clamp(15rem, 32cqw, 17rem)` em paisagem e tudo empilhado em retrato). Código em `src/components/attention/`, `src/lib/attention/view.ts` e `src/lib/cabine-v2/classes.ts` (`ATTENTION_ITEM_CLASS`, `ATTENTION_TONE_CLASS`).
+- **Composição:** o esqueleto do Painel Tarefas (mesma grade, `container-type: size`, coluna lateral de `clamp(13rem, 32cqw, 17rem)` em paisagem e tudo empilhado em retrato). Código em `src/components/attention/`, `src/lib/attention/view.ts` e `src/lib/cabine-v2/classes.ts` (`ATTENTION_ITEM_CLASS`, `ATTENTION_TONE_CLASS`).
 - **Resumo "Precisa de você":** o total das seis categorias de atenção na fonte display (`clamp(32px, min(7cqw, 11cqh), 80px)`) com "pede você"/"pedem você", e uma contagem por linha: "Escalonadas", "Ação externa", "CI falhou", "Specs para aprovar", "Aguardando info", "PRs para revisar". Uma por linha, e não numa grade 2 × 3, para o rótulo nunca ser cortado (a caixa alta do `precision` não cabe em duas colunas em 667 × 375). Acima de 99, "99+". Sem retrato, sem números.
 - **Cores das categorias**, em três níveis e sempre com o rótulo escrito: escalonada, ação externa e CI falhou em `--v2-danger`; spec para aprovar, aguardando info e PR para revisar em `--v2-accent`; em andamento, concluída e zero em `--v2-muted` (traço do item em `--v2-border`). A cor vale para o número e o traço do resumo, o contorno e o texto da etiqueta e o traço do `precision`.
 - **Filtros:** "Atenção" (padrão), "Em andamento" e "Concluído", 44 px, com contagem e `aria-pressed`, no desenho dos filtros de Tarefas. No retrato ficam lado a lado, cada um com a largura do próprio texto. Trocar de filtro volta à página 1.
@@ -627,6 +629,58 @@ A camada do modo noturno no Cabine v2 (#72, SPEC-72). Mesmo ciclo por horário, 
 
 - `/cabine-v2` mostra as seis paletas, a tipografia, os tokens com o valor e os estados (acento, erro, foco). A rota é autenticada e não tem link na navegação. É a referência da aprovação estética do Cabine v2 e pode ser aberta no iPhone 8.
 
+## Cabine v3 (fundações)
+
+Evolução do Cabine v2 para leitura à distância (#93), desenhada no canvas da ferramenta de design do Claude. Esta issue troca só o shell e cria os componentes; cada painel migra depois numa issue própria.
+
+- Canvas (pranchetas de cada tela e estado): https://claude.ai/artifact/A7iCXwYZP7V9AmWagxaSYz
+- Design system "Skopia Cabine" (tokens e componentes): https://claude.ai/artifact/FL8v3i51E9LH6uiNaY4NZ2
+
+### Princípios
+- **Um herói por tela:** um número ou estado lido a 1,5 m, no `HeroNumeral`.
+- **Trilho vivo:** o trilho mostra o estado de cada painel, para decidir para onde ir sem abrir.
+- **Forma além de cor:** todo estado tem forma (▲ ● ○, anel, barra, contagem) e texto ou nome acessível.
+- **Piso de 15 px em listas** nas migrações dos painéis.
+
+### Trilho
+- **Larga (600 px ou mais):** coluna de 56 px à esquerda, depois da área segura esquerda, com um item de 44 × 44 px por painel visível, na ordem de `/settings`, centrada na altura e sem espaço entre os itens (8 × 44 = 352 px cabem em 375). Se não couber, rola na vertical sem barra visível. **Estreita (até 599 px):** os mesmos itens numa barra inferior de 44 px acima da base segura.
+- **Item:** ícone de 22 px (`PanelIcon`, `src/components/cabine-v2/icons.tsx`) em `--v2-muted` (`--v2-foreground` no hover com mouse). Atual: fundo `--v2-surface-raised`, ícone em `--v2-accent`, barra de 3 × 20 px em `--v2-accent` na borda esquerda (20 × 3 na base, na estreita) e `aria-current="true"`. Raio do item: 4 px com fio de 1 px em `--v2-border` no `precision`, 16 px no `ambient`, 12 px no `cockpit`.
+- **Nome acessível:** "Ir para o painel <título>", mais o estado do selo depois de uma vírgula.
+- As setas de mouse e os pontos saíram; o teclado troca de painel pelas setas e o toque pelo swipe, fora do trilho.
+- **Movimento:** o fundo do item atual troca em 200 ms `ease-out`; com `prefers-reduced-motion: reduce`, 0 s.
+
+### Selos
+Decorativos (`aria-hidden`), calculados por `railBadges` (`src/lib/cabine-v2/rail-badges.ts`) a partir da **leitura passiva** do runtime (`subscribePassive`, `usePassiveSource`): o trilho lê o último retrato que a fonte já tem e nunca dispara busca nem muda intervalo.
+
+| Painel | Quando | Selo | Nome acessível |
+| --- | --- | --- | --- |
+| Atenção | total das seis categorias humanas > 0 | pílula de 18 px, número em `--v2-on-danger` sobre `--v2-danger`, "99+" acima de 99 | "…, 7 pedem você" |
+| Tarefas | alguma tarefa aberta atrasada | ▲ de 12 × 10 px em `--v2-danger` | "…, 2 atrasadas" |
+| Agenda | compromisso de hoje, com horário, começa em até 30 min e ainda não começou | ponto de 8 px em `--v2-accent` | "…, compromisso em 28 min" |
+| Produtividade | pomodoro ou timer rodando ou pausado (o pomodoro vence) | anel de 2,5 px em `--v2-accent` com a fração que falta, em degraus de 1 s, parado na pausa | "…, foco rodando" / "…, timer pausado" |
+| Spotify | tocando, com retrato de até 2 min | três barras de 2 px em `--v2-accent`, paradas | "…, tocando" |
+
+- Sem selo com a fonte em `loading`, `error` ou `unauthorized`, ou sem dado. Um painel fora da tela tem a fonte em `paused` com o último dado: esse dado vale, como valeria ao abrir o painel. O Spotify é a exceção, porque "tocando" envelhece rápido.
+- Contraste (testado em `src/app/globals.test.ts`): número do selo ≥ 4,5:1; `--v2-danger` e `--v2-accent` ≥ 3:1 sobre `--v2-canvas` e `--v2-surface-raised`, nas seis paletas.
+
+### Cabeçalho
+`PanelHeader`, 40 px abaixo do topo seguro e à direita do trilho: "skopia" em Atkinson 600, 13 px, `--v2-muted`, "/" e o título do painel atual em 600, 15 px, `--v2-foreground`, truncado (Atkinson Mono, caixa alta e 0,12em no `precision`). À direita, o espaço do estado da fonte (vazio até cada painel migrar) e a engrenagem de 44 px, que some com o modo noturno ativo. Na lista vazia, o cabeçalho volta à lateral da área segura, sem trilho.
+
+### Reserva
+Topo: área segura + 44 px: o cabeçalho tem 40 px, mas a engrenagem de 44 px fica presa ao topo e passa 4 px da linha, e a reserva a respeita para não colidir com o painel. Larga: esquerda = área segura + 56 px do trilho + 8 px; base `max(0,5rem, área segura)`; direita `max(1rem, área segura)`. Estreita: base = área segura + 44 px; laterais `max(1rem, área segura)`. Avisos globais: área segura + 48 px. Em 667 × 375 a área do painel tem 587 × 323 px (era 635 × 323); em 390 × 844, 756 px de altura. A moldura `PANEL_FRAME_CLASS` continua a única reserva. Único ajuste por dentro de um painel: o mínimo da coluna lateral de Tarefas caiu de 15rem para 13rem, porque a lista quebrava linha e passava 7 px da altura.
+
+### Componentes (`src/components/ui/`)
+Um arquivo por componente, com teste ao lado, só com tokens `--v2-*` e as variantes de identidade. Mostrados na amostra `/cabine-v2`.
+- `NavRail` e `PanelHeader`: o shell.
+- `StatusBadge`: crítico (▲, `--v2-danger`), pede ação (●, `--v2-accent`), informativo (○, `--v2-control`), sempre com rótulo; raio de 6 px no `cockpit`, pílula no `ambient`, 2 px com Atkinson Mono em caixa alta no `precision`.
+- `HeroNumeral`: fonte display da identidade, `tabular-nums`, nos tamanhos `xl` 124, `l` 88, `m` 56 e `s` 32 px, com rótulo e unidade opcionais.
+- `SegmentedControl`: botões de 44 px com `aria-pressed` e contagem opcional; o ativo em `--v2-accent`.
+- `Pager`: anterior, "N de M" e próxima, em controles de 44 px.
+- `Card`: `--v2-surface`, fio `--v2-border` e `--v2-radius-card` (5 / 24 / 18 px); translúcido e sem fio no `ambient`.
+
+### Design system gerado do código
+`make ds-tokens` grava `docs/design-system/tokens.json` a partir de `src/lib/cabine-v2/tokens.ts` (paletas e escada noturna, espelhos testados do `globals.css`): 15 tokens de cor × 6 temas, tipografia, espaçamento, raios por identidade e as medidas do shell. O `scripts/ds-tokens.test.ts` falha se o arquivo versionado não bater com o gerado. O design system é republicado a partir desse arquivo; ninguém edita token direto nele.
+
 ## Histórico
 
 - 2026-11-24: primeira versão (issue #6).
@@ -648,3 +702,4 @@ A camada do modo noturno no Cabine v2 (#72, SPEC-72). Mesmo ciclo por horário, 
 - 2026-12-09: login e modo noturno no Cabine v2 nas três identidades: cookie de identidade para o login, escada de baixo brilho por identidade com teto no `#8f8f8f` e relógio na fonte display (issue #72).
 - 2026-12-10: painel Central de Atenção no Cabine v2 nas três identidades: resumo "Precisa de você" por categoria, filtros, itens como link para o GitHub e avisos de repositório sem acesso e lista cortada (issue #86).
 - 2026-12-10: Central de Atenção em Configurações escolhe os repositórios marcando a lista do que o token de leitura enxerga, com o campo de texto como reserva (issue #91).
+- 2026-12-11: fundação da Cabine v3: trilho lateral com o estado de cada painel, cabeçalho de 40 px, componentes compartilhados em `src/components/ui/` e tokens do design system gerados do código (issue #93).

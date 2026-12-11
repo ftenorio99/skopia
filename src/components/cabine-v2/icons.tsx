@@ -1,6 +1,8 @@
 // Ícones do Cabine v2 (SPEC-64): SVG próprios, decorativos (`aria-hidden`), na cor do texto
 // (`currentColor`). O nome acessível fica no controle que os usa.
 
+import type { ReactNode } from "react";
+
 type IconProps = { className?: string };
 
 const STROKE = {
@@ -35,6 +37,71 @@ export function CheckIcon({ className = "size-3" }: IconProps) {
   return (
     <svg aria-hidden="true" viewBox="0 0 24 24" className={className} {...STROKE} strokeWidth={3}>
       <path d="M5 12.5l4.5 4.5L19 7.5" />
+    </svg>
+  );
+}
+
+// Ícones dos painéis no trilho da Cabine v3 (SPEC-93), no mesmo traço dos de cima.
+export const PANEL_ICON_KEYS = [
+  "today",
+  "agenda",
+  "tasks",
+  "weather",
+  "productivity",
+  "spotify",
+  "windy",
+  "attention",
+] as const;
+
+export type PanelIconKey = (typeof PANEL_ICON_KEYS)[number];
+
+const PANEL_ICON_PATHS: Record<PanelIconKey, ReactNode> = {
+  // Sol: o dia de hoje.
+  today: (
+    <>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+    </>
+  ),
+  agenda: (
+    <>
+      <rect x="3" y="5" width="18" height="16" rx="2" />
+      <path d="M16 3v4M8 3v4M3 10h18" />
+    </>
+  ),
+  tasks: (
+    <>
+      <path d="M4 6.5l1.5 1.5L8 5.5M4 12.5l1.5 1.5L8 11.5M4 18.5l1.5 1.5L8 17.5" />
+      <path d="M11 7h9M11 13h9M11 19h9" />
+    </>
+  ),
+  weather: <path d="M17.5 19H8a5 5 0 1 1 1.02-9.9A6 6 0 0 1 20.5 12a3.5 3.5 0 0 1-3 7Z" />,
+  productivity: (
+    <>
+      <circle cx="12" cy="13" r="8" />
+      <path d="M12 9v4l2.5 2.5M10 2h4" />
+    </>
+  ),
+  spotify: (
+    <>
+      <path d="M9 18V5l11-2v13" />
+      <circle cx="6" cy="18" r="3" />
+      <circle cx="17" cy="16" r="3" />
+    </>
+  ),
+  windy: <path d="M3 8h10a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7" />,
+  attention: (
+    <>
+      <path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+      <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+    </>
+  ),
+};
+
+export function PanelIcon({ icon, className = "size-[22px]" }: IconProps & { icon: PanelIconKey }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className={className} {...STROKE}>
+      {PANEL_ICON_PATHS[icon]}
     </svg>
   );
 }

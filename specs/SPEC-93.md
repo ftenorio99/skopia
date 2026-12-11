@@ -1,7 +1,7 @@
 # SPEC-93: Fundação da Cabine v3: componentes de UI compartilhados, trilho lateral com estados e cabeçalho do painel
 
 **Issue:** #93 · **PRD:** F17 (evolução visual; fora do fatiamento numerado) · **Fonte do escopo:** canvas "Skopia Cabine v3" e design system "Skopia Cabine" (ferramenta de design do Claude, 2026-12-11) · **Classe:** implementacao-complexa · **Tamanho:** L
-**Status:** rascunho · **Atualizada em:** 2026-12-11
+**Status:** implementada · **Atualizada em:** 2026-12-11
 
 ## Contexto
 O Cabine v2 está em produção nos oito painéis. O redesenho v3, feito no canvas da ferramenta de design do Claude e aprovado em conceito pelo Fernando, propõe leitura à distância: um herói por tela, um trilho lateral que mostra o estado de cada painel e um cabeçalho fixo. O Fernando escolheu dividir o trabalho como no M6: **esta issue é a fundação** (componentes, shell e a ponte com o design system), e cada painel migra depois numa issue própria.
@@ -99,3 +99,4 @@ Nenhum: sem migração, variável de ambiente ou serviço novo. Depois do merge,
 
 ## Histórico
 - 2026-12-11: rascunho a partir do canvas da v3; divisão "fundação + shell primeiro" escolhida pelo Fernando.
+- 2026-12-11: aprovada (`spec-aprovada`) e implementada. Ajustes na implementação: (1) a reserva do topo continua em 44 px, porque a engrenagem de 44 px fica presa ao topo e passa 4 px da linha de 40 px do cabeçalho; a base da larga volta a 8 px, e a área em 667 × 375 fica nos 587 × 323 px do item 5; (2) um painel fora da tela tem a fonte em `paused` com o último dado, e esse dado vale para o selo (no Spotify, só até 2 min); (3) a coluna lateral de Tarefas caiu de 15rem para 13rem de mínimo, como previsto nos riscos; (4) a API passiva é `subscribePassive` no runtime e `usePassiveSource` no React.

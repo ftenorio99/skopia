@@ -23,7 +23,7 @@ export function SegmentedControl<T extends string>({
     <div
       role="group"
       aria-label={label}
-      className="flex gap-1 rounded-v2-control bg-v2-control p-1"
+      className="flex flex-wrap gap-1 rounded-v2-control bg-v2-control p-1"
     >
       {options.map((option) => {
         const active = option.value === value;

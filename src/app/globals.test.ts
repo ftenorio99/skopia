@@ -12,7 +12,7 @@ import {
   resolveColor,
   type Rgb,
 } from "@/lib/cabine-v2/contrast";
-import { COLOR_TOKENS, EXPLICIT_ACCENTS, PALETTES } from "@/lib/cabine-v2/tokens";
+import { COLOR_TOKENS, EXPLICIT_ACCENTS, NIGHT_TOKENS, PALETTES } from "@/lib/cabine-v2/tokens";
 import { ACCENTS, IDENTITIES, THEMES } from "@/lib/preferences/options";
 
 // Pares de cor de ação da SPEC-10 (claro / escuro), com contraste ≥ 4,5:1 nos dois temas.
@@ -323,6 +323,8 @@ const V2_ALLOWED = [
   // SPEC-72: login e modo noturno.
   /^src\/app\/login\//,
   /^src\/components\/night-mode\//,
+  // SPEC-93: componentes compartilhados da Cabine v3.
+  /^src\/components\/ui\//,
 ];
 const V2_USAGE = /--v2-|[a-z]-v2-[a-z]/;
 
@@ -538,6 +540,41 @@ test("os tokens --v2-night-* têm luminância ≤ a do #8f8f8f e contraste ≥ 4
   }
   // A escada antiga da SPEC-25 saiu.
   expect(css).not.toMatch(/--night-(background|foreground|muted)/);
+});
+
+// SPEC-93 (item 9): o espelho NIGHT_TOKENS, lido pelo `make ds-tokens`, é igual ao CSS.
+test("NIGHT_TOKENS espelha os --v2-night-* do globals.css", () => {
+  for (const { code: identity } of IDENTITIES) {
+    const body = block(`[data-identity="${identity}"]`);
+    for (const [name, value] of Object.entries(NIGHT_TOKENS[identity])) {
+      expect(token(body, `v2-${name}`), `${identity} ${name}`).toBe(value);
+    }
+  }
+});
+
+// SPEC-93 (CA8): selos do trilho. O número do selo da Atenção (on-danger sobre danger) tem
+// 4,5:1; os selos gráficos (danger e accent) têm 3:1 sobre o canvas e sobre o item atual.
+test("os selos do trilho têm contraste nas seis paletas (CA8 da SPEC-93)", () => {
+  for (const { code: identity } of IDENTITIES) {
+    for (const { code: theme } of THEMES) {
+      const palette = PALETTES[identity][theme];
+      const canvas = resolveColor(palette.canvas);
+      const label = `${identity} ${theme}`;
+      expectContrast(
+        `${label} on-danger/danger`,
+        palette["on-danger"],
+        resolveColor(palette.danger),
+        4.5,
+        canvas,
+      );
+      for (const background of ["canvas", "surface-raised"] as const) {
+        const base = resolveColor(palette[background], canvas);
+        for (const mark of ["danger", "accent"] as const) {
+          expectContrast(`${label} ${mark}/${background}`, palette[mark], base, 3, canvas);
+        }
+      }
+    }
+  }
 });
 
 // SPEC-72 (CA16): o login e o modo noturno deixam o Cabine atual, sem cor literal.

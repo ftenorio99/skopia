@@ -3,7 +3,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode, TouchEvent } from "react";
 
-import { ChevronIcon } from "@/components/cabine-v2/icons";
+import { PANEL_ICON_KEYS, type PanelIconKey } from "@/components/cabine-v2/icons";
+import { NavRail } from "@/components/ui/nav-rail";
+import { PanelHeader } from "@/components/ui/panel-header";
+import type { RailBadgeInfo } from "@/lib/cabine-v2/rail-badges";
 
 import { clampIndex, swipeDirection } from "./carousel-state";
 import { PanelErrorBoundary } from "./panel-error-boundary";
@@ -12,6 +15,10 @@ export type Panel = {
   id: string;
   title: string;
   content: ReactNode;
+  // Ícone do painel no trilho (SPEC-93); sem ele, vale o do id, se houver.
+  icon?: PanelIconKey;
+  // Estado da fonte no cabeçalho, passado pelas migrações de cada painel para a v3.
+  status?: ReactNode;
 };
 
 type CarouselProps = {
@@ -26,40 +33,28 @@ type CarouselProps = {
   keyboardEnabled?: boolean;
   // Com a camada noturna por cima, o carrossel inteiro sai do foco e da árvore de acessibilidade.
   inactive?: boolean;
-  // Controles no fim da barra superior do shell, como a engrenagem de /settings (SPEC-64).
+  // Controles no fim do cabeçalho, como a engrenagem de /settings (SPEC-64).
   actions?: ReactNode;
+  // Selos de estado do trilho por id de painel (SPEC-93).
+  badges?: Partial<Record<string, RailBadgeInfo>>;
 };
 
 type Point = { x: number; y: number };
 
-// Shell Cabine v2 (SPEC-64, docs/design.md "Shell do carrossel"). Alvo de toque de 44 px e anel
-// de foco de 3 px, comuns aos controles do shell.
-const CONTROL =
-  "flex size-11 shrink-0 items-center justify-center focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-v2-focus";
-
-// Setas: só com mouse (hover e ponteiro fino) e viewport larga; fora disso, `display: none`.
-const ARROW = `${CONTROL} hidden rounded-v2-control text-v2-muted hover:text-v2-foreground disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:text-v2-muted mouse:min-[600px]:flex`;
-
-// Barra superior de 44 px abaixo do topo seguro, com as laterais da moldura dos painéis.
-const TOP_BAR =
+// Cabeçalho de 40 px abaixo do topo seguro (SPEC-93), à direita do trilho na larga: a lateral
+// esquerda é a mesma da moldura dos painéis, que já soma o trilho.
+const HEADER =
   "absolute inset-x-0 top-0 z-10 pt-[env(safe-area-inset-top)] pr-(--shell-inset-right) pl-(--shell-inset-left)";
 
-// Navegação: no centro da barra superior na viewport larga; na estreita, numa barra inferior
-// de 44 px acima da base segura. Uma só no DOM, trocada de lugar só por CSS.
-const NAV =
-  "fixed inset-x-0 bottom-[env(safe-area-inset-bottom)] flex h-11 items-center justify-center min-[600px]:static min-[600px]:shrink-0";
+// Lista vazia: sem trilho, o cabeçalho volta à lateral da área segura (SPEC-93, item 8).
+const HEADER_WITHOUT_RAIL =
+  "absolute inset-x-0 top-0 z-10 pt-[env(safe-area-inset-top)] pr-(--shell-inset-right) pl-[max(1rem,env(safe-area-inset-left))]";
 
-function Brand({ title }: { title?: string }) {
-  return (
-    <p data-testid="shell-brand" className="min-w-0 flex-1 basis-0 truncate text-sm">
-      <span className="font-semibold text-v2-foreground">skopia</span>
-      {title !== undefined && <span className="text-v2-muted"> · {title}</span>}
-    </p>
-  );
-}
-
-function Actions({ children }: { children?: ReactNode }) {
-  return <div className="flex flex-1 basis-0 justify-end">{children}</div>;
+function panelIcon(panel: Panel): PanelIconKey {
+  if (panel.icon) return panel.icon;
+  return (PANEL_ICON_KEYS as readonly string[]).includes(panel.id)
+    ? (panel.id as PanelIconKey)
+    : "today";
 }
 
 // Campos em que as setas do teclado movem o cursor e não trocam de painel.
@@ -72,9 +67,10 @@ function isTextEntry(target: EventTarget | null): boolean {
   );
 }
 
-// Carrossel horizontal, um painel por tela (SPEC-7), dentro do shell Cabine v2 (SPEC-64). O índice
-// no estado é a fonte da verdade para o trilho, o título da barra, as setas, os indicadores, o
-// teclado e o swipe; o carrossel para nas pontas.
+// Carrossel horizontal, um painel por tela (SPEC-7), dentro do shell da Cabine v3 (SPEC-93): trilho
+// com o ícone e o estado de cada painel e cabeçalho de 40 px. O índice no estado é a fonte da
+// verdade para o trilho de painéis, o título, o trilho lateral, o teclado e o swipe; o carrossel
+// para nas pontas.
 export function Carousel({
   panels,
   initialIndex = 0,
@@ -83,6 +79,7 @@ export function Carousel({
   keyboardEnabled = true,
   inactive = false,
   actions,
+  badges,
 }: CarouselProps) {
   const count = panels.length;
   const [internalIndex, setInternalIndex] = useState(() => clampIndex(initialIndex, count));
@@ -170,11 +167,8 @@ export function Carousel({
         inert={inactive}
         className="relative flex h-dvh w-dvw items-center justify-center pt-(--shell-inset-top) pr-(--shell-inset-right) pb-(--shell-inset-bottom) pl-(--shell-inset-left)"
       >
-        <div className={TOP_BAR}>
-          <div className="flex h-11 items-center gap-2">
-            <Brand />
-            <Actions>{actions}</Actions>
-          </div>
+        <div className={HEADER_WITHOUT_RAIL}>
+          <PanelHeader actions={actions} />
         </div>
         <p className="text-sm text-v2-muted">Nenhum painel para mostrar.</p>
       </section>
@@ -189,51 +183,19 @@ export function Carousel({
       inert={inactive}
       className="relative h-dvh w-dvw overflow-hidden"
     >
-      <div className={TOP_BAR}>
-        <div className="flex h-11 items-center gap-2">
-          <Brand title={panels[index].title} />
-          <nav aria-label="Navegação entre painéis" className={NAV}>
-            <button
-              type="button"
-              aria-label="Painel anterior"
-              disabled={index === 0}
-              onClick={() => goTo(index - 1)}
-              className={ARROW}
-            >
-              <ChevronIcon direction="left" />
-            </button>
-            {panels.map((panel, position) => {
-              const current = position === index;
-              return (
-                <button
-                  key={panel.id}
-                  type="button"
-                  aria-label={`Ir para o painel ${panel.title}`}
-                  aria-current={current ? "true" : undefined}
-                  onClick={() => goTo(position)}
-                  className={`${CONTROL} group rounded-full`}
-                >
-                  <span
-                    aria-hidden="true"
-                    data-testid="shell-indicator"
-                    className={`h-1.5 rounded-full transition-[width] duration-200 ease-out motion-reduce:transition-none motion-reduce:duration-0 ${current ? "w-4 bg-v2-accent" : "w-1.5 bg-v2-muted group-hover:bg-v2-foreground"}`}
-                  />
-                </button>
-              );
-            })}
-            <button
-              type="button"
-              aria-label="Próximo painel"
-              disabled={index === count - 1}
-              onClick={() => goTo(index + 1)}
-              className={ARROW}
-            >
-              <ChevronIcon direction="right" />
-            </button>
-          </nav>
-          <Actions>{actions}</Actions>
-        </div>
+      <div className={HEADER}>
+        <PanelHeader title={panels[index].title} status={panels[index].status} actions={actions} />
       </div>
+      <NavRail
+        items={panels.map((panel) => ({
+          id: panel.id,
+          title: panel.title,
+          icon: panelIcon(panel),
+          badge: badges?.[panel.id],
+        }))}
+        currentIndex={index}
+        onSelect={goTo}
+      />
 
       <div
         className="flex h-full w-full touch-pan-y transition-transform duration-200 ease-out motion-reduce:transition-none motion-reduce:duration-0"

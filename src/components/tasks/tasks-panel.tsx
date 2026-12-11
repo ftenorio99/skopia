@@ -275,7 +275,7 @@ export function TasksPanel({
           baixo à direita. Retrato: tudo empilhado (SPEC-70, docs/design.md "Painel Tarefas"). */}
       <div
         data-testid="tasks-layout"
-        className="mx-auto grid max-h-104 min-h-0 w-full max-w-6xl flex-1 grid-cols-[clamp(15rem,32cqw,17rem)_minmax(0,1fr)] grid-rows-[auto_auto] content-center gap-x-4 gap-y-1.5 [container-type:size] [grid-template-areas:'side_list'_'side_foot'] ambient:gap-x-6 portrait:max-h-160 portrait:grid-cols-1 portrait:grid-rows-[auto_auto_auto] portrait:gap-y-2 portrait:[grid-template-areas:'side'_'list'_'foot']"
+        className="mx-auto grid max-h-104 min-h-0 w-full max-w-6xl flex-1 grid-cols-[clamp(13rem,32cqw,17rem)_minmax(0,1fr)] grid-rows-[auto_auto] content-center gap-x-4 gap-y-1.5 [container-type:size] [grid-template-areas:'side_list'_'side_foot'] ambient:gap-x-6 portrait:max-h-160 portrait:grid-cols-1 portrait:grid-rows-[auto_auto_auto] portrait:gap-y-2 portrait:[grid-template-areas:'side'_'list'_'foot']"
       >
         <div
           data-testid="tasks-side"

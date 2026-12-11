@@ -9,7 +9,7 @@ export NODE_VERSION
 
 IMAGE := skopia:local
 
-.PHONY: install dev lint format test e2e screenshots build image prod-image up down db-up db-down db-migrate db-generate user-create
+.PHONY: install dev lint format test e2e screenshots build image prod-image up down db-up db-down db-migrate db-generate user-create ds-tokens
 
 install:
 	pnpm install --frozen-lockfile
@@ -77,3 +77,9 @@ db-generate:
 # Cria o usuário único ou redefine a senha dele, com SKOPIA_USER_EMAIL e SKOPIA_USER_PASSWORD.
 user-create:
 	pnpm exec tsx scripts/create-user.ts
+
+# Gera docs/design-system/tokens.json a partir de src/lib/cabine-v2/tokens.ts (SPEC-93). O
+# design system "Skopia Cabine" é republicado a partir desse arquivo; ninguém edita token lá.
+ds-tokens:
+	pnpm exec tsx scripts/ds-tokens.ts
+	pnpm exec prettier --write docs/design-system/tokens.json

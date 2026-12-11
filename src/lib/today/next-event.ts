@@ -127,3 +127,21 @@ export function formatEventStatus(result: NextEventResult): string | null {
   const rem = minutes % 60;
   return `Em ${hours}h${String(rem).padStart(2, "0")}`;
 }
+
+/**
+ * Minutos até o próximo compromisso de hoje, com horário, que ainda não começou (SPEC-93, selo
+ * da Agenda no trilho). `null` quando não há nenhum.
+ */
+export function minutesUntilNextStart(events: AgendaEvent[], now: Date): number | null {
+  const today = todayInSaoPaulo(now);
+  const nowMin = nowMinutesInSaoPaulo(now);
+  let best: number | null = null;
+  for (const event of events) {
+    if (!isTimedEvent(event) || event.startDate !== today) continue;
+    const startMin = toWallMinutes(event.startDate, event.startTime!);
+    if (startMin === null || startMin <= nowMin) continue;
+    const minutes = startMin - nowMin;
+    if (best === null || minutes < best) best = minutes;
+  }
+  return best;
+}

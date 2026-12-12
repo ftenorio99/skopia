@@ -395,15 +395,17 @@ const HEADINGS = [
   "Relay · Escuro",
   "Estação · Escuro",
   "Groove · Escuro",
+  "Focus Dock · Escuro",
   "Precision Instrument · Claro",
   "Ambient Intelligence · Claro",
   "Personal Cockpit · Claro",
   "Relay · Claro",
   "Estação · Claro",
   "Groove · Claro",
+  "Focus Dock · Claro",
 ];
 
-test("a amostra mostra as doze paletas com tipografia, tokens e estados, sem link na navegação (CA18)", async ({
+test("a amostra mostra as catorze paletas com tipografia, tokens e estados, sem link na navegação (CA18)", async ({
   page,
 }) => {
   await page.goto("/cabine-v2");

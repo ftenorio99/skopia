@@ -56,7 +56,7 @@ async function openToday(page: Page, preferences: StoredPreferences = {}) {
     ],
   });
   await page.goto("/");
-  await expect(page.getByTestId("shell-brand")).toHaveText("skopia · Hoje");
+  await expect(page.getByTestId("shell-brand")).toHaveText("skopia/Hoje");
   await expect(page.getByRole("region", { name: "Hoje" }).getByText("28°")).toBeVisible();
   await expect(page.getByText("Em 15 min")).toBeVisible();
 }

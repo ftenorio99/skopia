@@ -12,7 +12,7 @@ import {
   resolveColor,
   type Rgb,
 } from "@/lib/cabine-v2/contrast";
-import { COLOR_TOKENS, EXPLICIT_ACCENTS, PALETTES } from "@/lib/cabine-v2/tokens";
+import { COLOR_TOKENS, EXPLICIT_ACCENTS, NIGHT_TOKENS, PALETTES } from "@/lib/cabine-v2/tokens";
 import { ACCENTS, IDENTITIES, THEMES } from "@/lib/preferences/options";
 
 // Pares de cor de ação da SPEC-10 (claro / escuro), com contraste ≥ 4,5:1 nos dois temas.
@@ -200,6 +200,10 @@ test("cada paleta define --v2-atmosphere em oklch() e cada identidade, um --v2-b
     precision: "repeating-linear-gradient(",
     ambient: "linear-gradient(",
     cockpit: "radial-gradient(",
+    relay: "linear-gradient(",
+    station: "radial-gradient(",
+    groove: "repeating-radial-gradient(",
+    dock: "linear-gradient(",
   };
   for (const { code: identity } of IDENTITIES) {
     const backdrop = token(block(`[data-identity="${identity}"]`), "v2-backdrop") ?? "";
@@ -323,6 +327,8 @@ const V2_ALLOWED = [
   // SPEC-72: login e modo noturno.
   /^src\/app\/login\//,
   /^src\/components\/night-mode\//,
+  // SPEC-93: componentes compartilhados da Cabine v3.
+  /^src\/components\/ui\//,
 ];
 const V2_USAGE = /--v2-|[a-z]-v2-[a-z]/;
 
@@ -540,6 +546,41 @@ test("os tokens --v2-night-* têm luminância ≤ a do #8f8f8f e contraste ≥ 4
   expect(css).not.toMatch(/--night-(background|foreground|muted)/);
 });
 
+// SPEC-93 (item 9): o espelho NIGHT_TOKENS, lido pelo `make ds-tokens`, é igual ao CSS.
+test("NIGHT_TOKENS espelha os --v2-night-* do globals.css", () => {
+  for (const { code: identity } of IDENTITIES) {
+    const body = block(`[data-identity="${identity}"]`);
+    for (const [name, value] of Object.entries(NIGHT_TOKENS[identity])) {
+      expect(token(body, `v2-${name}`), `${identity} ${name}`).toBe(value);
+    }
+  }
+});
+
+// SPEC-93 (CA8): selos do trilho. O número do selo da Atenção (on-danger sobre danger) tem
+// 4,5:1; os selos gráficos (danger e accent) têm 3:1 sobre o canvas e sobre o item atual.
+test("os selos do trilho têm contraste nas seis paletas (CA8 da SPEC-93)", () => {
+  for (const { code: identity } of IDENTITIES) {
+    for (const { code: theme } of THEMES) {
+      const palette = PALETTES[identity][theme];
+      const canvas = resolveColor(palette.canvas);
+      const label = `${identity} ${theme}`;
+      expectContrast(
+        `${label} on-danger/danger`,
+        palette["on-danger"],
+        resolveColor(palette.danger),
+        4.5,
+        canvas,
+      );
+      for (const background of ["canvas", "surface-raised"] as const) {
+        const base = resolveColor(palette[background], canvas);
+        for (const mark of ["danger", "accent"] as const) {
+          expectContrast(`${label} ${mark}/${background}`, palette[mark], base, 3, canvas);
+        }
+      }
+    }
+  }
+});
+
 // SPEC-72 (CA16): o login e o modo noturno deixam o Cabine atual, sem cor literal.
 const TRANSVERSAL_V1_UTILITIES =
   /(?<![\w-])(bg-background|bg-muted|bg-primary|text-primary-foreground|text-foreground|text-muted-foreground|text-destructive|border-border|border-destructive|rounded-base|rounded-card|outline-ring|shadow-primary-hover|[a-z]+-night-(background|foreground|muted))(?![\w-])|(?<!V2_)GHOST_LINK_CLASS/g;
@@ -562,4 +603,27 @@ test("o login e o modo noturno não usam mais utilitários do Cabine atual (CA16
     ];
   });
   expect(offenders).toEqual([]);
+});
+
+// Expressão de hardware do Relay (SPEC-101, CA7): só sombra e borda, sem imagem nem filter, e só
+// dentro de [data-identity="relay"].
+test("os utilitários do Relay não usam imagem nem filter, e o visor tem contraste (CA7 da SPEC-101)", () => {
+  for (const name of ["relay-visor", "relay-key", "relay-key-pressed"]) {
+    const body = css.match(new RegExp(`@utility ${name} \\{([^}]*)\\}`))?.[1];
+    expect(body, name).toBeDefined();
+    expect(body).not.toMatch(/url\(|filter/);
+  }
+  expect(css).toMatch(/@custom-variant relay \(&:where\(\[data-identity="relay"\]/);
+  // As três herdam a expressão em cartões do Cockpit pela variante `cockpit:`.
+  const cockpit = css.match(/@custom-variant cockpit \(([^;]+)\);/)?.[1] ?? "";
+  for (const identity of ["cockpit", "relay", "station", "groove", "dock"]) {
+    expect(cockpit).toContain(`[data-identity="${identity}"] *`);
+  }
+  // Os blocos do visor vêm depois dos blocos de paleta e de noite com o mesmo seletor.
+  const visors = [...css.matchAll(/--relay-visor:\s*([^;]+);/g)].map((match) => match[1]);
+  const text = css.match(/--relay-visor-foreground:\s*([^;]+);/)?.[1] ?? "";
+  expect(visors).toHaveLength(2);
+  for (const visor of visors) {
+    expect(contrastRatio(resolveColor(text), resolveColor(visor))).toBeGreaterThanOrEqual(7);
+  }
 });

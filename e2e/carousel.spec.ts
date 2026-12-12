@@ -114,17 +114,17 @@ test("as setas do teclado navegam", async ({ page }) => {
 test.describe("com mouse", () => {
   test.use({ hasTouch: false });
 
-  test("as setas da tela navegam", async ({ page }) => {
-    await page.getByRole("button", { name: "Próximo painel" }).click();
+  test("não há setas de mouse: o trilho navega (SPEC-93)", async ({ page }) => {
+    await expect(page.getByRole("button", { name: "Próximo painel" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Painel anterior" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Ir para o painel Agenda" }).click();
     await expectCurrent(page, 1);
-    await page.getByRole("button", { name: "Painel anterior" }).click();
+    await page.getByRole("button", { name: "Ir para o painel Hoje" }).click();
     await expectCurrent(page, 0);
   });
 
-  test("setas e pontos têm alvo de toque de pelo menos 44 px", async ({ page }) => {
+  test("os itens do trilho têm alvo de toque de pelo menos 44 px", async ({ page }) => {
     const controls = [
-      page.getByRole("button", { name: "Painel anterior" }),
-      page.getByRole("button", { name: "Próximo painel" }),
       ...TITLES.map((title) => page.getByRole("button", { name: `Ir para o painel ${title}` })),
     ];
     for (const control of controls) {
@@ -133,16 +133,9 @@ test.describe("com mouse", () => {
       expect(box?.height).toBeGreaterThanOrEqual(44);
     }
   });
-
-  test("as setas ficam desabilitadas nas pontas", async ({ page }) => {
-    await expect(page.getByRole("button", { name: "Painel anterior" })).toBeDisabled();
-    await page.getByRole("button", { name: "Ir para o painel Atenção" }).click();
-    await expectCurrent(page, 7);
-    await expect(page.getByRole("button", { name: "Próximo painel" })).toBeDisabled();
-  });
 });
 
-test("tocar no terceiro ponto mostra o painel Tarefas", async ({ page }) => {
+test("tocar no terceiro item do trilho mostra o painel Tarefas", async ({ page }) => {
   await page.getByRole("button", { name: "Ir para o painel Tarefas" }).click();
   await expectCurrent(page, 2);
   // O título do painel Tarefas é só para leitores de tela (SPEC-15): quem aparece são os filtros.
@@ -174,7 +167,7 @@ function overlaps(a: Box, b: Box): boolean {
 }
 
 test.describe("isolamento de falhas por painel (SPEC-50)", () => {
-  // Com mouse, para as setas da tela entrarem na conferência de sobreposição (SPEC-64).
+  // Com mouse, como no SPEC-64; desde a SPEC-93 a conferência de sobreposição usa o trilho.
   test.use({ hasTouch: false });
 
   test("isola falha no painel Clima, registra no console, respeita layout 667x375, navega e recupera sem recarregar (CA1, CA2, CA3, CA4, CA6, CA8)", async ({
@@ -210,7 +203,7 @@ test.describe("isolamento de falhas por painel (SPEC-50)", () => {
       )
       .toBe(true);
 
-    // CA8: sem overflow, botão >= 44x44 px e cartão sem sobrepor setas, pontos nem Configurações.
+    // CA8: sem overflow, botão >= 44x44 px e cartão sem sobrepor o trilho nem Configurações.
     const sizes = await page.evaluate(() => ({
       scrollWidth: document.documentElement.scrollWidth,
       scrollHeight: document.documentElement.scrollHeight,
@@ -227,8 +220,9 @@ test.describe("isolamento de falhas por painel (SPEC-50)", () => {
     expect(retryBox!.height).toBeGreaterThanOrEqual(44);
 
     const cardBox = await alert.boundingBox();
-    const prevArrowBox = await page.getByRole("button", { name: "Painel anterior" }).boundingBox();
-    const nextArrowBox = await page.getByRole("button", { name: "Próximo painel" }).boundingBox();
+    const prevItemBox = await page
+      .getByRole("button", { name: "Ir para o painel Tarefas" })
+      .boundingBox();
     const settingsBox = await page
       .getByRole("link", { name: "Configurações", exact: true })
       .boundingBox();
@@ -237,14 +231,13 @@ test.describe("isolamento de falhas por painel (SPEC-50)", () => {
       .boundingBox();
 
     expect(cardBox).not.toBeNull();
-    expect(overlaps(cardBox!, prevArrowBox!)).toBe(false);
-    expect(overlaps(cardBox!, nextArrowBox!)).toBe(false);
+    expect(overlaps(cardBox!, prevItemBox!)).toBe(false);
     expect(overlaps(cardBox!, settingsBox!)).toBe(false);
     expect(overlaps(cardBox!, weatherDotBox!)).toBe(false);
 
-    // CA6: navegação intacta por setas, teclado, swipe e pontos, além do link Configurações.
+    // CA6: navegação intacta pelo trilho, teclado e swipe, além do link Configurações.
     await expect(page.getByRole("link", { name: "Configurações", exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "Painel anterior" }).click();
+    await page.getByRole("button", { name: "Ir para o painel Tarefas" }).click();
     await expectCurrent(page, 2);
     await expect(panel(page, 2).getByRole("button", { name: /^Próximas/ })).toBeInViewport();
 

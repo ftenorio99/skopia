@@ -143,7 +143,7 @@ test.describe("com mouse", () => {
     const retry = region.getByRole("button", { name: "Tentar novamente" });
     const openExternal = region.getByRole("link", { name: "Abrir no Windy" });
     const settings = page.getByRole("link", { name: "Configurações", exact: true });
-    const prev = page.getByRole("button", { name: "Painel anterior" });
+    const prev = page.locator('button[aria-current="true"][aria-label^="Ir para o painel"]');
 
     for (const locator of [retry, openExternal, settings, prev]) {
       const box = await locator.boundingBox();

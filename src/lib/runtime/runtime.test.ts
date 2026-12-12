@@ -591,3 +591,64 @@ describe("cache", () => {
     expect(t.fetcher).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("leitura passiva (SPEC-93)", () => {
+  it("sozinha, nunca busca", async () => {
+    const t = setup();
+    t.runtime.subscribePassive(t.source, t.onChange);
+
+    await advance(60_000);
+
+    expect(t.fetcher).not.toHaveBeenCalled();
+    expect(t.snapshot().state).toBe("paused");
+  });
+
+  it("não muda o número de buscas da fonte visível nem da fora da tela", async () => {
+    const visible = setup();
+    const handle = visible.subscribe(true);
+    await visible.succeed();
+    await advance(20_000);
+    const withoutPassive = visible.fetcher.mock.calls.length;
+    handle.unsubscribe();
+
+    const other = setup();
+    other.subscribe(true);
+    other.runtime.subscribePassive(other.source, vi.fn());
+    await other.succeed();
+    await advance(20_000);
+    expect(other.fetcher.mock.calls.length).toBe(withoutPassive);
+
+    const hidden = setup();
+    hidden.subscribe(false);
+    hidden.runtime.subscribePassive(hidden.source, vi.fn());
+    await advance(20_000);
+    expect(hidden.fetcher).not.toHaveBeenCalled();
+  });
+
+  it("lê o cache e avisa quando o retrato muda", async () => {
+    const storage = createFakeStorage({
+      [KEY]: JSON.stringify({ v: 1, fetchedAt: NOW - 1_000, data: "guardado" }),
+    });
+    const t = setup({ cache: true }, storage);
+    const onPassive = vi.fn();
+    t.runtime.subscribePassive(t.source, onPassive);
+    expect(t.snapshot().data).toBe("guardado");
+
+    t.subscribe(true);
+    await advance(5_000);
+    await t.succeed("novo");
+
+    expect(t.snapshot().data).toBe("novo");
+    expect(onPassive).toHaveBeenCalled();
+  });
+
+  it("solta a assinatura sem afetar a do painel", async () => {
+    const t = setup();
+    t.subscribe(true);
+    const unsubscribe = t.runtime.subscribePassive(t.source, vi.fn());
+    unsubscribe();
+    await t.succeed();
+    await advance(5_000);
+    expect(t.fetcher).toHaveBeenCalledTimes(2);
+  });
+});

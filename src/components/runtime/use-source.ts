@@ -49,3 +49,18 @@ export function useSource<T>(source: Source<T>): SourceSnapshot<T> & { refresh: 
 
   return { ...snapshot, refresh };
 }
+
+// Leitura passiva (SPEC-93): o último retrato da fonte, sem contar como assinante visível. Usada
+// pelo trilho da Cabine v3, que mostra o estado dos painéis sem disparar busca.
+export function usePassiveSource<T>(source: Source<T>): SourceSnapshot<T> {
+  const runtime = useRefreshRuntime();
+  const subscribe = useCallback(
+    (onChange: () => void) => runtime.subscribePassive(source, onChange),
+    [runtime, source],
+  );
+  return useSyncExternalStore<SourceSnapshot<T>>(
+    subscribe,
+    () => runtime.getSnapshot(source),
+    getServerSnapshot,
+  );
+}

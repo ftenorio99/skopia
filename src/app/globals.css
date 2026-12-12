@@ -8,7 +8,16 @@
    ancestral (em geral, o <html>). */
 @custom-variant precision (&:where([data-identity="precision"], [data-identity="precision"] *));
 @custom-variant ambient (&:where([data-identity="ambient"], [data-identity="ambient"] *));
-@custom-variant cockpit (&:where([data-identity="cockpit"], [data-identity="cockpit"] *));
+/* SPEC-101 e SPEC-103: Relay, Estação, Groove e Focus Dock herdam a expressão em cartões do Cockpit (borda, superfície,
+   raio do token), por isso `cockpit:` também vale nelas; o que muda entre as quatro vem dos
+   tokens de cada uma. */
+@custom-variant cockpit (&:where([data-identity="cockpit"], [data-identity="cockpit"] *, [data-identity="relay"], [data-identity="relay"] *, [data-identity="station"], [data-identity="station"] *, [data-identity="groove"], [data-identity="groove"] *, [data-identity="dock"], [data-identity="dock"] *));
+/* SPEC-101: só o `relay:` muda forma de componente (teclas e visor); `station:` e `groove:`
+   existem para ajustes pontuais e mudam o resto só por token. */
+@custom-variant relay (&:where([data-identity="relay"], [data-identity="relay"] *));
+@custom-variant station (&:where([data-identity="station"], [data-identity="station"] *));
+@custom-variant groove (&:where([data-identity="groove"], [data-identity="groove"] *));
+@custom-variant dock (&:where([data-identity="dock"], [data-identity="dock"] *));
 
 /* Tokens do design system "Cabine" (docs/design.md). Nenhum componente usa cor solta:
    tudo passa por estas variáveis, expostas ao Tailwind pelo @theme abaixo. */
@@ -224,6 +233,171 @@
   --v2-focus: var(--v2-accent);
   --v2-font-display: var(--font-v2-cockpit, system-ui), system-ui, sans-serif;
 }
+/* Identidades inspiradas no Pencil (SPEC-101): Relay (hardware tátil), Estação (Frame 2) e
+   Groove (Frame 3), no mesmo contrato e com as mesmas regras de contraste das três acima. */
+[data-identity="relay"].dark {
+  --v2-canvas: oklch(0.2 0.004 240);
+  --v2-surface: oklch(0.245 0.005 240);
+  --v2-surface-raised: oklch(0.285 0.006 240);
+  --v2-control: oklch(0.32 0.006 240);
+  --v2-border: oklch(0.42 0.006 240);
+  --v2-foreground: oklch(0.973 0.001 106);
+  --v2-muted: oklch(0.8 0.004 240);
+  --v2-accent: oklch(0.72 0.165 38);
+  --v2-on-accent: oklch(0.17 0.006 240);
+  --v2-danger: oklch(0.72 0.17 22);
+  --v2-on-danger: oklch(0.17 0.006 240);
+  --v2-atmosphere: oklch(0.235 0.006 240);
+  --v2-radius-card: 20px;
+  --v2-radius-control: 12px;
+  --v2-display-weight: 500;
+  --v2-display-tracking: 0;
+  --v2-focus: var(--v2-accent);
+  --v2-font-display: var(--font-v2-relay, system-ui), system-ui, sans-serif;
+}
+[data-identity="relay"].light {
+  --v2-canvas: oklch(0.95 0.002 128);
+  --v2-surface: oklch(0.973 0.001 106);
+  --v2-surface-raised: oklch(0.99 0.001 106);
+  --v2-control: oklch(0.895 0.003 128);
+  --v2-border: oklch(0.8 0.004 128);
+  --v2-foreground: oklch(0.2 0.006 240);
+  --v2-muted: oklch(0.43 0.006 240);
+  --v2-accent: oklch(0.52 0.16 36);
+  --v2-on-accent: oklch(0.99 0.001 106);
+  --v2-danger: oklch(0.5 0.18 25);
+  --v2-on-danger: oklch(0.99 0.001 106);
+  --v2-atmosphere: oklch(0.94 0.003 128);
+  --v2-radius-card: 20px;
+  --v2-radius-control: 12px;
+  --v2-display-weight: 500;
+  --v2-display-tracking: 0;
+  --v2-focus: var(--v2-accent);
+  --v2-font-display: var(--font-v2-relay, system-ui), system-ui, sans-serif;
+}
+[data-identity="station"].dark {
+  --v2-canvas: oklch(0.177 0.003 248);
+  --v2-surface: oklch(0.242 0.004 229);
+  --v2-surface-raised: oklch(0.291 0.003 229);
+  --v2-control: oklch(0.32 0.003 229);
+  --v2-border: oklch(0.4 0.003 229);
+  --v2-foreground: oklch(0.981 0.004 106);
+  --v2-muted: oklch(0.8 0.003 229);
+  --v2-accent: oklch(0.898 0.174 96.5);
+  --v2-on-accent: oklch(0.177 0.003 248);
+  --v2-danger: oklch(0.72 0.17 25);
+  --v2-on-danger: oklch(0.177 0.003 248);
+  --v2-atmosphere: oklch(0.215 0.004 240);
+  --v2-radius-card: 24px;
+  --v2-radius-control: 22px;
+  --v2-display-weight: 200;
+  --v2-display-tracking: -0.02em;
+  --v2-focus: var(--v2-accent);
+  --v2-font-display: var(--font-v2-station, system-ui), system-ui, sans-serif;
+}
+[data-identity="station"].light {
+  --v2-canvas: oklch(0.981 0.004 106);
+  --v2-surface: oklch(0.995 0.002 106);
+  --v2-surface-raised: oklch(1 0 0);
+  --v2-control: oklch(0.93 0.005 106);
+  --v2-border: oklch(0.85 0.005 106);
+  --v2-foreground: oklch(0.177 0.003 248);
+  --v2-muted: oklch(0.44 0.003 229);
+  --v2-accent: oklch(0.52 0.105 85);
+  --v2-on-accent: oklch(0.99 0.003 106);
+  --v2-danger: oklch(0.5 0.18 25);
+  --v2-on-danger: oklch(0.99 0.003 106);
+  --v2-atmosphere: oklch(0.955 0.03 96);
+  --v2-radius-card: 24px;
+  --v2-radius-control: 22px;
+  --v2-display-weight: 200;
+  --v2-display-tracking: -0.02em;
+  --v2-focus: var(--v2-accent);
+  --v2-font-display: var(--font-v2-station, system-ui), system-ui, sans-serif;
+}
+[data-identity="groove"].dark {
+  --v2-canvas: oklch(0.153 0.002 197);
+  --v2-surface: oklch(0.2 0.002 197);
+  --v2-surface-raised: oklch(0.24 0.002 197);
+  --v2-control: oklch(0.27 0.002 197);
+  --v2-border: oklch(0.37 0.002 197);
+  --v2-foreground: oklch(0.98 0 0);
+  --v2-muted: oklch(0.79 0.002 197);
+  --v2-accent: oklch(0.68 0.2 29);
+  --v2-on-accent: oklch(0.13 0.002 197);
+  --v2-danger: oklch(0.72 0.17 22);
+  --v2-on-danger: oklch(0.13 0.002 197);
+  --v2-atmosphere: oklch(0.185 0.002 197);
+  --v2-radius-card: 24px;
+  --v2-radius-control: 22px;
+  --v2-display-weight: 600;
+  --v2-display-tracking: 0;
+  --v2-focus: var(--v2-accent);
+  --v2-font-display: var(--font-v2-groove, system-ui), system-ui, sans-serif;
+}
+[data-identity="groove"].light {
+  --v2-canvas: oklch(0.963 0.003 229);
+  --v2-surface: oklch(0.99 0.002 229);
+  --v2-surface-raised: oklch(1 0 0);
+  --v2-control: oklch(0.92 0.003 229);
+  --v2-border: oklch(0.84 0.002 197);
+  --v2-foreground: oklch(0.181 0.002 197);
+  --v2-muted: oklch(0.44 0.002 197);
+  --v2-accent: oklch(0.52 0.19 29);
+  --v2-on-accent: oklch(0.99 0.002 229);
+  --v2-danger: oklch(0.48 0.17 25);
+  --v2-on-danger: oklch(0.99 0.002 229);
+  --v2-atmosphere: oklch(0.94 0.003 229);
+  --v2-radius-card: 24px;
+  --v2-radius-control: 22px;
+  --v2-display-weight: 600;
+  --v2-display-tracking: 0;
+  --v2-focus: var(--v2-accent);
+  --v2-font-display: var(--font-v2-groove, system-ui), system-ui, sans-serif;
+}
+/* Focus Dock (SPEC-103): o design system do painel antigo (DESIGN.md do smart-desk-dock-ui).
+   Escuro = tema Cockpit (escada neutra 0.07/0.13/0.2), claro = Paper Light. O texto secundário
+   (0.55 no original), a borda e o vermelho foram clareados para passar no contraste da Cabine. */
+[data-identity="dock"].dark {
+  --v2-canvas: oklch(0.07 0 0);
+  --v2-surface: oklch(0.13 0 0);
+  --v2-surface-raised: oklch(0.165 0 0);
+  --v2-control: oklch(0.2 0 0);
+  --v2-border: oklch(0.27 0 0);
+  --v2-foreground: oklch(0.95 0 0);
+  --v2-muted: oklch(0.66 0 0);
+  --v2-accent: oklch(0.725 0.184 153.7);
+  --v2-on-accent: oklch(0.09 0.01 155);
+  --v2-danger: oklch(0.72 0.17 22);
+  --v2-on-danger: oklch(0.09 0 0);
+  --v2-atmosphere: oklch(0.105 0 0);
+  --v2-radius-card: 16px;
+  --v2-radius-control: 14px;
+  --v2-display-weight: 200;
+  --v2-display-tracking: -0.02em;
+  --v2-focus: var(--v2-accent);
+  --v2-font-display: var(--font-v2-dock, system-ui), system-ui, sans-serif;
+}
+[data-identity="dock"].light {
+  --v2-canvas: oklch(0.965 0.012 85);
+  --v2-surface: oklch(0.985 0.008 85);
+  --v2-surface-raised: oklch(0.995 0.004 85);
+  --v2-control: oklch(0.925 0.014 85);
+  --v2-border: oklch(0.82 0.02 80);
+  --v2-foreground: oklch(0.22 0.012 65);
+  --v2-muted: oklch(0.46 0.025 65);
+  --v2-accent: oklch(0.5 0.13 152);
+  --v2-on-accent: oklch(0.985 0.006 85);
+  --v2-danger: oklch(0.52 0.2 27);
+  --v2-on-danger: oklch(0.985 0.006 85);
+  --v2-atmosphere: oklch(0.975 0.01 85);
+  --v2-radius-card: 16px;
+  --v2-radius-control: 14px;
+  --v2-display-weight: 200;
+  --v2-display-tracking: -0.02em;
+  --v2-focus: var(--v2-accent);
+  --v2-font-display: var(--font-v2-dock, system-ui), system-ui, sans-serif;
+}
 /* Escada de baixo brilho do modo noturno por identidade (SPEC-72), igual nos dois temas: fundo
    preto e texto com um leve matiz da identidade, nunca mais claro que o #8f8f8f da SPEC-25
    (teto conferido no src/app/globals.test.ts, CA10).
@@ -255,6 +429,38 @@
     var(--v2-atmosphere) 0%,
     var(--v2-canvas) 75%
   );
+}
+[data-identity="relay"] {
+  --v2-night-canvas: #000000;
+  --v2-night-foreground: oklch(0.64 0.03 38);
+  --v2-night-muted: oklch(0.575 0.026 38);
+  --v2-backdrop: linear-gradient(140deg, var(--v2-canvas) 20%, var(--v2-atmosphere) 100%);
+}
+[data-identity="station"] {
+  --v2-night-canvas: #000000;
+  --v2-night-foreground: oklch(0.64 0.03 96);
+  --v2-night-muted: oklch(0.575 0.026 96);
+  --v2-backdrop: radial-gradient(
+    ellipse 80% 60% at 50% 100%,
+    var(--v2-atmosphere) 0%,
+    var(--v2-canvas) 70%
+  );
+}
+[data-identity="groove"] {
+  --v2-night-canvas: #000000;
+  --v2-night-foreground: oklch(0.64 0.03 29);
+  --v2-night-muted: oklch(0.575 0.026 29);
+  --v2-backdrop: repeating-radial-gradient(
+    circle at 50% 130%,
+    var(--v2-canvas) 0 10px,
+    var(--v2-atmosphere) 10px 11px
+  );
+}
+[data-identity="dock"] {
+  --v2-night-canvas: #000000;
+  --v2-night-foreground: oklch(0.64 0 0);
+  --v2-night-muted: oklch(0.575 0 0);
+  --v2-backdrop: linear-gradient(180deg, var(--v2-atmosphere) 0%, var(--v2-canvas) 60%);
 }
 [data-identity].dark[data-accent-choice="green"] {
   --v2-accent: oklch(0.725 0.184 153.7);
@@ -335,12 +541,14 @@
   --font-v2-display: var(--v2-font-display);
 }
 
-/* Reserva do shell do carrossel (SPEC-64, docs/design.md "Shell do carrossel"): a moldura de
-   todo painel (PANEL_FRAME_CLASS) e os avisos globais leem estas variáveis. Estreita (até
-   599 px): barra superior e barra inferior de 44 px. Larga (600 px ou mais): só a barra
-   superior. */
+/* Reserva do shell do carrossel (SPEC-64, SPEC-93, docs/design.md "Cabine v3 (fundações)"): a
+   moldura de todo painel (PANEL_FRAME_CLASS) e os avisos globais leem estas variáveis. Topo:
+   cabeçalho de 40 px, com a engrenagem de 44 px presa ao topo, por isso a reserva é de 44 px.
+   Estreita (até 599 px): trilho numa barra inferior de 44 px. Larga (600 px ou mais): trilho de
+   56 px à esquerda, depois da área segura, mais 8 px de respiro. */
 :root {
   --shell-bar: 2.75rem;
+  --shell-rail: 3.5rem;
   --shell-inset-top: calc(env(safe-area-inset-top) + var(--shell-bar));
   --shell-inset-right: max(1rem, env(safe-area-inset-right));
   --shell-inset-bottom: calc(env(safe-area-inset-bottom) + var(--shell-bar));
@@ -350,6 +558,7 @@
 @media (width >= 600px) {
   :root {
     --shell-inset-bottom: max(0.5rem, env(safe-area-inset-bottom));
+    --shell-inset-left: calc(env(safe-area-inset-left) + var(--shell-rail) + 0.5rem);
   }
 }
 
@@ -357,6 +566,40 @@
 @utility bg-v2-backdrop {
   background-color: var(--v2-canvas);
   background-image: var(--v2-backdrop);
+}
+
+/* Expressão de hardware do Relay (SPEC-101, CA7): visor OLED para o número herói e teclas físicas
+   para controles segmentados e o trilho. Só CSS (sombras e bordas), sem imagem nem filter. Os
+   utilitários só agem com `data-identity="relay"`: os componentes os aplicam pela variante
+   `relay:`. O visor é escuro nos dois temas, como o OLED do Relay. */
+[data-identity="relay"] {
+  --relay-visor: oklch(0.17 0.006 240);
+  --relay-visor-foreground: oklch(0.973 0.001 106);
+  --relay-key-edge: oklch(0 0 0 / 0.28);
+  --relay-key-light: oklch(1 0 0 / 0.35);
+}
+[data-identity="relay"].dark {
+  --relay-visor: oklch(0.12 0.006 240);
+  --relay-key-light: oklch(1 0 0 / 0.08);
+}
+@utility relay-visor {
+  border-radius: 14px;
+  background-color: var(--relay-visor);
+  color: var(--relay-visor-foreground);
+  box-shadow:
+    inset 0 2px 6px oklch(0 0 0 / 0.6),
+    0 1px 0 var(--relay-key-light);
+  padding: 0.04em 0.12em;
+}
+@utility relay-key {
+  box-shadow:
+    inset 0 1px 0 var(--relay-key-light),
+    0 2px 0 var(--relay-key-edge),
+    0 3px 6px oklch(0 0 0 / 0.18);
+}
+@utility relay-key-pressed {
+  box-shadow: inset 0 2px 4px var(--relay-key-edge);
+  transform: translateY(1px);
 }
 
 html,

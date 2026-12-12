@@ -12,6 +12,8 @@ import {
   type Theme,
 } from "@/lib/preferences/options";
 
+import { ComponentsSample } from "./components-sample";
+
 export const metadata: Metadata = {
   title: "Cabine v2 · amostra · skopia",
 };
@@ -122,6 +124,8 @@ function Sample({
           Exemplo de foco
         </button>
       </div>
+
+      <ComponentsSample />
     </section>
   );
 }
@@ -138,7 +142,8 @@ export default async function CabineV2Page() {
       <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-4 pt-4">
         <h1 className="text-2xl font-semibold">Cabine v2 · amostra</h1>
         <p className="text-sm text-v2-muted">
-          Referência das identidades visuais. As telas do app ainda usam o Cabine atual.
+          Referência das identidades visuais e dos componentes compartilhados da Cabine v3
+          (src/components/ui/).
         </p>
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           {THEMES.map((theme) =>

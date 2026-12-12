@@ -3,7 +3,7 @@ import { expect, test, type Browser, type BrowserContext, type Page } from "@pla
 import { clearPreferences, clearProductivity, closeDb, setPreferences, setTimerRow } from "./db";
 import { AUTH_FILE } from "./test-user";
 
-// Shell do carrossel no Cabine v2 (SPEC-64). O projeto padrão do e2e (667 x 375 com `hasTouch`)
+// Shell do carrossel: Cabine v2 (SPEC-64) com o trilho e o cabeçalho da Cabine v3 (SPEC-93). O projeto padrão do e2e (667 x 375 com `hasTouch`)
 // é contexto de toque no Chromium: `(hover: hover) and (pointer: fine)` é falso. O contexto de
 // mouse é um contexto sem toque; o de toque, um com `isMobile` e `hasTouch`. Cada teste confere o
 // `matchMedia` antes de concluir.
@@ -139,7 +139,7 @@ async function shellRects(page: Page) {
   };
 }
 
-test("a barra é uma só a partir de 600 px; com 599 px, a navegação desce para a barra inferior (CA1)", async ({
+test("na larga, o trilho fica à esquerda com um item de 44 px por painel; com 599 px, desce para a barra inferior (CA2)", async ({
   browser,
 }) => {
   for (const width of [599, 600]) {
@@ -147,179 +147,110 @@ test("a barra é uma só a partir de 600 px; com 599 px, a navegação desce par
     try {
       await page.goto("/");
       await expectPointer(page, "mouse");
-      await expect(brand(page)).toHaveText("skopia · Hoje");
-      const brandBox = await box(brand(page));
+      await expect(brand(page)).toHaveText("skopia/Hoje");
       const gearBox = await box(gear(page));
-      const navBox = await box(nav(page));
-      expect(brandBox.y).toBeLessThan(44);
       expect(gearBox.y + gearBox.height).toBeLessThanOrEqual(44);
       expect(gearBox.x + gearBox.width).toBeLessThanOrEqual(width);
+      const items = await boxes(indicators(page));
+      expect(items).toHaveLength(8);
+      for (const item of items) {
+        expect(item.width).toBe(44);
+        expect(item.height).toBe(44);
+      }
+      const navBox = await box(nav(page));
       if (width >= 600) {
-        // Navegação centrada na barra superior, sem barra inferior.
-        expect(navBox.y + navBox.height).toBeLessThanOrEqual(44);
-        expect(Math.abs(navBox.x + navBox.width / 2 - width / 2)).toBeLessThanOrEqual(1);
+        // Coluna de 56 px à esquerda, itens empilhados e centrados na altura.
+        expect(navBox.x).toBe(0);
+        expect(navBox.width).toBe(56);
+        expect(items.every((item) => item.x === items[0].x)).toBe(true);
+        const middle = (items[0].y + items[7].y + 44) / 2;
+        expect(Math.abs(middle - 400)).toBeLessThanOrEqual(1);
+        expect((await box(brand(page))).x).toBeGreaterThanOrEqual(56);
       } else {
         expect(navBox.height).toBe(44);
         expect(navBox.y).toBe(800 - 44);
+        expect(items.every((item) => item.y === items[0].y)).toBe(true);
       }
+      // Os pontos e as setas de mouse não existem mais.
+      await expect(arrows(page)).toHaveCount(0);
+      await expect(page.getByTestId("shell-indicator")).toHaveCount(0);
     } finally {
       await context.close();
     }
   }
 });
 
-test("o título da barra acompanha o painel atual e não é heading nem região viva (CA2)", async ({
+test("o título do cabeçalho acompanha o painel atual e não é heading nem região viva (CA6)", async ({
   page,
 }) => {
   await page.goto("/?panel=weather");
-  await expect(brand(page)).toHaveText("skopia · Clima");
+  await expect(brand(page)).toHaveText("skopia/Clima");
   await page.getByRole("button", { name: "Ir para o painel Agenda" }).click();
-  await expect(brand(page)).toHaveText("skopia · Agenda");
+  await expect(brand(page)).toHaveText("skopia/Agenda");
   await page.keyboard.press("ArrowRight");
-  await expect(brand(page)).toHaveText("skopia · Tarefas");
-  await expect(page.getByRole("heading", { name: /skopia ·/ })).toHaveCount(0);
-  expect(await brand(page).getAttribute("aria-live")).toBeNull();
+  await expect(brand(page)).toHaveText("skopia/Tarefas");
+  await expect(page.getByRole("heading", { name: /skopia\// })).toHaveCount(0);
   expect(await brand(page).evaluate((el) => el.closest("[aria-live]"))).toBeNull();
+  const header = await box(page.getByTestId("panel-header"));
+  expect(header.height).toBe(40);
+  const title = brand(page).getByText("Tarefas");
+  expect(await title.evaluate((el) => getComputedStyle(el).textOverflow)).toBe("ellipsis");
+  expect(await title.evaluate((el) => getComputedStyle(el).fontSize)).toBe("15px");
+  expect(intersects(await box(title), await box(gear(page)))).toBe(false);
 });
 
-test("com mouse em 667 × 375, a seta troca o título, que é truncado sem cruzar a navegação (CA2)", async ({
-  browser,
-}) => {
-  const { context, page } = await openContext(browser, "mouse", { width: 667, height: 375 });
-  try {
-    await page.goto("/?panel=today");
-    await expectPointer(page, "mouse");
-    await page.getByRole("button", { name: "Próximo painel" }).click();
-    await expect(brand(page)).toHaveText("skopia · Agenda");
-    await page.getByRole("button", { name: "Ir para o painel Produtividade" }).click();
-    await expect(brand(page)).toHaveText("skopia · Produtividade");
-    const brandBox = await box(brand(page));
-    const navBox = await box(nav(page));
-    expect(intersects(brandBox, navBox)).toBe(false);
-    const style = await brand(page).evaluate((el) => ({
-      overflow: getComputedStyle(el).textOverflow,
-      truncated: el.scrollWidth > el.clientWidth,
-    }));
-    expect(style).toEqual({ overflow: "ellipsis", truncated: true });
-  } finally {
-    await context.close();
-  }
-});
-
-test("indicadores com alvo de 44 px, ponto de 6 px em --v2-muted e pílula de 16 × 6 px em --v2-accent (CA3)", async ({
+test("o item atual tem aria-current, fundo, cor e barra; tocar num item troca de painel (CA3)", async ({
   page,
 }) => {
   await page.goto("/");
-  const muted = await tokenColor(page, "--v2-muted");
   const accent = await tokenColor(page, "--v2-accent");
-  for (const indicatorBox of await boxes(indicators(page))) {
-    expect(indicatorBox.width).toBeGreaterThanOrEqual(44);
-    expect(indicatorBox.height).toBeGreaterThanOrEqual(44);
-  }
-  const marks = () =>
-    page.getByTestId("shell-indicator").evaluateAll((els) =>
-      els.map((el) => {
-        const rect = el.getBoundingClientRect();
-        return {
-          width: rect.width,
-          height: rect.height,
-          color: getComputedStyle(el).backgroundColor,
-          current: el.parentElement?.getAttribute("aria-current") ?? null,
-        };
-      }),
-    );
-  await page.getByRole("button", { name: "Ir para o painel Clima" }).click();
-  await expect(page.getByRole("button", { name: "Ir para o painel Clima" })).toHaveAttribute(
-    "aria-current",
-    "true",
-  );
-  await expect.poll(async () => (await marks())[3].width).toBe(16);
-  const all = await marks();
-  expect(all).toHaveLength(8);
-  all.forEach((mark, position) => {
-    if (position === 3) {
-      expect(mark).toEqual({ width: 16, height: 6, color: accent, current: "true" });
-    } else {
-      expect(mark).toEqual({ width: 6, height: 6, color: muted, current: null });
-    }
-  });
+  const raised = await tokenColor(page, "--v2-surface-raised");
+  const muted = await tokenColor(page, "--v2-muted");
+  const climate = page.getByRole("button", { name: "Ir para o painel Clima" });
+  await climate.click();
+  await expect(climate).toHaveAttribute("aria-current", "true");
   await expect(page.getByRole("region", { name: "Clima" })).toBeInViewport({ ratio: 1 });
+  await expect
+    .poll(() => climate.evaluate((el) => getComputedStyle(el).backgroundColor))
+    .toBe(raised);
+  expect(await climate.evaluate((el) => getComputedStyle(el).color)).toBe(accent);
+  const bar = climate.getByTestId("rail-current-bar");
+  const barBox = await box(bar);
+  expect([barBox.width, barBox.height]).toEqual([3, 20]);
+  const today = page.getByRole("button", { name: "Ir para o painel Hoje" });
+  expect(await today.getAttribute("aria-current")).toBeNull();
+  expect(await today.evaluate((el) => getComputedStyle(el).color)).toBe(muted);
+  await expect(page.getByTestId("rail-current-bar")).toHaveCount(1);
+  // Teclado e swipe continuam.
+  await page.keyboard.press("ArrowRight");
+  await expect(
+    page.getByRole("button", { name: "Ir para o painel Produtividade" }),
+  ).toHaveAttribute("aria-current", "true");
 });
 
-test("em toque, as setas não aparecem, não recebem foco e ficam fora da árvore, nas 4 viewports (CA4)", async ({
+test("o trilho entra na ordem do Tab, depois do cabeçalho, nas 4 viewports e sem setas", async ({
   browser,
 }) => {
   for (const viewport of VIEWPORTS) {
     const { context, page } = await openContext(browser, "touch", viewport);
     try {
       await page.goto("/");
-      await expectPointer(page, "touch");
-      await expect(arrows(page)).toHaveCount(0);
-      for (const name of ["Painel anterior", "Próximo painel"]) {
-        await expect(page.locator(`button[aria-label="${name}"]`)).toBeHidden();
-      }
       const focused: string[] = [];
-      for (let i = 0; i < 12; i++) {
+      for (let i = 0; i < 10; i++) {
         await page.keyboard.press("Tab");
         focused.push(
           await page.evaluate(() => document.activeElement?.getAttribute("aria-label") ?? ""),
         );
       }
-      expect(focused).not.toContain("Painel anterior");
-      expect(focused).not.toContain("Próximo painel");
+      expect(focused.indexOf("Configurações")).toBeLessThan(
+        focused.findIndex((name) => name.startsWith("Ir para o painel Hoje")),
+      );
       const snapshot = await page.locator("body").ariaSnapshot();
       expect(snapshot).not.toContain("Painel anterior");
       expect(snapshot).not.toContain("Próximo painel");
     } finally {
       await context.close();
     }
-  }
-});
-
-test("com mouse e viewport larga, as setas aparecem sem hover, navegam e param na ponta; com 599 px, não (CA5)", async ({
-  browser,
-}) => {
-  for (const viewport of [
-    { width: 667, height: 375 },
-    { width: 1280, height: 800 },
-  ]) {
-    const { context, page } = await openContext(browser, "mouse", viewport);
-    try {
-      await page.goto("/");
-      await expectPointer(page, "mouse");
-      await page.mouse.move(0, viewport.height - 1);
-      const previous = page.getByRole("button", { name: "Painel anterior" });
-      const next = page.getByRole("button", { name: "Próximo painel" });
-      await expect(previous).toBeVisible();
-      await expect(next).toBeVisible();
-      for (const arrowBox of await boxes(arrows(page))) {
-        expect(arrowBox.width).toBeGreaterThanOrEqual(44);
-        expect(arrowBox.height).toBeGreaterThanOrEqual(44);
-      }
-      // Ao lado dos indicadores.
-      const [firstIndicator] = await boxes(indicators(page));
-      expect((await box(previous)).x + 44).toBeLessThanOrEqual(firstIndicator.x + 1);
-      await expect(previous).toBeDisabled();
-      await next.click();
-      await expect(brand(page)).toHaveText("skopia · Agenda");
-      await page.getByRole("button", { name: "Ir para o painel Atenção" }).click();
-      await expect(next).toBeDisabled();
-    } finally {
-      await context.close();
-    }
-  }
-
-  const { context, page } = await openContext(browser, "mouse", { width: 599, height: 800 });
-  try {
-    await page.goto("/");
-    await expectPointer(page, "mouse");
-    await expect(arrows(page)).toHaveCount(0);
-    await page.getByRole("button", { name: "Ir para o painel Tarefas" }).click();
-    await expect(brand(page)).toHaveText("skopia · Tarefas");
-    await page.keyboard.press("ArrowLeft");
-    await expect(brand(page)).toHaveText("skopia · Agenda");
-  } finally {
-    await context.close();
   }
 });
 
@@ -336,14 +267,14 @@ test("a engrenagem é um link Configurações de 44 px, sem texto visível, que 
   await expect(page).toHaveURL("/settings");
 });
 
-test("sem colisões e sem rolagem do documento, nas 4 viewports × 3 identidades, com mouse e com toque (CA7, CA10)", async ({
+test("sem colisões e sem rolagem do documento, nas 4 viewports e em 812 × 375 × 3 identidades, com mouse e com toque (CA7)", async ({
   browser,
 }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(240_000);
   for (const identity of IDENTITIES) {
     await setPreferences({ identity });
     for (const pointer of ["mouse", "touch"] as const) {
-      for (const viewport of VIEWPORTS) {
+      for (const viewport of [...VIEWPORTS, { width: 812, height: 375 }]) {
         const label = `${identity}/${pointer}/${viewport.width}x${viewport.height}`;
         const { context, page } = await openContext(browser, pointer, viewport);
         try {
@@ -351,9 +282,8 @@ test("sem colisões e sem rolagem do documento, nas 4 viewports × 3 identidades
           await expectPointer(page, pointer);
           await expect(page.locator("html")).toHaveAttribute("data-identity", identity);
           const rects = await shellRects(page);
-          const showArrows = pointer === "mouse" && viewport.width >= 600;
-          expect(rects.arrows, label).toHaveLength(showArrows ? 2 : 0);
-          const controls = [rects.brand, ...rects.indicators, ...rects.arrows, rects.gear];
+          expect(rects.arrows, label).toHaveLength(0);
+          const controls = [rects.brand, ...rects.indicators, rects.gear];
           for (let i = 0; i < controls.length; i++) {
             const control = controls[i];
             expect(control.x, label).toBeGreaterThanOrEqual(0);
@@ -380,14 +310,15 @@ test("sem colisões e sem rolagem do documento, nas 4 viewports × 3 identidades
   }
 });
 
-test("a área de conteúdo do painel tem 323 × 635 px em 667 × 375 e 756 px de altura em 390 × 844 (CA8)", async ({
+test("a área de conteúdo do painel tem 587 × 323 px em 667 × 375 e 756 px de altura em 390 × 844 (CA7)", async ({
   page,
   browser,
 }) => {
   await page.goto("/");
   const landscape = await contentBox(page);
   expect(landscape.height).toBe(323);
-  expect(landscape.width).toBe(635);
+  expect(landscape.width).toBe(587);
+  expect(landscape.x).toBe(64);
 
   const { context, page: portrait } = await openContext(browser, "touch", {
     width: 390,
@@ -401,20 +332,18 @@ test("a área de conteúdo do painel tem 323 × 635 px em 667 × 375 e 756 px de
   }
 });
 
-test("o trilho e a pílula mudam em 200 ms, e em 0 s com movimento reduzido; o resto do shell não anima (CA11)", async ({
+test("o trilho de painéis e o item atual mudam em 200 ms, e em 0 s com movimento reduzido; o cabeçalho não anima (CA9)", async ({
   page,
 }) => {
   const motion = () =>
     page.evaluate(() => {
       const track = document.querySelector('[aria-roledescription="painel"]')?.parentElement;
-      const pill = document.querySelector('[data-testid="shell-indicator"]');
-      const shell = document.querySelector('[data-testid="shell-brand"]')?.closest(".absolute");
-      const others = [...(shell?.querySelectorAll("*") ?? [])].filter(
-        (el) => el.getAttribute("data-testid") !== "shell-indicator",
-      );
+      const item = document.querySelector('[data-testid="nav-rail"] button[aria-current="true"]');
+      const header = document.querySelector('[data-testid="panel-header"]');
+      const others = [...(header?.querySelectorAll("*") ?? [])];
       return {
         track: track ? getComputedStyle(track).transitionDuration : null,
-        pill: pill ? getComputedStyle(pill).transitionDuration : null,
+        item: item ? getComputedStyle(item).transitionDuration : null,
         moving: others
           .map((el) => getComputedStyle(el))
           .filter(
@@ -422,14 +351,17 @@ test("o trilho e a pílula mudam em 200 ms, e em 0 s com movimento reduzido; o r
               style.animationName !== "none" ||
               style.transitionDuration.split(",").some((value) => parseFloat(value) > 0),
           ).length,
+        badges: [...document.querySelectorAll('[data-testid="rail-badge"]')].filter(
+          (el) => getComputedStyle(el).animationName !== "none",
+        ).length,
       };
     });
   await page.goto("/");
-  expect(await motion()).toEqual({ track: "0.2s", pill: "0.2s", moving: 0 });
+  expect(await motion()).toEqual({ track: "0.2s", item: "0.2s", moving: 0, badges: 0 });
 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.reload();
-  expect(await motion()).toEqual({ track: "0s", pill: "0s", moving: 0 });
+  expect(await motion()).toEqual({ track: "0s", item: "0s", moving: 0, badges: 0 });
 });
 
 test("o fundo é o canvas v2 com o gradiente estático de cada identidade, e o body segue no Cabine atual (CA12)", async ({
@@ -461,7 +393,7 @@ test("o fundo é o canvas v2 com o gradiente estático de cada identidade, e o b
   }
 });
 
-test("os avisos ficam abaixo da barra, sem cobrir controles, e a navegação segue, nas 4 viewports (CA15)", async ({
+test("os avisos ficam abaixo do cabeçalho, sem cobrir controles, e a navegação segue, nas 4 viewports (CA15)", async ({
   browser,
 }) => {
   test.setTimeout(120_000);
@@ -480,7 +412,7 @@ test("os avisos ficam abaixo da barra, sem cobrir controles, e a navegação seg
         expect(intersects(alertBox, control)).toBe(false);
       }
       await page.getByRole("button", { name: "Ir para o painel Agenda" }).click();
-      await expect(brand(page)).toHaveText("skopia · Agenda");
+      await expect(brand(page)).toHaveText("skopia/Agenda");
     } finally {
       await context.close();
     }
@@ -507,7 +439,7 @@ test("os avisos ficam abaixo da barra, sem cobrir controles, e a navegação seg
         expect(intersects(noticeBox, control)).toBe(false);
       }
       await page.getByRole("button", { name: "Ir para o painel Clima" }).click();
-      await expect(brand(page)).toHaveText("skopia · Clima");
+      await expect(brand(page)).toHaveText("skopia/Clima");
     } finally {
       await context.close();
       await clearProductivity();
@@ -536,7 +468,7 @@ test("sem sessão, / vai a /login; ?panel= malicioso ou vazio abre no painel ini
   });
   for (const query of ["?panel=%3Cscript%3Ealert(1)%3C%2Fscript%3E", "?panel="]) {
     await page.goto(`/${query}`);
-    await expect(brand(page)).toHaveText("skopia · Hoje");
+    await expect(brand(page)).toHaveText("skopia/Hoje");
     await expect(page.getByRole("region", { name: "Hoje" })).toBeInViewport({ ratio: 1 });
   }
   expect(dialogs).toEqual([]);

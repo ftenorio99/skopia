@@ -93,26 +93,30 @@ test("a amostra de cada cor fica no escopo da identidade e do tema marcados (CA2
   expect(swatch.classList.contains("dark")).toBe(true);
 });
 
-test("o grupo Identidade visual vem primeiro, com três opções, descrições e a resolvida marcada (CA18)", () => {
+test("o grupo Identidade visual vem primeiro, com seis opções, descrições e a resolvida marcada (CA18; CA6 da SPEC-101)", () => {
   renderForm({ identity: "ambient" });
 
   const groups = screen.getAllByRole("group");
   expect(groups[0].querySelector("legend")?.textContent).toBe("Identidade visual");
   const radios = within(groups[0]).getAllByRole("radio");
-  expect(radios.map((radio) => radio.getAttribute("name"))).toEqual([
-    "identity",
-    "identity",
-    "identity",
-  ]);
+  expect(radios.map((radio) => radio.getAttribute("name"))).toEqual(Array(7).fill("identity"));
   expect(radios.map((radio) => radio.getAttribute("value"))).toEqual([
     "precision",
     "ambient",
     "cockpit",
+    "relay",
+    "station",
+    "groove",
+    "dock",
   ]);
   const expected = [
     ["Precision Instrument", "Técnica e industrial"],
     ["Ambient Intelligence", "Contemplativa e imersiva"],
     ["Personal Cockpit", "Editorial e contemporânea"],
+    ["Relay", "Hardware tátil"],
+    ["Estação", "Escura, com sinal amarelo"],
+    ["Groove", "Monocromo, com sinal vermelho"],
+    ["Focus Dock", "Neutro e discreto"],
   ];
   for (const [name, description] of expected) {
     const radio = screen.getByRole("radio", { name });
@@ -134,6 +138,10 @@ test("as miniaturas são decorativas e seguem o tema e a cor do formulário, sem
     "precision",
     "ambient",
     "cockpit",
+    "relay",
+    "station",
+    "groove",
+    "dock",
   ]);
   for (const thumb of thumbnails) {
     expect(thumb.getAttribute("aria-hidden")).toBe("true");

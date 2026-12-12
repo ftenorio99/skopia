@@ -13,7 +13,15 @@ type Rect = { x: number; y: number; width: number; height: number };
 
 const NOW = new Date("2026-01-15T10:30:00-03:00");
 const NO_SESSION = { cookies: [], origins: [] };
-const IDENTITIES = ["precision", "ambient", "cockpit"] as const;
+const IDENTITIES = [
+  "precision",
+  "ambient",
+  "cockpit",
+  "relay",
+  "station",
+  "groove",
+  "dock",
+] as const;
 const VIEWPORTS = [
   { width: 667, height: 375 },
   { width: 844, height: 390 },
@@ -24,6 +32,10 @@ const DISPLAY = {
   precision: { family: "JetBrains Mono", weight: "700" },
   ambient: { family: "Geist", weight: "200" },
   cockpit: { family: "Newsreader", weight: "300" },
+  relay: { family: "Geist Mono", weight: "500" },
+  station: { family: "Geist", weight: "200" },
+  groove: { family: "Doto", weight: "600" },
+  dock: { family: "JetBrains Mono", weight: "200" },
 } as const;
 
 const BRASILIA = {
@@ -503,7 +515,9 @@ test("o HTML de / não pré-carrega nenhuma das fontes display (CA15)", async ({
   ).join("\n");
   const displayFiles = [...css.matchAll(/@font-face\{([^}]*)\}/g)]
     .map((match) => match[1])
-    .filter((face) => /font-family:\s*"?(JetBrains Mono|Geist|Newsreader)"?[;}]/.test(face))
+    .filter((face) =>
+      /font-family:\s*"?(JetBrains Mono|Geist Mono|Geist|Newsreader|Doto)"?[;}]/.test(face),
+    )
     .flatMap((face) => [...face.matchAll(/url\(([^)]+)\)/g)].map((url) => url[1]));
   expect(displayFiles.length).toBeGreaterThan(0);
   for (const file of displayFiles) {

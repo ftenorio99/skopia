@@ -48,7 +48,7 @@ Na primeira vez, o `make e2e` baixa o Chromium do Playwright; no Linux, se falta
 
 O banco `skopia_test` é criado pelo script de `docker/postgres/init/` só quando o volume nasce. Se ele faltar num volume antigo, recrie o volume com `docker compose down -v` (apaga os dados locais).
 
-Sem sessão, as páginas redirecionam para `/login` e a API responde `401`; ficam abertas só `/api/auth/*` e `/api/health`. A rota `GET /api/health` responde `200` com `{"status":"ok","database":"ok"}` ou `503` se o banco estiver fora, e serve de healthcheck da imagem. O visual segue o [`docs/design.md`](docs/design.md). As variáveis de ambiente ficam em `.env` (veja `.env.example`). O CI (`.github/workflows/ci.yml`) roda `make lint`, `make test`, `make build`, `make e2e` e `make image` em todo PR e em push na `main`, sem publicar a imagem.
+Sem sessão, as páginas redirecionam para `/login` e a API responde `401`; ficam abertas só `/api/auth/*` e `/api/health`. A rota `GET /api/health` responde `200` com `{"status":"ok","database":"ok","version":"0.1.0"}` ou, se o banco estiver fora, `503` com `{"status":"error","database":"unavailable","version":"0.1.0"}`, e serve de healthcheck da imagem. O campo `version` é o `version` do `package.json` usado no build. O visual segue o [`docs/design.md`](docs/design.md). As variáveis de ambiente ficam em `.env` (veja `.env.example`). O CI (`.github/workflows/ci.yml`) roda `make lint`, `make test`, `make build`, `make e2e` e `make image` em todo PR e em push na `main`, sem publicar a imagem.
 
 ## Operação em produção
 

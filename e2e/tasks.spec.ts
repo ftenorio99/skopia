@@ -167,13 +167,11 @@ test.describe("com mouse", () => {
       retry(page),
     ];
     const controls = [
-      page.getByRole("button", { name: "Painel anterior" }),
-      page.getByRole("button", { name: "Próximo painel" }),
       ...(await page.getByRole("button", { name: /^Ir para o painel/ }).all()),
       page.getByRole("link", { name: "Configurações", exact: true }),
     ];
     expect(content).toHaveLength(13);
-    expect(controls).toHaveLength(11);
+    expect(controls).toHaveLength(9);
 
     for (const element of content) {
       const bounds = await box(element);

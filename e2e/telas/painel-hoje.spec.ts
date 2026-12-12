@@ -98,7 +98,20 @@ const TYPICAL_STATES: [string, StoredPreferences, boolean][] = [
   ["tema-claro-ambient", { theme: "light", identity: "ambient" }, false],
   ["paisagem", {}, true],
   ["paisagem-precision", { identity: "precision" }, true],
-  ["paisagem-ambient", { identity: "ambient" }, true],
+  ["paisagem-ambient", { identity: "ambient" }, true], // SPEC-101: as identidades inspiradas no Pencil, nos dois temas e deitado.
+  ["relay", { identity: "relay" }, false],
+  ["station", { identity: "station" }, false],
+  ["groove", { identity: "groove" }, false],
+  ["tema-claro-relay", { theme: "light", identity: "relay" }, false],
+  ["tema-claro-station", { theme: "light", identity: "station" }, false],
+  ["tema-claro-groove", { theme: "light", identity: "groove" }, false],
+  ["paisagem-relay", { identity: "relay" }, true],
+  ["paisagem-station", { identity: "station" }, true],
+  ["paisagem-groove", { identity: "groove" }, true],
+  // SPEC-103: a identidade Focus Dock, nos dois temas e deitada.
+  ["dock", { identity: "dock" }, false],
+  ["tema-claro-dock", { theme: "light", identity: "dock" }, false],
+  ["paisagem-dock", { identity: "dock" }, true],
 ];
 
 for (const [state, preferences, rotate] of TYPICAL_STATES) {

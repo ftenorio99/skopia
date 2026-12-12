@@ -8,15 +8,16 @@
    ancestral (em geral, o <html>). */
 @custom-variant precision (&:where([data-identity="precision"], [data-identity="precision"] *));
 @custom-variant ambient (&:where([data-identity="ambient"], [data-identity="ambient"] *));
-/* SPEC-101: Relay, Estação e Groove herdam a expressão em cartões do Cockpit (borda, superfície,
+/* SPEC-101 e SPEC-103: Relay, Estação, Groove e Focus Dock herdam a expressão em cartões do Cockpit (borda, superfície,
    raio do token), por isso `cockpit:` também vale nelas; o que muda entre as quatro vem dos
    tokens de cada uma. */
-@custom-variant cockpit (&:where([data-identity="cockpit"], [data-identity="cockpit"] *, [data-identity="relay"], [data-identity="relay"] *, [data-identity="station"], [data-identity="station"] *, [data-identity="groove"], [data-identity="groove"] *));
+@custom-variant cockpit (&:where([data-identity="cockpit"], [data-identity="cockpit"] *, [data-identity="relay"], [data-identity="relay"] *, [data-identity="station"], [data-identity="station"] *, [data-identity="groove"], [data-identity="groove"] *, [data-identity="dock"], [data-identity="dock"] *));
 /* SPEC-101: só o `relay:` muda forma de componente (teclas e visor); `station:` e `groove:`
    existem para ajustes pontuais e mudam o resto só por token. */
 @custom-variant relay (&:where([data-identity="relay"], [data-identity="relay"] *));
 @custom-variant station (&:where([data-identity="station"], [data-identity="station"] *));
 @custom-variant groove (&:where([data-identity="groove"], [data-identity="groove"] *));
+@custom-variant dock (&:where([data-identity="dock"], [data-identity="dock"] *));
 
 /* Tokens do design system "Cabine" (docs/design.md). Nenhum componente usa cor solta:
    tudo passa por estas variáveis, expostas ao Tailwind pelo @theme abaixo. */
@@ -354,6 +355,49 @@
   --v2-focus: var(--v2-accent);
   --v2-font-display: var(--font-v2-groove, system-ui), system-ui, sans-serif;
 }
+/* Focus Dock (SPEC-103): o design system do painel antigo (DESIGN.md do smart-desk-dock-ui).
+   Escuro = tema Cockpit (escada neutra 0.07/0.13/0.2), claro = Paper Light. O texto secundário
+   (0.55 no original), a borda e o vermelho foram clareados para passar no contraste da Cabine. */
+[data-identity="dock"].dark {
+  --v2-canvas: oklch(0.07 0 0);
+  --v2-surface: oklch(0.13 0 0);
+  --v2-surface-raised: oklch(0.165 0 0);
+  --v2-control: oklch(0.2 0 0);
+  --v2-border: oklch(0.27 0 0);
+  --v2-foreground: oklch(0.95 0 0);
+  --v2-muted: oklch(0.66 0 0);
+  --v2-accent: oklch(0.725 0.184 153.7);
+  --v2-on-accent: oklch(0.09 0.01 155);
+  --v2-danger: oklch(0.72 0.17 22);
+  --v2-on-danger: oklch(0.09 0 0);
+  --v2-atmosphere: oklch(0.105 0 0);
+  --v2-radius-card: 16px;
+  --v2-radius-control: 14px;
+  --v2-display-weight: 200;
+  --v2-display-tracking: -0.02em;
+  --v2-focus: var(--v2-accent);
+  --v2-font-display: var(--font-v2-dock, system-ui), system-ui, sans-serif;
+}
+[data-identity="dock"].light {
+  --v2-canvas: oklch(0.965 0.012 85);
+  --v2-surface: oklch(0.985 0.008 85);
+  --v2-surface-raised: oklch(0.995 0.004 85);
+  --v2-control: oklch(0.925 0.014 85);
+  --v2-border: oklch(0.82 0.02 80);
+  --v2-foreground: oklch(0.22 0.012 65);
+  --v2-muted: oklch(0.46 0.025 65);
+  --v2-accent: oklch(0.5 0.13 152);
+  --v2-on-accent: oklch(0.985 0.006 85);
+  --v2-danger: oklch(0.52 0.2 27);
+  --v2-on-danger: oklch(0.985 0.006 85);
+  --v2-atmosphere: oklch(0.975 0.01 85);
+  --v2-radius-card: 16px;
+  --v2-radius-control: 14px;
+  --v2-display-weight: 200;
+  --v2-display-tracking: -0.02em;
+  --v2-focus: var(--v2-accent);
+  --v2-font-display: var(--font-v2-dock, system-ui), system-ui, sans-serif;
+}
 /* Escada de baixo brilho do modo noturno por identidade (SPEC-72), igual nos dois temas: fundo
    preto e texto com um leve matiz da identidade, nunca mais claro que o #8f8f8f da SPEC-25
    (teto conferido no src/app/globals.test.ts, CA10).
@@ -411,6 +455,12 @@
     var(--v2-canvas) 0 10px,
     var(--v2-atmosphere) 10px 11px
   );
+}
+[data-identity="dock"] {
+  --v2-night-canvas: #000000;
+  --v2-night-foreground: oklch(0.64 0 0);
+  --v2-night-muted: oklch(0.575 0 0);
+  --v2-backdrop: linear-gradient(180deg, var(--v2-atmosphere) 0%, var(--v2-canvas) 60%);
 }
 [data-identity].dark[data-accent-choice="green"] {
   --v2-accent: oklch(0.725 0.184 153.7);

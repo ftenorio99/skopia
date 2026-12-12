@@ -17,7 +17,15 @@ import {
 
 type Rect = { x: number; y: number; width: number; height: number };
 
-const IDENTITIES = ["precision", "ambient", "cockpit", "relay", "station", "groove"] as const;
+const IDENTITIES = [
+  "precision",
+  "ambient",
+  "cockpit",
+  "relay",
+  "station",
+  "groove",
+  "dock",
+] as const;
 const VIEWPORTS = [
   { width: 667, height: 375 },
   { width: 844, height: 390 },

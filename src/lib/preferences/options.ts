@@ -53,6 +53,8 @@ export const IDENTITIES = [
   { code: "relay", label: "Relay", description: "Hardware tátil" },
   { code: "station", label: "Estação", description: "Escura, com sinal amarelo" },
   { code: "groove", label: "Groove", description: "Monocromo, com sinal vermelho" },
+  // Portada do design system do Focus Dock, o painel que o Skopia substitui (SPEC-103).
+  { code: "dock", label: "Focus Dock", description: "Neutro e discreto" },
 ] as const;
 
 export type Identity = (typeof IDENTITIES)[number]["code"];

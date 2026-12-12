@@ -3,7 +3,15 @@ import { expect, test } from "vitest";
 import { identityCookieOptions, parseIdentityCookie } from "./identity-cookie";
 
 test("aceita só as seis identidades (CA4; CA1 da SPEC-101)", () => {
-  for (const identity of ["precision", "ambient", "cockpit", "relay", "station", "groove"]) {
+  for (const identity of [
+    "precision",
+    "ambient",
+    "cockpit",
+    "relay",
+    "station",
+    "groove",
+    "dock",
+  ]) {
     expect(parseIdentityCookie(identity)).toBe(identity);
   }
 });

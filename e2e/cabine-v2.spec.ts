@@ -9,7 +9,15 @@ import { AUTH_FILE } from "./test-user";
 
 const NO_SESSION = { cookies: [], origins: [] };
 
-const IDENTITIES = ["precision", "ambient", "cockpit", "relay", "station", "groove"] as const;
+const IDENTITIES = [
+  "precision",
+  "ambient",
+  "cockpit",
+  "relay",
+  "station",
+  "groove",
+  "dock",
+] as const;
 const THEMES = ["dark", "light"] as const;
 
 // Tokens do Cabine atual (docs/design.md, "Cores"), que não podem mudar (CA8).
@@ -214,6 +222,7 @@ const DISPLAY_FONTS = {
   relay: { family: "Geist Mono", weight: "500" },
   station: { family: "Geist", weight: "200" },
   groove: { family: "Doto", weight: "600" },
+  dock: { family: "JetBrains Mono", weight: "200" },
 } as const;
 const DISPLAY_FAMILIES = ["JetBrains Mono", "Geist", "Newsreader", "Geist Mono", "Doto"];
 

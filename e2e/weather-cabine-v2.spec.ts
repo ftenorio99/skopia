@@ -22,7 +22,15 @@ type Rect = { x: number; y: number; width: number; height: number };
 const NOW = new Date("2026-01-15T10:30:00-03:00");
 // Intervalo de atualização do clima (15 min): depois dele, a busca seguinte acontece.
 const INTERVAL = "16:00";
-const IDENTITIES = ["precision", "ambient", "cockpit", "relay", "station", "groove"] as const;
+const IDENTITIES = [
+  "precision",
+  "ambient",
+  "cockpit",
+  "relay",
+  "station",
+  "groove",
+  "dock",
+] as const;
 const VIEWPORTS = [
   { width: 667, height: 375 },
   { width: 844, height: 390 },
@@ -36,6 +44,7 @@ const DISPLAY = {
   relay: "Geist Mono",
   station: "Geist",
   groove: "Doto",
+  dock: "JetBrains Mono",
 } as const;
 const BRASILIA = {
   name: "Brasília",

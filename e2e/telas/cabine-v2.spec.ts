@@ -13,7 +13,7 @@ async function shot(page: Page, testInfo: TestInfo, screen: string, state: strin
 
 async function openSpecimen(page: Page) {
   await page.goto("/cabine-v2");
-  await expect(page.getByRole("heading", { level: 2 })).toHaveCount(6);
+  await expect(page.getByRole("heading", { level: 2 })).toHaveCount(7);
   await page.evaluate(() => document.fonts.ready);
 }
 

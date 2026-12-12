@@ -70,6 +70,16 @@ export const grooveDisplay = Doto({
   variable: "--font-v2-groove",
 });
 
+// Focus Dock (SPEC-103): a JetBrains Mono extralight dos números grandes do painel antigo, numa
+// variável própria (a Precision segue com a 700). Monoespaçada, logo tabular.
+export const dockDisplay = JetBrains_Mono({
+  subsets: ["latin"],
+  weight: "200",
+  display: "swap",
+  preload: false,
+  variable: "--font-v2-dock",
+});
+
 // Classes que declaram as variáveis de todas as identidades: aplicadas ao <html> no layout raiz.
 export const DISPLAY_FONT_VARIABLES = [
   precisionDisplay.variable,
@@ -78,4 +88,5 @@ export const DISPLAY_FONT_VARIABLES = [
   relayDisplay.variable,
   stationDisplay.variable,
   grooveDisplay.variable,
+  dockDisplay.variable,
 ].join(" ");

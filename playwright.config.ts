@@ -30,7 +30,14 @@ export default defineConfig({
   workers: 1,
   retries: process.env.CI ? 2 : 0,
   forbidOnly: !!process.env.CI,
-  reporter: [["html", { open: "never" }], ["list"]],
+  reporter: [
+    // Divide a suíte entre as máquinas do `--shard` em rodízio (#106); sem `--shard`, não faz nada.
+    ["./e2e/shard-reporter.ts"],
+    ["html", { open: "never" }],
+    ["list"],
+    // No CI, cada parte também grava um blob, que o job `e2e` junta num relatório só.
+    ...(process.env.CI ? [["blob"] as const] : []),
+  ],
   use: {
     baseURL,
     trace: "retain-on-failure",

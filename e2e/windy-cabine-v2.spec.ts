@@ -1,5 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
+import { PALETTES } from "@/lib/cabine-v2/tokens";
+
 import { clearPreferences, closeDb, setPreferences } from "./db";
 import { resetWindy, setWindyState, windyCalls } from "./windy";
 
@@ -9,7 +11,7 @@ import { resetWindy, setWindyState, windyCalls } from "./windy";
 
 type Rect = { x: number; y: number; width: number; height: number };
 
-const IDENTITIES = ["precision", "ambient", "cockpit"] as const;
+const IDENTITIES = ["precision", "ambient", "cockpit", "relay", "station", "groove"] as const;
 const VIEWPORTS = [
   { width: 667, height: 375 },
   { width: 844, height: 390 },
@@ -452,11 +454,11 @@ test("expressão por identidade e mesma árvore de acessibilidade (CA8)", async 
       for (const corner of await corners.all()) await expect(corner).toBeHidden();
     } else {
       expect(frameStyle.border).toBe("1px");
-      expect(frameStyle.radius).toBe(18);
+      // Cockpit e as identidades da SPEC-101: o raio da moldura vem do token da identidade.
+      expect(frameStyle.radius).toBe(parseFloat(PALETTES[identity].dark["radius-card"]));
       for (const corner of await corners.all()) await expect(corner).toBeHidden();
     }
     snapshots.push(await panel(page).ariaSnapshot());
   }
-  expect(snapshots[1]).toBe(snapshots[0]);
-  expect(snapshots[2]).toBe(snapshots[0]);
+  for (const snapshot of snapshots) expect(snapshot).toBe(snapshots[0]);
 });

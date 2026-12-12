@@ -15,13 +15,14 @@ type HeroNumeralProps = {
   unit?: string;
 };
 
-// Número herói na fonte display da identidade, com algarismos tabulares (SPEC-93, item 1).
+// Número herói na fonte display da identidade, com algarismos tabulares (SPEC-93, item 1). No Relay
+// (SPEC-101) o número fica num visor OLED.
 export function HeroNumeral({ value, size = "xl", label, unit }: HeroNumeralProps) {
   return (
     <div data-size={size} className="flex flex-col gap-1">
       <p className="flex items-baseline gap-1 text-v2-foreground">
         <span
-          className={`font-v2-display leading-none tabular-nums [font-weight:var(--v2-display-weight)] [letter-spacing:var(--v2-display-tracking)] ${SIZES[size]}`}
+          className={`font-v2-display leading-none tabular-nums [font-weight:var(--v2-display-weight)] [letter-spacing:var(--v2-display-tracking)] relay:relay-visor ${SIZES[size]}`}
         >
           {value}
         </span>

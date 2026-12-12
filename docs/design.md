@@ -193,6 +193,11 @@ Contrato visual do Cabine v2 (PRD, F17 e F12; SPEC-63; ADR 0008). Ele convive co
 | Precision Instrument | `precision` | técnica, industrial | geometria angular, display robusto, laranja funcional, superfícies carvão |
 | Ambient Intelligence | `ambient` | contemplativa, imersiva | display leve, superfícies suaves e translúcidas, pêssego e lavanda |
 | Personal Cockpit (padrão) | `cockpit` | editorial, contemporânea | composição modular, display serifado, azul-marinho e violeta |
+| Relay (#101) | `relay` | hardware tátil | casco de porcelana ou grafite, número herói num visor OLED, controles e trilho como teclas físicas, sinal vermelhão |
+| Estação (#101) | `station` | escura, direta | quase preto, numeral grande e fino, sinal amarelo no item ativo |
+| Groove (#101) | `groove` | monocromo, gráfica | off-white e preto, numeral em matriz de pontos, fundo de sulcos de vinil, sinal vermelho |
+
+- As três da #101 são recriadas a partir dos design systems Relay, Frame 2 e Frame 3 do Pencil, só com tokens e CSS próprios (nenhuma imagem, logo ou ilustração dos arquivos). Elas herdam a expressão em cartões do `cockpit` (a variante `cockpit:` vale nas quatro), e o que muda vem dos tokens. Só o Relay muda forma de componente, pela variante `relay:` (`relay-visor`, `relay-key`, `relay-key-pressed` em `src/app/globals.css`).
 
 - Uma identidade muda só a apresentação: nunca permissões, regras, dados, integrações nem o significado dos estados. A marca, a ordem de navegação, os controles essenciais e os nomes acessíveis são os mesmos nas três, sem três árvores de componentes.
 - A identidade vem do servidor (`user_preferences.identity`). Nula, vale `cockpit`; valor desconhecido também vale `cockpit` e entra no alerta de preferência inválida como "Identidade visual".
@@ -306,6 +311,9 @@ O contraste mínimo é o da cor sobre o canvas ou o cartão. No escuro, o pior c
 | `precision` | JetBrains Mono | `next/font/google` | OFL (metadados da Google Fonts) | 700 | `latin` | 21,5 KB (21 964 B) |
 | `ambient` | Geist | `next/font/google` | OFL (metadados da Google Fonts) | 200 | `latin` | 12,9 KB (13 232 B) |
 | `cockpit` | Newsreader | `next/font/local`, em `src/lib/cabine-v2/fonts/` (desde a #65) | OFL (`OFL.txt` ao lado da fonte) | estática `opsz` 60 / `wght` 300 | `latin` | 22,8 KB (23 348 B) |
+| `relay` | Geist Mono | `next/font/google` | OFL (metadados da Google Fonts) | 500 | `latin` | — |
+| `station` | Geist | `next/font/google` | OFL (metadados da Google Fonts) | 200 | `latin` | — |
+| `groove` | Doto | `next/font/google` | OFL (metadados da Google Fonts) | 600 | `latin` | — |
 
 - **Glifos PT-BR:** o subconjunto `latin` cobre U+0000–00FF (á, ã, â, à, ç, é, ê, í, ó, õ, ô, ú, ü) nas três fontes.
 - **Carga:** `src/lib/cabine-v2/fonts.ts`, importado pelo layout raiz desde a #65 (o painel Hoje é a primeira tela de `/` com o display), que aplica as três variáveis ao `<html>`. As três têm `preload: false`: cada bloco `[data-identity]` só cita a própria família, e o navegador só baixa uma fonte quando renderiza texto com ela. Assim, o `/` baixa só a fonte da identidade ativa (que o relógio do modo noturno reaproveita desde a #72), o `/login` não baixa nenhuma, e `/settings` e `/cabine-v2` baixam as três (miniaturas e amostra). Conferido por e2e em `e2e/cabine-v2.spec.ts` (CA16 da SPEC-65). Os tamanhos acima são do arquivo `latin`; o navegador baixa os outros subconjuntos só se a página usar aqueles caracteres.

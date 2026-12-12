@@ -1,5 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
+import { PALETTES } from "@/lib/cabine-v2/tokens";
+
 import { clearPreferences, clearSpotify, closeDb, setPreferences } from "./db";
 import {
   fakeSpotifyCalls,
@@ -15,7 +17,7 @@ import {
 
 type Rect = { x: number; y: number; width: number; height: number };
 
-const IDENTITIES = ["precision", "ambient", "cockpit"] as const;
+const IDENTITIES = ["precision", "ambient", "cockpit", "relay", "station", "groove"] as const;
 const VIEWPORTS = [
   { width: 667, height: 375 },
   { width: 844, height: 390 },
@@ -340,7 +342,10 @@ for (const identity of IDENTITIES) {
         const primary = await boxOf(button(page, "Pausar"), "principal");
         expect(primary.width).toBeCloseTo(64, 0);
       } else {
-        expect(await style(player, "border-top-left-radius")).toBe("18px");
+        // Cockpit e as identidades da SPEC-101: o raio do cartão vem do token da identidade.
+        expect(await style(player, "border-top-left-radius")).toBe(
+          PALETTES[identity].dark["radius-card"],
+        );
         expect(await style(previous, "background-color")).toBe(
           await tokenColor(previous, "--v2-control"),
         );

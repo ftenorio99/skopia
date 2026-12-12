@@ -30,3 +30,8 @@ it("o padrão é o xl", () => {
   render(<HeroNumeral value="7" />);
   expect(classes(screen.getByText("7"))).toEqual(expect.arrayContaining(["text-[124px]"]));
 });
+
+it("no Relay, o número fica no visor (CA7 da SPEC-101)", () => {
+  render(<HeroNumeral value="10:42" />);
+  expect(classes(screen.getByText("10:42"))).toContain("relay:relay-visor");
+});

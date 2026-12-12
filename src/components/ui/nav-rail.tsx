@@ -28,8 +28,10 @@ const LIST =
 const ITEM =
   "relative flex size-11 shrink-0 items-center justify-center rounded-[12px] transition-colors duration-200 ease-out motion-reduce:transition-none motion-reduce:duration-0 focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-v2-focus precision:rounded-[4px] precision:border ambient:rounded-[16px]";
 
-const CURRENT = "bg-v2-surface-raised text-v2-accent precision:border-v2-border";
-const OTHER = "text-v2-muted mouse:hover:text-v2-foreground precision:border-transparent";
+const CURRENT =
+  "bg-v2-surface-raised text-v2-accent precision:border-v2-border relay:relay-key-pressed";
+const OTHER =
+  "text-v2-muted mouse:hover:text-v2-foreground precision:border-transparent relay:bg-v2-surface relay:relay-key";
 
 // Barra de 3 × 20 px na borda esquerda do item atual (na barra inferior, 20 × 3 na base).
 const CURRENT_BAR =

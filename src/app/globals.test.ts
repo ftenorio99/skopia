@@ -200,6 +200,9 @@ test("cada paleta define --v2-atmosphere em oklch() e cada identidade, um --v2-b
     precision: "repeating-linear-gradient(",
     ambient: "linear-gradient(",
     cockpit: "radial-gradient(",
+    relay: "linear-gradient(",
+    station: "radial-gradient(",
+    groove: "repeating-radial-gradient(",
   };
   for (const { code: identity } of IDENTITIES) {
     const backdrop = token(block(`[data-identity="${identity}"]`), "v2-backdrop") ?? "";
@@ -599,4 +602,27 @@ test("o login e o modo noturno não usam mais utilitários do Cabine atual (CA16
     ];
   });
   expect(offenders).toEqual([]);
+});
+
+// Expressão de hardware do Relay (SPEC-101, CA7): só sombra e borda, sem imagem nem filter, e só
+// dentro de [data-identity="relay"].
+test("os utilitários do Relay não usam imagem nem filter, e o visor tem contraste (CA7 da SPEC-101)", () => {
+  for (const name of ["relay-visor", "relay-key", "relay-key-pressed"]) {
+    const body = css.match(new RegExp(`@utility ${name} \\{([^}]*)\\}`))?.[1];
+    expect(body, name).toBeDefined();
+    expect(body).not.toMatch(/url\(|filter/);
+  }
+  expect(css).toMatch(/@custom-variant relay \(&:where\(\[data-identity="relay"\]/);
+  // As três herdam a expressão em cartões do Cockpit pela variante `cockpit:`.
+  const cockpit = css.match(/@custom-variant cockpit \(([^;]+)\);/)?.[1] ?? "";
+  for (const identity of ["cockpit", "relay", "station", "groove"]) {
+    expect(cockpit).toContain(`[data-identity="${identity}"] *`);
+  }
+  // Os blocos do visor vêm depois dos blocos de paleta e de noite com o mesmo seletor.
+  const visors = [...css.matchAll(/--relay-visor:\s*([^;]+);/g)].map((match) => match[1]);
+  const text = css.match(/--relay-visor-foreground:\s*([^;]+);/)?.[1] ?? "";
+  expect(visors).toHaveLength(2);
+  for (const visor of visors) {
+    expect(contrastRatio(resolveColor(text), resolveColor(visor))).toBeGreaterThanOrEqual(7);
+  }
 });

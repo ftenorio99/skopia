@@ -91,6 +91,10 @@ const TYPICAL_STATES: [string, StoredPreferences, boolean][] = [
   ["paisagem-relay", { identity: "relay" }, true],
   ["paisagem-station", { identity: "station" }, true],
   ["paisagem-groove", { identity: "groove" }, true],
+  // SPEC-103: a identidade Focus Dock, nos dois temas e deitada.
+  ["dock", { identity: "dock" }, false],
+  ["tema-claro-dock", { theme: "light", identity: "dock" }, false],
+  ["paisagem-dock", { identity: "dock" }, true],
 ];
 
 for (const [state, preferences, rotate] of TYPICAL_STATES) {

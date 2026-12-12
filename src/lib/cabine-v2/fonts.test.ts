@@ -18,9 +18,9 @@ test("a licença OFL da Newsreader fica ao lado da fonte (CA17 da SPEC-65)", () 
   expect(license).toContain("SIL Open Font License, Version 1.1");
 });
 
-test("as seis fontes display ficam sem preload, e a Newsreader vem do next/font/local (CA15 e CA17 da SPEC-65, CA4 da SPEC-101)", () => {
+test("as sete fontes display ficam sem preload, e a Newsreader vem do next/font/local (CA15 e CA17 da SPEC-65, CA4 da SPEC-101 e da SPEC-103)", () => {
   const source = readFileSync(resolve(process.cwd(), "src/lib/cabine-v2/fonts.ts"), "utf8");
-  expect(source.match(/^\s+preload: false,$/gm)).toHaveLength(6);
+  expect(source.match(/^\s+preload: false,$/gm)).toHaveLength(7);
   expect(source).toContain('from "next/font/local"');
   expect(source).toContain("./fonts/newsreader-opsz60-wght300-latin.woff2");
 });

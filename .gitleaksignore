@@ -1,0 +1,4 @@
+# Valores fictícios dos testes e2e, conferidos em 12/12/2026.
+a117abf8b54ee8645dd26313db85409c87ea69b1:e2e/telas/configuracoes.spec.ts:generic-api-key:222
+888eea0b3dfa1bee29c8cfd7c095d1da143c347f:e2e/login.spec.ts:generic-api-key:6
+b2f099a7bb3c1d745e1aa740f30f22b21e538783:e2e/spotify.ts:generic-api-key:8

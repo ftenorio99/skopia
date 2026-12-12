@@ -248,6 +248,19 @@ test("o display de cada identidade usa a própria fonte e o peso da tabela, e o 
 test("os números display não pulam: 00:00 e 11:11 têm a mesma largura (CA15)", async ({ page }) => {
   await page.goto("/cabine-v2");
   await page.evaluate(() => document.fonts.ready);
+  // Com `preload: false`, o `fonts.ready` pode resolver antes de o navegador pedir a face de cada
+  // peso (duas instâncias da Geist, 200 e 300, desde a SPEC-101). Carrega cada fonte display com o
+  // peso da identidade e confere que carregou, para medir a fonte certa e não o fallback.
+  for (const { family, weight } of Object.values(DISPLAY_FONTS)) {
+    const loaded = await page.evaluate(
+      async ({ family, weight }) => {
+        await document.fonts.load(`${weight} 60px "${family}"`, "0123456789:");
+        return document.fonts.check(`${weight} 60px "${family}"`, "0123456789:");
+      },
+      { family, weight },
+    );
+    expect(loaded, `${family} ${weight} carregada`).toBe(true);
+  }
   const results: string[] = [];
   const failures: string[] = [];
   for (const identity of IDENTITIES) {

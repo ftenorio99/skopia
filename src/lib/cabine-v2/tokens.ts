@@ -199,7 +199,7 @@ export const PALETTES: Record<Identity, Record<Theme, Palette>> = {
       atmosphere: "oklch(0.215 0.004 240)",
       "radius-card": "24px",
       "radius-control": "22px",
-      "display-weight": "300",
+      "display-weight": "200",
       "display-tracking": "-0.02em",
     },
     light: {
@@ -217,7 +217,7 @@ export const PALETTES: Record<Identity, Record<Theme, Palette>> = {
       atmosphere: "oklch(0.955 0.03 96)",
       "radius-card": "24px",
       "radius-control": "22px",
-      "display-weight": "300",
+      "display-weight": "200",
       "display-tracking": "-0.02em",
     },
   },

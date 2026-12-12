@@ -289,7 +289,7 @@
   --v2-atmosphere: oklch(0.215 0.004 240);
   --v2-radius-card: 24px;
   --v2-radius-control: 22px;
-  --v2-display-weight: 300;
+  --v2-display-weight: 200;
   --v2-display-tracking: -0.02em;
   --v2-focus: var(--v2-accent);
   --v2-font-display: var(--font-v2-station, system-ui), system-ui, sans-serif;
@@ -309,7 +309,7 @@
   --v2-atmosphere: oklch(0.955 0.03 96);
   --v2-radius-card: 24px;
   --v2-radius-control: 22px;
-  --v2-display-weight: 300;
+  --v2-display-weight: 200;
   --v2-display-tracking: -0.02em;
   --v2-focus: var(--v2-accent);
   --v2-font-display: var(--font-v2-station, system-ui), system-ui, sans-serif;

@@ -25,7 +25,7 @@ const DISPLAY = {
   ambient: { family: "Geist", weight: "200" },
   cockpit: { family: "Newsreader", weight: "300" },
   relay: { family: "Geist Mono", weight: "500" },
-  station: { family: "Geist", weight: "300" },
+  station: { family: "Geist", weight: "200" },
   groove: { family: "Doto", weight: "600" },
 } as const;
 

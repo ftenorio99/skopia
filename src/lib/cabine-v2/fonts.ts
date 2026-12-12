@@ -43,7 +43,8 @@ const Newsreader = localFont({
 export const cockpitDisplay = Newsreader;
 
 // Identidades da SPEC-101. Relay: Geist Mono, a fonte do visor OLED do Relay, tabular por
-// construção. Estação: Geist 300, o numeral grande e fino do Frame 2 (o Ambient usa a 200).
+// construção. Estação: Geist 200, o numeral grande e fino do Frame 2 (o mesmo peso do Ambient: a
+// instância 300 media algarismos proporcionais no Chromium do CI).
 // Groove: Doto, matriz de pontos monoespaçada como os numerais do Frame 3. Todas OFL.
 export const relayDisplay = Geist_Mono({
   subsets: ["latin"],
@@ -55,7 +56,7 @@ export const relayDisplay = Geist_Mono({
 
 export const stationDisplay = Geist({
   subsets: ["latin"],
-  weight: "300",
+  weight: "200",
   display: "swap",
   preload: false,
   variable: "--font-v2-station",

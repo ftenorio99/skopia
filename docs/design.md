@@ -312,7 +312,7 @@ O contraste mínimo é o da cor sobre o canvas ou o cartão. No escuro, o pior c
 | `ambient` | Geist | `next/font/google` | OFL (metadados da Google Fonts) | 200 | `latin` | 12,9 KB (13 232 B) |
 | `cockpit` | Newsreader | `next/font/local`, em `src/lib/cabine-v2/fonts/` (desde a #65) | OFL (`OFL.txt` ao lado da fonte) | estática `opsz` 60 / `wght` 300 | `latin` | 22,8 KB (23 348 B) |
 | `relay` | Geist Mono | `next/font/google` | OFL (metadados da Google Fonts) | 500 | `latin` | — |
-| `station` | Geist | `next/font/google` | OFL (metadados da Google Fonts) | 300 | `latin` | — |
+| `station` | Geist | `next/font/google` | OFL (metadados da Google Fonts) | 200 | `latin` | — |
 | `groove` | Doto | `next/font/google` | OFL (metadados da Google Fonts) | 600 | `latin` | — |
 
 - **Glifos PT-BR:** o subconjunto `latin` cobre U+0000–00FF (á, ã, â, à, ç, é, ê, í, ó, õ, ô, ú, ü) nas três fontes.

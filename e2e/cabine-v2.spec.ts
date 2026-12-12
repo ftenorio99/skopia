@@ -212,7 +212,7 @@ const DISPLAY_FONTS = {
   ambient: { family: "Geist", weight: "200" },
   cockpit: { family: "Newsreader", weight: "300" },
   relay: { family: "Geist Mono", weight: "500" },
-  station: { family: "Geist", weight: "300" },
+  station: { family: "Geist", weight: "200" },
   groove: { family: "Doto", weight: "600" },
 } as const;
 const DISPLAY_FAMILIES = ["JetBrains Mono", "Geist", "Newsreader", "Geist Mono", "Doto"];
@@ -249,7 +249,7 @@ test("os números display não pulam: 00:00 e 11:11 têm a mesma largura (CA15)"
   await page.goto("/cabine-v2");
   await page.evaluate(() => document.fonts.ready);
   // Com `preload: false`, o `fonts.ready` pode resolver antes de o navegador pedir a face de cada
-  // peso (duas instâncias da Geist, 200 e 300, desde a SPEC-101). Carrega cada fonte display com o
+  // peso (duas instâncias da Geist desde a SPEC-101). Carrega cada fonte display com o
   // peso da identidade e confere que carregou, para medir a fonte certa e não o fallback.
   for (const { family, weight } of Object.values(DISPLAY_FONTS)) {
     const loaded = await page.evaluate(

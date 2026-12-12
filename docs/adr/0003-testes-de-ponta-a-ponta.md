@@ -24,3 +24,4 @@ Os testes ficam em `e2e/` e rodam com o Playwright no Chromium, com um worker, c
 - Cada `make e2e` faz um `next build` (de 30 s a 1 min) e precisa do Docker para o Postgres.
 - O `.env` local e o `env` do CI passam a ter a `E2E_DATABASE_URL`, listada no `.env.example`.
 - Com um worker, a suíte cresce em tempo linear; paralelizar exigirá isolar dados por teste e será outra decisão.
+- Atualização (#106): no CI, a suíte roda dividida em 4 máquinas (`--shard=N/4`), cada uma com o próprio Postgres e um worker. O `e2e/shard-reporter.ts` reparte os testes em rodízio, no lugar da divisão nativa em blocos contínuos, que saía desigual porque os testes demorados se concentram em poucos arquivos. Por isso, um teste também não pode depender de outro do mesmo arquivo. O `make e2e` local, sem `E2E_ARGS`, continua rodando a suíte inteira.

@@ -32,9 +32,11 @@ test: db-up
 
 # Testes de ponta a ponta (Playwright) contra o build de produção na porta 3100 e o banco
 # skopia_e2e (ADR 0003). O install do Chromium não baixa de novo se ele já estiver instalado.
+# E2E_ARGS passa argumentos ao Playwright; o CI roda uma parte por máquina com
+# `make e2e E2E_ARGS=--shard=1/4` (#106). Sem E2E_ARGS, roda a suíte inteira.
 e2e: db-up
 	pnpm exec playwright install chromium
-	pnpm e2e
+	pnpm e2e $(E2E_ARGS)
 
 screenshots: db-up
 	pnpm exec playwright install chromium

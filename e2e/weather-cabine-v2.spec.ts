@@ -1,5 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
+import { PALETTES } from "@/lib/cabine-v2/tokens";
+
 import { clearPreferences, closeDb, setPreferences } from "./db";
 import {
   openMeteoCalls,
@@ -20,7 +22,7 @@ type Rect = { x: number; y: number; width: number; height: number };
 const NOW = new Date("2026-01-15T10:30:00-03:00");
 // Intervalo de atualização do clima (15 min): depois dele, a busca seguinte acontece.
 const INTERVAL = "16:00";
-const IDENTITIES = ["precision", "ambient", "cockpit"] as const;
+const IDENTITIES = ["precision", "ambient", "cockpit", "relay", "station", "groove"] as const;
 const VIEWPORTS = [
   { width: 667, height: 375 },
   { width: 844, height: 390 },
@@ -31,6 +33,9 @@ const DISPLAY = {
   precision: "JetBrains Mono",
   ambient: "Geist",
   cockpit: "Newsreader",
+  relay: "Geist Mono",
+  station: "Geist",
+  groove: "Doto",
 } as const;
 const BRASILIA = {
   name: "Brasília",
@@ -472,11 +477,12 @@ test("expressão por identidade e mesma árvore de acessibilidade (CA8)", async 
       expect(forecastStyle.radius).toBe(24);
       expect(segmentStyle.radius).toBeGreaterThanOrEqual(segmentStyle.height / 2);
     } else {
-      expect(nowStyle.radius).toBe(18);
-      expect(forecastStyle.radius).toBe(18);
+      // Cockpit e as identidades da SPEC-101: o raio do cartão vem do token da identidade.
+      const radius = parseFloat(PALETTES[identity].dark["radius-card"]);
+      expect(nowStyle.radius).toBe(radius);
+      expect(forecastStyle.radius).toBe(radius);
     }
     snapshots.push(await panel(page).ariaSnapshot());
   }
-  expect(snapshots[1]).toBe(snapshots[0]);
-  expect(snapshots[2]).toBe(snapshots[0]);
+  for (const snapshot of snapshots) expect(snapshot).toBe(snapshots[0]);
 });

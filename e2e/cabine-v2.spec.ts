@@ -9,7 +9,7 @@ import { AUTH_FILE } from "./test-user";
 
 const NO_SESSION = { cookies: [], origins: [] };
 
-const IDENTITIES = ["precision", "ambient", "cockpit"] as const;
+const IDENTITIES = ["precision", "ambient", "cockpit", "relay", "station", "groove"] as const;
 const THEMES = ["dark", "light"] as const;
 
 // Tokens do Cabine atual (docs/design.md, "Cores"), que não podem mudar (CA8).
@@ -211,7 +211,11 @@ const DISPLAY_FONTS = {
   precision: { family: "JetBrains Mono", weight: "700" },
   ambient: { family: "Geist", weight: "200" },
   cockpit: { family: "Newsreader", weight: "300" },
+  relay: { family: "Geist Mono", weight: "500" },
+  station: { family: "Geist", weight: "300" },
+  groove: { family: "Doto", weight: "600" },
 } as const;
+const DISPLAY_FAMILIES = ["JetBrains Mono", "Geist", "Newsreader", "Geist Mono", "Doto"];
 
 test("o display de cada identidade usa a própria fonte e o peso da tabela, e o corpo usa Atkinson (CA14)", async ({
   page,
@@ -285,7 +289,9 @@ async function displayFontFiles(page: Page, path: string) {
   const css = await stylesheetsOf(page, path);
   const files: Record<string, string[]> = {};
   for (const [, face] of css.matchAll(/@font-face\s*\{([^}]*)\}/g)) {
-    const family = face.match(/font-family:\s*"?(JetBrains Mono|Geist|Newsreader)"?\s*[;}]/)?.[1];
+    const family = face.match(
+      /font-family:\s*"?(JetBrains Mono|Geist Mono|Geist|Newsreader|Doto)"?\s*[;}]/,
+    )?.[1];
     if (!family) continue;
     const urls = [...face.matchAll(/url\(([^)]+)\)/g)].map((url) => url[1].split("/").at(-1)!);
     files[family] = [...(files[family] ?? []), ...urls];
@@ -300,7 +306,7 @@ test("o / baixa só a fonte display da identidade ativa, e o /login nenhuma (CA1
   browser,
 }) => {
   const files = await displayFontFiles(page, "/");
-  for (const family of ["JetBrains Mono", "Geist", "Newsreader"]) {
+  for (const family of DISPLAY_FAMILIES) {
     expect(files[family]?.length ?? 0, `/ declara ${family}`).toBeGreaterThan(0);
   }
   const familyOf = (url: string) =>
@@ -328,7 +334,9 @@ test("o / baixa só a fonte display da identidade ativa, e o /login nenhuma (CA1
     const loaded = await fresh.evaluate(() =>
       [...document.fonts]
         .filter((face) =>
-          ["JetBrains Mono", "Geist", "Newsreader"].includes(face.family.replaceAll('"', "")),
+          ["JetBrains Mono", "Geist", "Newsreader", "Geist Mono", "Doto"].includes(
+            face.family.replaceAll('"', ""),
+          ),
         )
         .filter((face) => face.status === "loaded")
         .map((face) => face.family.replaceAll('"', "")),
@@ -352,7 +360,7 @@ test("o / baixa só a fonte display da identidade ativa, e o /login nenhuma (CA1
   // A amostra e o seletor de /settings citam as três.
   for (const path of ["/cabine-v2", "/settings"]) {
     const content = await stylesheetsOf(page, path);
-    for (const family of ["JetBrains Mono", "Geist", "Newsreader"]) {
+    for (const family of DISPLAY_FAMILIES) {
       expect(content.includes(family), `${path} cita ${family}`).toBe(true);
     }
   }
@@ -362,12 +370,18 @@ const HEADINGS = [
   "Precision Instrument · Escuro",
   "Ambient Intelligence · Escuro",
   "Personal Cockpit · Escuro",
+  "Relay · Escuro",
+  "Estação · Escuro",
+  "Groove · Escuro",
   "Precision Instrument · Claro",
   "Ambient Intelligence · Claro",
   "Personal Cockpit · Claro",
+  "Relay · Claro",
+  "Estação · Claro",
+  "Groove · Claro",
 ];
 
-test("a amostra mostra as seis paletas com tipografia, tokens e estados, sem link na navegação (CA18)", async ({
+test("a amostra mostra as doze paletas com tipografia, tokens e estados, sem link na navegação (CA18)", async ({
   page,
 }) => {
   await page.goto("/cabine-v2");

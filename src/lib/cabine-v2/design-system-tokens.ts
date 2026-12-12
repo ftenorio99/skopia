@@ -7,12 +7,22 @@ import type { Identity, Theme } from "@/lib/preferences/options";
 import { NIGHT_TOKENS, PALETTES } from "./tokens";
 
 // Ordem dos temas no design system: cockpit primeiro, por ser a identidade padrão.
-const IDENTITY_ORDER: readonly Identity[] = ["cockpit", "precision", "ambient"];
+const IDENTITY_ORDER: readonly Identity[] = [
+  "cockpit",
+  "precision",
+  "ambient",
+  "relay",
+  "station",
+  "groove",
+];
 const THEME_ORDER: readonly Theme[] = ["dark", "light"];
 const IDENTITY_NAMES: Record<Identity, string> = {
   cockpit: "Cockpit",
   precision: "Precision",
   ambient: "Ambient",
+  relay: "Relay",
+  station: "Estação",
+  groove: "Groove",
 };
 const THEME_NAMES: Record<Theme, { id: string; name: string }> = {
   dark: { id: "escuro", name: "escuro" },

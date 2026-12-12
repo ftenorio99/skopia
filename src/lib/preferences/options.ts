@@ -42,12 +42,17 @@ export function isAccentChoice(value: unknown): value is AccentChoice {
   return value === IDENTITY_ACCENT || isAccent(value);
 }
 
-// Identidades visuais do Cabine v2 (SPEC-63, ADR 0008). Os tokens de cada uma ficam no
+// Identidades visuais do Cabine v2 (SPEC-63, ADR 0008; as três últimas, SPEC-101). Os tokens de cada uma ficam no
 // src/app/globals.css, nos blocos `[data-identity="<código>"]`.
 export const IDENTITIES = [
   { code: "precision", label: "Precision Instrument", description: "Técnica e industrial" },
   { code: "ambient", label: "Ambient Intelligence", description: "Contemplativa e imersiva" },
   { code: "cockpit", label: "Personal Cockpit", description: "Editorial e contemporânea" },
+  // Inspiradas nos design systems Relay, Frame 2 e Frame 3 do Pencil (SPEC-101), recriadas com
+  // tokens próprios, sem nenhum arquivo do Pencil.
+  { code: "relay", label: "Relay", description: "Hardware tátil" },
+  { code: "station", label: "Estação", description: "Escura, com sinal amarelo" },
+  { code: "groove", label: "Groove", description: "Monocromo, com sinal vermelho" },
 ] as const;
 
 export type Identity = (typeof IDENTITIES)[number]["code"];

@@ -91,14 +91,17 @@ test("as miniaturas usam a fonte display de cada identidade e seguem tema e cor 
   await setPreferences({ theme: "dark", accent: "green", identity: "cockpit" });
   await page.goto("/settings");
   const thumbnails = page.getByTestId("identity-thumbnail");
-  await expect(thumbnails).toHaveCount(3);
+  await expect(thumbnails).toHaveCount(6);
   const families = await page
     .getByTestId("identity-thumbnail-clock")
     .evaluateAll((els) => els.map((el) => [el.textContent, getComputedStyle(el).fontFamily]));
-  expect(families.map(([text]) => text)).toEqual(["10:46", "10:46", "10:46"]);
+  expect(families.map(([text]) => text)).toEqual(Array(6).fill("10:46"));
   expect(families[0][1]).toContain("JetBrains Mono");
   expect(families[1][1]).toContain("Geist");
   expect(families[2][1]).toContain("Newsreader");
+  expect(families[3][1]).toContain("Geist Mono");
+  expect(families[4][1]).toContain("Geist");
+  expect(families[5][1]).toContain("Doto");
   for (const thumb of await thumbnails.all()) {
     await expect(thumb).toHaveAttribute("aria-hidden", "true");
   }
@@ -117,6 +120,9 @@ test("as miniaturas usam a fonte display de cada identidade e seguem tema e cor 
     ["precision", "light", "blue"],
     ["ambient", "light", "blue"],
     ["cockpit", "light", "blue"],
+    ["relay", "light", "blue"],
+    ["station", "light", "blue"],
+    ["groove", "light", "blue"],
   ]);
   expect(await getPreferenceRows()).toEqual(before);
 });
@@ -339,7 +345,7 @@ test("duplo clique em Salvar depois de trocar a identidade grava uma linha só (
   expect(rows[0].identity).toBe("precision");
 });
 
-test("/settings não rola na horizontal e as três miniaturas ficam lado a lado, nas 4 viewports (CA31)", async ({
+test("/settings não rola na horizontal e as seis miniaturas ficam em duas linhas de três, nas 4 viewports (CA31; CA6 da SPEC-101)", async ({
   page,
 }) => {
   for (const viewport of VIEWPORTS) {
@@ -357,10 +363,14 @@ test("/settings não rola na horizontal e as três miniaturas ficam lado a lado,
         cut: el.scrollWidth > el.clientWidth,
       })),
     );
-    expect(rects).toHaveLength(3);
-    expect(Math.abs(rects[0].rect.y - rects[2].rect.y)).toBeLessThanOrEqual(1);
-    expect(rects[0].rect.x).toBeLessThan(rects[1].rect.x);
-    expect(rects[1].rect.x).toBeLessThan(rects[2].rect.x);
+    expect(rects).toHaveLength(6);
+    for (const row of [rects.slice(0, 3), rects.slice(3)]) {
+      expect(Math.abs(row[0].rect.y - row[2].rect.y)).toBeLessThanOrEqual(1);
+      expect(row[0].rect.x).toBeLessThan(row[1].rect.x);
+      expect(row[1].rect.x).toBeLessThan(row[2].rect.x);
+    }
+    expect(rects[3].rect.y).toBeGreaterThan(rects[0].rect.y);
+    expect(rects.some((item) => item.cut)).toBe(false);
     // Nome e descrição cabem no cartão, sem vazar da borda.
     const overflowing = await page
       .locator('[data-testid^="identity-option-"]')

@@ -2,10 +2,10 @@ import { expect, test } from "vitest";
 
 import { identityCookieOptions, parseIdentityCookie } from "./identity-cookie";
 
-test("aceita só as três identidades (CA4)", () => {
-  expect(parseIdentityCookie("precision")).toBe("precision");
-  expect(parseIdentityCookie("ambient")).toBe("ambient");
-  expect(parseIdentityCookie("cockpit")).toBe("cockpit");
+test("aceita só as seis identidades (CA4; CA1 da SPEC-101)", () => {
+  for (const identity of ["precision", "ambient", "cockpit", "relay", "station", "groove"]) {
+    expect(parseIdentityCookie(identity)).toBe(identity);
+  }
 });
 
 test.each([
@@ -14,6 +14,8 @@ test.each([
   "qualquer-coisa",
   "<script>alert(1)</script>",
   "PRECISION",
+  "Relay",
+  "frame2",
   "x".repeat(5000),
 ])("valor %#: ausente ou forjado vira cockpit (CA4)", (value) => {
   expect(parseIdentityCookie(value)).toBe("cockpit");

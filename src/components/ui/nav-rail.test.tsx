@@ -99,3 +99,14 @@ it.each(["precision", "ambient", "cockpit"])("tem a mesma árvore no %s", (ident
   );
   expect(screen.getAllByRole("button")).toHaveLength(3);
 });
+
+it("no Relay, os itens são teclas e o atual fica afundado (CA7 da SPEC-101)", () => {
+  render(<NavRail items={ITEMS} currentIndex={1} onSelect={() => {}} />);
+  const classes = (element: Element) => element.getAttribute("class")?.split(/\s+/) ?? [];
+  expect(classes(screen.getByRole("button", { name: /Tarefas/ }))).toContain(
+    "relay:relay-key-pressed",
+  );
+  expect(classes(screen.getByRole("button", { name: "Ir para o painel Hoje" }))).toContain(
+    "relay:relay-key",
+  );
+});

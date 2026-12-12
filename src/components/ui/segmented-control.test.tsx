@@ -29,3 +29,12 @@ it("avisa a troca", () => {
   fireEvent.click(screen.getByRole("button", { name: "Sem data" }));
   expect(onChange).toHaveBeenCalledWith("undated");
 });
+
+it("no Relay, cada botão é uma tecla e o ativo fica afundado (CA7 da SPEC-101)", () => {
+  render(<SegmentedControl label="Filtro" options={OPTIONS} value="next" onChange={() => {}} />);
+  const active = screen.getByRole("button", { name: /^Próximas/ });
+  const other = screen.getByRole("button", { name: "Sem data" });
+  expect(classes(active)).toContain("relay:relay-key-pressed");
+  expect(classes(active)).not.toContain("relay:relay-key");
+  expect(classes(other)).toEqual(expect.arrayContaining(["relay:relay-key"]));
+});

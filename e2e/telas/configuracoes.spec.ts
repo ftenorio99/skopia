@@ -22,10 +22,10 @@ const TYPICAL: StoredPreferences = {
   attentionRepos: ["ftenorio99/skopia", "ftenorio99/kairo", "ftenorio99/fabrica"],
 };
 
-// Espera as três miniaturas com a fonte display carregada antes da captura.
+// Espera as seis miniaturas com a fonte display carregada antes da captura.
 async function expectSelector(page: Page, identity: string) {
   await expect(page.locator(`input[name="identity"][value="${identity}"]`)).toBeChecked();
-  await expect(page.getByTestId("identity-thumbnail")).toHaveCount(3);
+  await expect(page.getByTestId("identity-thumbnail")).toHaveCount(6);
   await page.evaluate(() => document.fonts.ready);
 }
 
@@ -288,3 +288,24 @@ test("configuracoes central erro-validacao", async ({ page }, testInfo) => {
     fullPage: true,
   });
 });
+
+// SPEC-101 (CA6 e CA9): o seletor com as seis identidades, marcada cada uma das novas, nos dois
+// temas, em 667 × 375 (o iPhone 8 deitado) no computador.
+for (const identity of ["relay", "station", "groove"] as const) {
+  for (const theme of ["dark", "light"] as const) {
+    test(`configuracoes ${identity}-${theme}`, async ({ page }, testInfo) => {
+      if (testInfo.project.name === "computador") {
+        await page.setViewportSize({ width: 667, height: 375 });
+      }
+      await setPreferences({ ...TYPICAL, identity, theme });
+      await page.goto("/settings");
+      await expectSelector(page, identity);
+      await shot(
+        page,
+        testInfo,
+        "configuracoes",
+        `${identity}-${theme === "dark" ? "escuro" : "claro"}`,
+      );
+    });
+  }
+}

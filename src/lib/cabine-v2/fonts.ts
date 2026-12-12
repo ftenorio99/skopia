@@ -1,4 +1,4 @@
-import { Geist, JetBrains_Mono } from "next/font/google";
+import { Doto, Geist, Geist_Mono, JetBrains_Mono } from "next/font/google";
 import localFont from "next/font/local";
 
 // Fontes display do Cabine v2 (SPEC-63, docs/design.md "Cabine v2"): uma por identidade. Desde a
@@ -42,9 +42,39 @@ const Newsreader = localFont({
 
 export const cockpitDisplay = Newsreader;
 
-// Classes que declaram as três variáveis: aplicadas ao <html> no layout raiz.
+// Identidades da SPEC-101. Relay: Geist Mono, a fonte do visor OLED do Relay, tabular por
+// construção. Estação: Geist 300, o numeral grande e fino do Frame 2 (o Ambient usa a 200).
+// Groove: Doto, matriz de pontos monoespaçada como os numerais do Frame 3. Todas OFL.
+export const relayDisplay = Geist_Mono({
+  subsets: ["latin"],
+  weight: "500",
+  display: "swap",
+  preload: false,
+  variable: "--font-v2-relay",
+});
+
+export const stationDisplay = Geist({
+  subsets: ["latin"],
+  weight: "300",
+  display: "swap",
+  preload: false,
+  variable: "--font-v2-station",
+});
+
+export const grooveDisplay = Doto({
+  subsets: ["latin"],
+  weight: "600",
+  display: "swap",
+  preload: false,
+  variable: "--font-v2-groove",
+});
+
+// Classes que declaram as variáveis de todas as identidades: aplicadas ao <html> no layout raiz.
 export const DISPLAY_FONT_VARIABLES = [
   precisionDisplay.variable,
   ambientDisplay.variable,
   cockpitDisplay.variable,
+  relayDisplay.variable,
+  stationDisplay.variable,
+  grooveDisplay.variable,
 ].join(" ");

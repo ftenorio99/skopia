@@ -74,7 +74,7 @@ export function TodayPanel({ clocks, weatherLocation }: TodayPanelProps) {
             />
             <time
               dateTime={now ? mainTime : undefined}
-              className="block font-v2-display text-[clamp(88px,min(15.5cqw,32cqh),192px)] leading-none whitespace-nowrap text-v2-foreground tabular-nums [font-weight:var(--v2-display-weight)] [letter-spacing:var(--v2-display-tracking)] portrait:text-[clamp(88px,min(28cqw,32cqh),192px)]"
+              className="block font-v2-display text-[clamp(88px,min(15.5cqw,32cqh),192px)] leading-none whitespace-nowrap text-v2-foreground tabular-nums [font-weight:var(--v2-display-weight)] [letter-spacing:var(--v2-display-tracking)] relay:relay-visor relay:w-fit portrait:text-[clamp(88px,min(28cqw,32cqh),192px)]"
             >
               {hours}
               <span className="precision:text-v2-accent">:</span>

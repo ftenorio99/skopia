@@ -61,7 +61,10 @@ const TYPICAL_STATES: [string, Partial<StoredPreferences>, boolean][] = [
   ["tema-claro", { theme: "light" }, false],
   ["paisagem", {}, true],
   ["paisagem-precision", { identity: "precision" }, true],
-  ["paisagem-ambient", { identity: "ambient" }, true],
+  ["paisagem-ambient", { identity: "ambient" }, true], // SPEC-101: a escada noturna das identidades inspiradas no Pencil.
+  ["paisagem-relay", { identity: "relay" }, true],
+  ["paisagem-station", { identity: "station" }, true],
+  ["paisagem-groove", { identity: "groove" }, true],
 ];
 
 for (const [state, preferences, rotate] of TYPICAL_STATES) {

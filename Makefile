@@ -9,7 +9,7 @@ export NODE_VERSION
 
 IMAGE := skopia:local
 
-.PHONY: install dev lint format test e2e screenshots build image prod-image up down db-up db-down db-migrate db-generate user-create ds-tokens
+.PHONY: install dev lint format test e2e screenshots build image release-images up down db-up db-down db-migrate db-generate user-create ds-tokens
 
 install:
 	pnpm install --frozen-lockfile
@@ -48,10 +48,11 @@ build:
 image:
 	docker build --build-arg NODE_VERSION=$(NODE_VERSION) -t $(IMAGE) .
 
-# Gera a imagem skopia-prod:<sha-curto> para o servidor (linux/arm64), sem emulação:
-# o estágio build roda em $BUILDPLATFORM. Precisa do docker buildx.
-prod-image:
-	docker buildx build --platform linux/arm64 --build-arg NODE_VERSION=$(NODE_VERSION) -t skopia-prod:$$(git rev-parse --short HEAD) --load .
+# Gera a imagem de produção para o servidor (linux/arm64), sem emulação: o estágio build
+# roda em $BUILDPLATFORM. O app-publish (repositório stoa) chama com a TAG do commit.
+release-images:
+	@test -n "$(TAG)" || { echo "Informe a TAG: make release-images TAG=<sha>" >&2; exit 1; }
+	docker buildx build --platform linux/arm64 --build-arg NODE_VERSION=$(NODE_VERSION) -t skopia-prod:$(TAG) --load .
 
 # Sobe o banco, aplica as migrações (serviço migrate) e o app, esperando o healthcheck.
 up:

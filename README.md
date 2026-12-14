@@ -52,7 +52,7 @@ Sem sessão, as páginas redirecionam para `/login` e a API responde `401`; fica
 
 ## Operação em produção
 
-Os procedimentos de deploy manual (primeiro deploy e atualizações), inventário e preservação de segredos, backup e restauração verificáveis do PostgreSQL, compatibilidade de migrações e rollback da aplicação estão documentados no [runbook operacional](docs/runbook.md).
+Os procedimentos de deploy (primeiro deploy e atualizações), inventário e preservação de segredos, backup e restauração verificáveis do PostgreSQL, compatibilidade de migrações e rollback da aplicação estão documentados no [runbook operacional](docs/runbook.md).
 
 ## Integração com o kairo
 

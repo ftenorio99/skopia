@@ -1,6 +1,6 @@
-# Pilha de produção do skopia atrás do Nginx Proxy Manager (padrão produtivo do kairo).
-# Os valores reais ficam apenas no .env ao lado deste arquivo no servidor (veja .env.example).
-# A imagem é construída fora do servidor para linux/arm64 (`make prod-image`) e carregada via `docker load`.
+# Pilha de produção do skopia atrás do Nginx Proxy Manager, no padrão de deploy do repositório stoa.
+# Os valores reais ficam apenas no .env ao lado deste arquivo no servidor (veja env.example).
+# O app-deploy define a APP_TAG; no servidor, use `app-deploy skopia-prod compose ...` (docs/runbook.md).
 name: skopia-prod
 
 x-logging: &logging
@@ -31,25 +31,37 @@ x-app-env: &app-env
   # Manter vazia em produção para usar https://api.github.com.
   GITHUB_API_URL: ${GITHUB_API_URL:-}
 
+x-app: &app
+  image: skopia-prod:${APP_TAG:?use o app-deploy}
+  restart: unless-stopped
+  mem_limit: 384m
+  logging: *logging
+  depends_on:
+    db:
+      condition: service_healthy
+  # O healthcheck vem do HEALTHCHECK do Dockerfile.
+
 services:
   app:
-    image: skopia-prod:${SKOPIA_TAG:?defina SKOPIA_TAG no .env}
+    <<: *app
     container_name: skopia-prod-app
-    restart: unless-stopped
     environment: *app-env
     # Sem `ports`: o app só é alcançável pelo Nginx Proxy Manager na rede npm_default.
     networks: [npm_default, internal]
-    mem_limit: 384m
-    logging: *logging
-    depends_on:
-      db:
-        condition: service_healthy
-    # O healthcheck vem do HEALTHCHECK do Dockerfile.
+
+  # Testa a versão nova ao lado da atual, antes da troca. Fora do alcance do proxy; só existe no deploy.
+  app-candidate:
+    <<: *app
+    profiles: [deploy]
+    environment:
+      <<: *app-env
+      APP_CANDIDATE: "1"
+    networks: [internal]
 
   # Roda as migrações com a imagem nova antes de trocar o app; não sobe com `up`.
   migrate:
-    image: skopia-prod:${SKOPIA_TAG:?defina SKOPIA_TAG no .env}
-    profiles: [tools]
+    image: skopia-prod:${APP_TAG:?use o app-deploy}
+    profiles: [deploy]
     command: ["node", "tools/migrate.mjs"]
     environment: *app-env
     networks: [internal]

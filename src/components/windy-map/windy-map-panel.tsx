@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { PANEL_FRAME_CLASS } from "@/components/carousel/panel-frame";
 import { usePanelScope } from "@/components/runtime/panel-scope";
@@ -45,6 +45,17 @@ const CORNER_BARS = [
 ];
 
 type LoadStatus = "loading" | "loaded" | "timeout";
+
+// `false` no servidor e durante a hidratação, `true` depois dela.
+const subscribeNothing = () => () => {};
+
+function useHydrated() {
+  return useSyncExternalStore(
+    subscribeNothing,
+    () => true,
+    () => false,
+  );
+}
 
 function UnconfiguredWindyPanel() {
   return (
@@ -239,6 +250,7 @@ export function WindyMapPanel({
     typeof document === "undefined" ? true : document.visibilityState === "visible",
   );
   const [retryAttempt, setRetryAttempt] = useState(1);
+  const hydrated = useHydrated();
 
   useEffect(() => {
     if (typeof document === "undefined") return;
@@ -265,7 +277,9 @@ export function WindyMapPanel({
   return (
     <section aria-label="Mapa Windy" className={`${PANEL_SECTION_CLASS} gap-2`}>
       <h2 className="sr-only">Mapa Windy</h2>
-      {shouldMountIframe ? (
+      {/* O iframe só entra depois da hidratação: se viesse no HTML do servidor, o `load` poderia
+          disparar antes de o `onLoad` existir e o painel ficaria preso em carregamento (issue 113). */}
+      {shouldMountIframe && hydrated ? (
         <WindyIframeInstance
           key={`${embedUrl}::${retryAttempt}`}
           embedUrl={embedUrl}
@@ -276,7 +290,7 @@ export function WindyMapPanel({
       ) : (
         <WindyLayout
           locationName={location.name}
-          status={null}
+          status={shouldMountIframe ? "loading" : null}
           externalUrl={externalUrl}
           onRetry={handleRetry}
         />

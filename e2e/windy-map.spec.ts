@@ -127,7 +127,49 @@ test("exibe aviso de demora após 15s e permite tentar novamente (CA6)", async (
   await region.getByRole("button", { name: "Tentar novamente" }).click();
   await expect(region.getByRole("alert")).toHaveCount(0);
   await expect(region.getByTitle("Mapa meteorológico Windy")).toBeVisible();
+  await expect(region.getByText("Carregando mapa do Windy…")).toHaveCount(0);
 });
+
+// Carregamento direto e painel inicial (#113): os scripts da aplicação chegam bem depois do HTML,
+// então um iframe vindo do servidor carregaria antes da hidratação.
+const SCRIPT_DELAY_MS = 2_000;
+
+for (const scenario of [
+  { name: "carregamento direto", path: "/?panel=windy", initial: null },
+  { name: "painel inicial", path: "/", initial: "windy" },
+]) {
+  test(`não fica em carregando nem acusa demora no ${scenario.name} (#113 CA2, CA3)`, async ({
+    page,
+  }) => {
+    await setPreferences({
+      weatherLocation: BRASILIA,
+      panels: scenario.initial
+        ? { order: ["today", "agenda", "windy"], hidden: [], initial: scenario.initial }
+        : undefined,
+    });
+    await page.route("**/_next/static/**/*.js", async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, SCRIPT_DELAY_MS));
+      await route.continue();
+    });
+    await page.clock.install();
+    await page.goto(scenario.path);
+
+    const region = page.getByRole("region", { name: "Mapa Windy" });
+    await expect(region).toBeInViewport({ ratio: 1 });
+    await expect(region.getByTitle("Mapa meteorológico Windy")).toBeVisible();
+    const loading = region.getByText("Carregando mapa do Windy…");
+    await expect(loading).toHaveCount(0);
+    await page.clock.fastForward(15_000);
+    await expect(region.getByRole("alert")).toHaveCount(0);
+
+    // "Tentar novamente" a partir do estado carregado refaz a tentativa.
+    const callsBefore = (await windyCalls()).length;
+    await region.getByRole("button", { name: "Tentar novamente" }).click();
+    await expect.poll(async () => (await windyCalls()).length).toBeGreaterThan(callsBefore);
+    await expect(loading).toHaveCount(0);
+    await expect(region.getByRole("alert")).toHaveCount(0);
+  });
+}
 
 // Com mouse, onde o shell mostra as setas da tela (SPEC-64).
 test.describe("com mouse", () => {

@@ -102,7 +102,7 @@ afterEach(() => {
 });
 
 describe("TodayPanel", () => {
-  it("exibe o relógio principal em 24h tabular-nums e a data em português sem fusos secundários (CA2)", async () => {
+  it("exibe o relógio principal em 24h tabular-nums e a data em português sem fusos secundários (CA2; CA4 da #115)", async () => {
     vi.useFakeTimers();
     const fixed = new Date("2026-01-15T10:30:15-03:00");
     vi.setSystemTime(fixed);
@@ -118,7 +118,12 @@ describe("TodayPanel", () => {
     expect(timeEl.tagName).toBe("TIME");
     expect(timeEl.className).toContain("tabular-nums");
     expect(timeEl.className).toContain("font-v2-display");
-    expect(screen.getByText(expectedDate)).toBeTruthy();
+    // #115: o texto é o do formatTodayDate, sem corte nem elemento novo; a caixa fica no CSS.
+    const dateEl = screen.getByText(expectedDate);
+    expect(dateEl.textContent).toBe(expectedDate);
+    expect(dateEl.childElementCount).toBe(0);
+    expect(dateEl.className).not.toContain("truncate");
+    expect(dateEl.parentElement!.querySelectorAll("p")).toHaveLength(1);
     expect(screen.queryByRole("list", { name: "Relógios de outros fusos" })).toBeNull();
   });
 

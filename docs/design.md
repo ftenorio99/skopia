@@ -378,7 +378,7 @@ Primeiro painel no Cabine v2 por dentro (#65, SPEC-65). Mesmos dados, textos, es
   - o conteúdo é alinhado à esquerda, e a grade tem no máximo 1152 px de largura.
 - **Relógio dominante:** `font-v2-display`, com o peso e o espaçamento da identidade, `tabular-nums` e altura de linha 1, numa linha só. O tamanho vem do contêiner (a grade do painel, `container-type: size`): `clamp(88px, min(15,5cqw, 32cqh), 192px)` em paisagem e `clamp(88px, min(28cqw, 32cqh), 192px)` em retrato. Fica com cerca de 98 px em 667 × 375, 108 px em 844 × 390, 100 px em 390 × 844 e 179 px em 1280 × 800, sempre ≥ 3 × a hora dos fusos.
 - **Fusos:** grade de 2 por linha em paisagem e de colunas de no mínimo 140 px em retrato. Rótulo em Atkinson 600, 12 px, caixa alta, `--v2-muted`, truncado; hora em Atkinson Mono 600, 20 px, `--v2-foreground`.
-- **Data:** texto do `formatTodayDate`, em 16 px e `--v2-muted`, numa linha só (truncada se faltar espaço). A caixa vem do CSS.
+- **Data:** texto do `formatTodayDate`, em 16 px e `--v2-muted`, sempre inteira: cabe numa linha e, se faltar espaço, quebra, sem reticências. A caixa vem do CSS.
 - **Clima resumido:** ícone de 20 px e temperatura em Atkinson Mono 600 em `--v2-foreground`, mínima em `--v2-muted`, máxima em `--v2-foreground` e local em caixa alta em `--v2-muted`. "Desatualizado" em `--v2-muted`; "Erro ao atualizar" e "Clima indisponível." em `--v2-danger`. "Configurar" usa o `V2_GHOST_LINK_CLASS` sublinhado.
 - **Cartões:** título do bloco em Atkinson 600, 12 px, `--v2-muted`; título do item em 14 px, `--v2-foreground`, truncado com o texto inteiro no `title`; horários e "+N" em Atkinson Mono; "Em andamento" em `--v2-accent`; falhas em `--v2-danger`; "Entrar" e "Tentar de novo" com o `V2_GHOST_LINK_CLASS` (44 × 44 px); o `SourceStatus` com `palette="v2"`.
 - **Expressão por identidade** (variantes `precision:`, `ambient:` e `cockpit:` do `src/app/globals.css`; os decorativos são `aria-hidden` e ficam escondidos onde não se aplicam):
@@ -386,7 +386,7 @@ Primeiro painel no Cabine v2 por dentro (#65, SPEC-65). Mesmos dados, textos, es
 | Elemento | `precision` | `ambient` | `cockpit` |
 | --- | --- | --- | --- |
 | Relógio | módulo-instrumento: `--v2-surface`, fio de 1 px em `--v2-border`, raio `--v2-radius-card`, barra de 3 px em `--v2-accent` na borda esquerda; dois-pontos em `--v2-accent` | solto sobre o fundo atmosférico | solto, com um fio de 32 × 2 px em `--v2-accent` acima |
-| Data | acima do relógio, dentro do módulo, em caixa alta, Atkinson Mono 600 de 14 px, espaçamento 0,12em | abaixo, em caixa alta, espaçamento 0,2em | abaixo, com a inicial maiúscula |
+| Data | acima do relógio, dentro do módulo, em caixa alta, Atkinson Mono 600 de 14 px, espaçamento 0,12em (0,02em com a grade do painel abaixo de 640 px) | abaixo, em caixa alta, espaçamento 0,2em (0,08em com a grade do painel abaixo de 640 px) | abaixo, com a inicial maiúscula |
 | Fusos | células com fio de 1 px em `--v2-border`, raio `--v2-radius-control` | só texto | cartões em `--v2-surface`, raio `--v2-radius-control` |
 | Área complementar | um módulo só (`--v2-surface`, fio, raio `--v2-radius-card`), com os blocos separados por um fio; títulos em caixa alta; contagem de tarefas em `--v2-accent` | dois módulos em `--v2-surface` translúcida, raio de 24 px, sem fio, 20 px de espaço interno; títulos sem caixa alta | dois cartões em `--v2-surface` com fio e raio de 18 px; cabeçalho com o título e a contagem, e um fio de 1 px abaixo |
 

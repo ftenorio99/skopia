@@ -91,13 +91,13 @@ async function typicalKairo() {
   });
 }
 
-async function maximumKairo() {
+async function maximumKairo(date = "2026-01-15") {
   await setKairoState({
     events: [
       kairoEvent("e1", {
         title: LONG_EVENT_TITLE,
-        startDate: "2026-01-15",
-        endDate: "2026-01-15",
+        startDate: date,
+        endDate: date,
         startTime: "10:45",
         endTime: "11:30",
       }),
@@ -105,7 +105,7 @@ async function maximumKairo() {
     tasks: Array.from({ length: 60 }, (_, index) =>
       kairoTask(`t${index}`, {
         title: `Tarefa ${String(index).padStart(2, "0")} `.padEnd(200, "x"),
-        dueDate: "2026-01-15",
+        dueDate: date,
       }),
     ),
   });
@@ -283,6 +283,64 @@ test("com o máximo de conteúdo, nada rola, os títulos terminam em reticência
           element.scrollWidth > element.clientWidth,
       );
       expect(truncated, `${label}: título com reticências`).toBe(true);
+    }
+  }
+});
+
+test("a data mais longa aparece inteira, sem rolagem nem sobreposição (CA1, CA2, CA3 da #115)", async ({
+  page,
+}) => {
+  test.slow();
+  // "segunda-feira, 23 de fevereiro": 30 caracteres, o comprimento máximo da data em pt-BR.
+  const date = "2026-02-23";
+  await page.clock.setSystemTime(new Date(`${date}T10:30:00-03:00`));
+  await maximumKairo(date);
+  await setOpenMeteoState({
+    forecasts: {
+      "-15.79": openMeteoForecast({ days: [{ date, code: 2, min: 18, max: 30 }] }),
+    },
+  });
+  for (const identity of IDENTITIES) {
+    await setPreferences({ weatherLocation: BRASILIA, clocks: FOUR_LONG_CLOCKS, identity });
+    for (const viewport of VIEWPORTS) {
+      const label = `${identity} ${viewport.width}×${viewport.height}`;
+      await page.setViewportSize(viewport);
+      await page.goto("/");
+      await expect(tasksCard(page)).toContainText("60 tarefas");
+      await expect(today(page)).toContainText(BRASILIA.name);
+      await page.evaluate(() => document.fonts.ready);
+
+      const layout = await page.getByTestId("today-clock-module").evaluate((module) => {
+        const dateLine = module.querySelector("p") as HTMLElement;
+        const clock = module.querySelector("time") as HTMLElement;
+        const box = dateLine.getBoundingClientRect();
+        const clockBox = clock.getBoundingClientRect();
+        const moduleBox = module.getBoundingClientRect();
+        const weatherBox = module.nextElementSibling!.getBoundingClientRect();
+        return {
+          text: dateLine.textContent,
+          overflow: getComputedStyle(dateLine).textOverflow,
+          dateExcess: dateLine.scrollWidth - dateLine.clientWidth,
+          inside:
+            box.left >= moduleBox.left - 0.5 &&
+            box.right <= moduleBox.right + 0.5 &&
+            box.top >= moduleBox.top - 0.5 &&
+            box.bottom <= moduleBox.bottom + 0.5,
+          clearOfClock: box.bottom <= clockBox.top + 0.5 || box.top >= clockBox.bottom - 0.5,
+          clearOfWeather: box.bottom <= weatherBox.top + 0.5,
+          clockExcess: clock.scrollWidth - clock.clientWidth,
+          clockLines: clockBox.height / parseFloat(getComputedStyle(clock).fontSize),
+        };
+      });
+      expect(layout.text, label).toBe("segunda-feira, 23 de fevereiro");
+      expect(layout.overflow, `${label}: sem reticências`).not.toBe("ellipsis");
+      expect(layout.dateExcess, `${label}: data sem corte`).toBeLessThanOrEqual(0);
+      expect(layout.inside, `${label}: data dentro do módulo`).toBe(true);
+      expect(layout.clearOfClock, `${label}: data fora do relógio`).toBe(true);
+      expect(layout.clearOfWeather, `${label}: data fora do clima`).toBe(true);
+      expect(layout.clockExcess, `${label}: relógio sem corte`).toBeLessThanOrEqual(0);
+      expect(layout.clockLines, `${label}: relógio numa linha`).toBeLessThanOrEqual(1.2);
+      await expectNoScroll(page, label);
     }
   }
 });

@@ -13,17 +13,12 @@ import {
 
 export const INVALID_CREDENTIALS = "E-mail ou senha incorretos.";
 const UNEXPECTED_ERROR = "Não foi possível entrar. Tente de novo.";
+// Sem número: os segundos do X-Retry-After envelheceriam na tela.
+const TOO_MANY_ATTEMPTS = "Muitas tentativas. Tente de novo em alguns segundos.";
 const ERROR_ID = "login-error";
 
-export function tooManyAttempts(retryAfter: string | null) {
-  const seconds = Number(retryAfter);
-  return Number.isFinite(seconds) && retryAfter
-    ? `Muitas tentativas. Tente de novo em ${Math.ceil(seconds)} s.`
-    : "Muitas tentativas. Tente de novo em alguns segundos.";
-}
-
-function errorMessage(status: number, retryAfter: string | null) {
-  if (status === 429) return tooManyAttempts(retryAfter);
+function errorMessage(status: number) {
+  if (status === 429) return TOO_MANY_ATTEMPTS;
   if (status === 401 || status === 400) return INVALID_CREDENTIALS;
   return UNEXPECTED_ERROR;
 }
@@ -46,18 +41,9 @@ export function LoginForm() {
       setPending(false);
     }
 
-    // O X-Retry-After do limite de tentativas só aparece na resposta crua.
-    let retryAfter: string | null = null;
     let result;
     try {
-      result = await authClient.signIn.email(
-        { email: email.trim(), password },
-        {
-          onError: (context) => {
-            retryAfter = context.response.headers.get("X-Retry-After");
-          },
-        },
-      );
+      result = await authClient.signIn.email({ email: email.trim(), password });
     } catch {
       // Sem rede, o cliente rejeita em vez de devolver `error`.
       fail(UNEXPECTED_ERROR);
@@ -65,7 +51,7 @@ export function LoginForm() {
     }
 
     if (result.error) {
-      fail(errorMessage(result.error.status, retryAfter));
+      fail(errorMessage(result.error.status));
       return;
     }
     router.push("/");

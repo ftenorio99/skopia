@@ -1,8 +1,34 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, expect, test, vi } from "vitest";
+import { notFound, redirect } from "next/navigation";
+import { Component, type ReactNode } from "react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+
+import { authClient } from "@/lib/auth/client";
 
 import type { SaveState } from "./actions";
 import { SettingsForm, type SettingsFormProps } from "./settings-form";
+
+const router = { replace: vi.fn(), refresh: vi.fn() };
+
+// O resto de next/navigation é o real: o unstable_rethrow precisa reconhecer os erros dele.
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/navigation")>()),
+  useRouter: () => router,
+}));
+vi.mock("@/lib/auth/client", () => ({ authClient: { getSession: vi.fn() } }));
+
+const getSession = vi.mocked(authClient.getSession);
+type SessionResult = Awaited<ReturnType<typeof getSession>>;
+
+const WITH_SESSION = { data: { user: {} }, error: null } as unknown as SessionResult;
+const NO_SESSION = { data: null, error: null } as unknown as SessionResult;
+
+beforeEach(() => {
+  router.replace.mockReset();
+  router.refresh.mockReset();
+  getSession.mockReset();
+  getSession.mockResolvedValue(WITH_SESSION);
+});
 
 afterEach(() => {
   cleanup();
@@ -476,4 +502,144 @@ test("Central de Atenção: sem a lista do token, mostra o texto salvo e envia n
   // O texto digitado continua no campo depois do envio, também se o servidor recusar.
   expect(field.value).toBe("dono/novo");
   vi.unstubAllGlobals();
+});
+
+const SAVE_FAILED = "Não foi possível salvar. Tente de novo.";
+
+async function save() {
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+  });
+}
+
+function expectSaveFailed() {
+  expect(screen.getByRole("alert").textContent).toBe(SAVE_FAILED);
+  expect(screen.getByRole("button", { name: "Salvar" })).toHaveProperty("disabled", false);
+  expect(screen.queryByRole("status")).toBeNull();
+  expect(router.replace).not.toHaveBeenCalled();
+}
+
+test("com a action rejeitada e a sessão viva, mostra o erro e permite salvar de novo (CA5, CA9 da #114)", async () => {
+  const action = vi.fn<SettingsFormProps["action"]>(async () => ({ status: "saved" }));
+  action.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+  renderForm({ action });
+  fireEvent.click(screen.getByRole("radio", { name: "Escuro" }));
+
+  await save();
+
+  expectSaveFailed();
+  expect(screen.getByRole("radio", { name: "Escuro" })).toHaveProperty("checked", true);
+  expect(getSession).toHaveBeenCalledWith({ fetchOptions: { timeout: 5000 } });
+
+  await save();
+
+  expect(action).toHaveBeenCalledTimes(2);
+  expect(lastFormData(action).get("theme")).toBe("dark");
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(screen.getByRole("status").textContent).toBe("Preferências salvas.");
+});
+
+test.each([
+  ["rejeita (rede ou prazo)", () => Promise.reject(new DOMException("", "AbortError"))],
+  ["devolve 429", async () => ({ data: null, error: { status: 429 } })],
+  ["devolve 500", async () => ({ data: null, error: { status: 500 } })],
+])(
+  "quando a conferência da sessão %s, mostra o erro sem redirecionar (CA6 da #114)",
+  async (_name, answer) => {
+    getSession.mockImplementation(answer as never);
+    renderForm({ action: vi.fn(async () => Promise.reject(new TypeError("Failed to fetch"))) });
+
+    await save();
+
+    expectSaveFailed();
+  },
+);
+
+test.each([
+  ["rejeita", () => Promise.reject(new Error("An unexpected response was received"))],
+  ["resolve sem estado", async () => undefined],
+])(
+  "sem sessão, quando a action %s, vai a /login sem alerta (CA7, CA8 da #114)",
+  async (_name, answer) => {
+    getSession.mockResolvedValue(NO_SESSION);
+    renderForm({ action: vi.fn(answer as unknown as SettingsFormProps["action"]) });
+
+    await save();
+
+    expect(router.replace).toHaveBeenCalledWith("/login");
+    expect(router.refresh).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("alert")).toBeNull();
+  },
+);
+
+test("com a action sem estado e a sessão viva, mostra o erro (CA8 da #114)", async () => {
+  renderForm({
+    action: vi.fn((async () => undefined) as unknown as SettingsFormProps["action"]),
+  });
+
+  await save();
+
+  expectSaveFailed();
+});
+
+test("o erro devolvido pela action não confere a sessão (CA13 da #114)", async () => {
+  renderForm({ action: vi.fn(async () => ({ status: "error" as const, message: "motivo" })) });
+
+  await save();
+
+  expect(screen.getByRole("alert").textContent).toBe("motivo");
+  expect(getSession).not.toHaveBeenCalled();
+});
+
+class Boundary extends Component<
+  { children: ReactNode; onError: (error: unknown) => void },
+  { failed: boolean }
+> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch(error: unknown) {
+    this.props.onError(error);
+  }
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
+
+test.each([
+  ["redirect", () => redirect("/login")],
+  ["notFound", () => notFound()],
+])("relança o %s da action, sem alerta nem conferência (CA10 da #114)", async (_name, navigate) => {
+  const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+  const onError = vi.fn();
+  let thrown: unknown;
+  render(
+    <Boundary onError={onError}>
+      <SettingsForm
+        identity="cockpit"
+        theme="light"
+        accent="blue"
+        panels={PANELS}
+        initial="tasks"
+        clocks={[]}
+        weatherLocation={null}
+        action={async () => {
+          try {
+            return navigate();
+          } catch (error) {
+            thrown = error;
+            throw error;
+          }
+        }}
+      />
+    </Boundary>,
+  );
+
+  await save();
+
+  expect(onError).toHaveBeenCalledWith(thrown);
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(getSession).not.toHaveBeenCalled();
+  consoleError.mockRestore();
 });

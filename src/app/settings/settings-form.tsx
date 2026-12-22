@@ -1,5 +1,6 @@
 "use client";
 
+import { unstable_rethrow, useRouter } from "next/navigation";
 import {
   startTransition,
   useActionState,
@@ -9,6 +10,7 @@ import {
   type FormEvent,
 } from "react";
 
+import { authClient } from "@/lib/auth/client";
 import {
   COMMON_TIMEZONES,
   MAX_CLOCK_LABEL_LENGTH,
@@ -92,6 +94,21 @@ type ClockEntry = {
 };
 
 const IDLE: SaveState = { status: "idle" };
+const SAVE_FAILED = "Não foi possível salvar. Tente de novo.";
+const SESSION_CHECK_TIMEOUT_MS = 5000;
+
+// Só a resposta sem erro e sem sessão confirma que ela acabou: sem rede, com erro ou sem
+// resposta no prazo, a pessoa continua no formulário.
+async function isSignedOut() {
+  try {
+    const { data, error } = await authClient.getSession({
+      fetchOptions: { timeout: SESSION_CHECK_TIMEOUT_MS },
+    });
+    return !data && !error;
+  } catch {
+    return false;
+  }
+}
 
 const POMODORO_FIELDS: { key: keyof PomodoroDurations; name: string; label: string }[] = [
   { key: "focus", name: "pomodoroFocus", label: "Foco" },
@@ -177,7 +194,25 @@ export function SettingsForm(props: SettingsFormProps) {
   );
   const [notificationOverride, setNotificationOverride] = useState<NotificationStatus | null>(null);
   const notificationStatus = notificationOverride ?? detectedNotification;
-  const [state, formAction, pending] = useActionState(props.action, IDLE);
+  const router = useRouter();
+  const [state, formAction, pending] = useActionState(save, IDLE);
+
+  // A Server Action rejeita sem rede ou sem sessão (o proxy redireciona o envio). Sem este
+  // tratamento, a rejeição derruba a página no error boundary do Next.js.
+  async function save(previous: SaveState, formData: FormData): Promise<SaveState> {
+    try {
+      const result = await props.action(previous, formData);
+      if (result) return result;
+    } catch (error) {
+      unstable_rethrow(error);
+    }
+    if (await isSignedOut()) {
+      router.replace("/login");
+      router.refresh();
+      return IDLE;
+    }
+    return { status: "error", message: SAVE_FAILED };
+  }
 
   // O FormData sai do DOM no envio, e o React não limpa o formulário depois da action
   // (o estado controlado continua com o que a pessoa escolheu). Enquanto um envio está em

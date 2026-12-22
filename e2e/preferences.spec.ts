@@ -357,11 +357,38 @@ test("sem sessão, /settings vai a /login e salvar não grava nada (CA15)", asyn
   await page.getByRole("radio", { name: "Claro" }).check();
   await page.context().clearCookies();
   await page.getByRole("button", { name: "Salvar" }).click();
-  // O proxy responde ao envio sem cookie com redirecionamento para /login: nada chega à action.
-  await expect(page.getByRole("button", { name: "Salvando…" })).toHaveCount(0, { timeout: 15_000 });
-  await expect(page.getByRole("status").filter({ hasText: "Preferências salvas." })).toHaveCount(0);
-
-  await page.reload();
-  await expect(page).toHaveURL("/login");
+  // O proxy responde ao envio sem cookie com redirecionamento para /login: nada chega à action,
+  // e o formulário confere a sessão e leva ao login (CA12 da #114).
+  await expect(page).toHaveURL("/login", { timeout: 15_000 });
+  await expect(page.getByRole("button", { name: "Entrar" })).toBeVisible();
+  await expect(page.getByText("This page couldn't load")).toHaveCount(0);
   expect(await getPreferenceRows()).toEqual([]);
+});
+
+test("sem rede, salvar mostra o erro e grava quando a rede volta (CA11 da #114)", async ({
+  page,
+}) => {
+  await page.goto("/settings");
+  await page.getByRole("radio", { name: "Claro" }).check();
+  // Só o envio e a conferência da sessão caem; os GETs da página seguem.
+  await page.route("**/settings", (route) =>
+    route.request().method() === "POST" ? route.abort() : route.fallback(),
+  );
+  await page.route("**/api/auth/get-session*", (route) => route.abort());
+
+  await page.getByRole("button", { name: "Salvar" }).click();
+
+  await expect(
+    page.getByRole("alert").filter({ hasText: "Não foi possível salvar. Tente de novo." }),
+  ).toBeVisible();
+  await expect(page).toHaveURL("/settings");
+  await expect(page.getByRole("radio", { name: "Claro" })).toBeChecked();
+  await expect(page.getByRole("button", { name: "Salvar" })).toBeEnabled();
+  expect(await getPreferenceRows()).toEqual([]);
+
+  await page.unrouteAll();
+  await page.getByRole("button", { name: "Salvar" }).click();
+
+  await expect(page.getByRole("status").filter({ hasText: "Preferências salvas." })).toBeVisible();
+  expect(await getPreferenceRows()).toMatchObject([{ theme: "light" }]);
 });

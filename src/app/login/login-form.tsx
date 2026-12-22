@@ -40,21 +40,32 @@ export function LoginForm() {
     setPending(true);
     setError(null);
 
-    // O X-Retry-After do limite de tentativas só aparece na resposta crua.
-    let retryAfter: string | null = null;
-    const { error } = await authClient.signIn.email(
-      { email: email.trim(), password },
-      {
-        onError: (context) => {
-          retryAfter = context.response.headers.get("X-Retry-After");
-        },
-      },
-    );
-
-    if (error) {
-      setError(errorMessage(error.status, retryAfter));
+    function fail(message: string) {
+      setError(message);
       setPassword("");
       setPending(false);
+    }
+
+    // O X-Retry-After do limite de tentativas só aparece na resposta crua.
+    let retryAfter: string | null = null;
+    let result;
+    try {
+      result = await authClient.signIn.email(
+        { email: email.trim(), password },
+        {
+          onError: (context) => {
+            retryAfter = context.response.headers.get("X-Retry-After");
+          },
+        },
+      );
+    } catch {
+      // Sem rede, o cliente rejeita em vez de devolver `error`.
+      fail(UNEXPECTED_ERROR);
+      return;
+    }
+
+    if (result.error) {
+      fail(errorMessage(result.error.status, retryAfter));
       return;
     }
     router.push("/");

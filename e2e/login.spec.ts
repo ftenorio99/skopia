@@ -135,3 +135,30 @@ test.describe("com sessão", () => {
     expectNoCredentialsInUrls(requests);
   });
 });
+
+test.describe("sem rede no envio", () => {
+  test.use({ storageState: NO_SESSION });
+
+  test("mostra o erro e reabilita o botão (CA3 da #114)", async ({ page }) => {
+    // Abortado antes de sair do navegador: não gasta o limite de tentativas do servidor.
+    let aborted = 0;
+    await page.route("**/api/auth/sign-in/email", (route) => {
+      aborted += 1;
+      return route.abort();
+    });
+    await page.goto("/login");
+    // Só depois da hidratação o envio passa pelo handler.
+    await page.waitForLoadState("networkidle");
+
+    await page.getByLabel("E-mail").fill(EMAIL);
+    await page.getByLabel("Senha").fill(PASSWORD);
+    await page.getByRole("button", { name: "Entrar" }).click();
+
+    await expect(
+      page.getByRole("alert").filter({ hasText: "Não foi possível entrar. Tente de novo." }),
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: "Entrar" })).toBeEnabled();
+    await expect(page).toHaveURL("/login");
+    expect(aborted).toBe(1);
+  });
+});

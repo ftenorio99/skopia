@@ -98,6 +98,48 @@ describe("LoginForm", () => {
     );
   });
 
+  it("sem rede, mostra o erro e permite tentar de novo sem recarregar (CA1, CA2 da #114)", async () => {
+    signInEmail.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    render(<LoginForm />);
+
+    fillAndSubmit();
+
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Não foi possível entrar. Tente de novo.",
+    );
+    expect(screen.getByRole("button", { name: "Entrar" })).toHaveProperty("disabled", false);
+    expect((screen.getByLabelText("E-mail") as HTMLInputElement).value).toBe("eu@exemplo.com");
+    expect((screen.getByLabelText("Senha") as HTMLInputElement).value).toBe("");
+    expect(push).not.toHaveBeenCalled();
+
+    let finish: (result: SignInResult) => void = () => {};
+    signInEmail.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)) as never);
+    fillAndSubmit();
+
+    await screen.findByRole("button", { name: "Entrando…" });
+    expect(screen.queryByRole("alert")).toBeNull();
+    finish({ data: {}, error: null } as unknown as SignInResult);
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/"));
+    expect(signInEmail).toHaveBeenCalledTimes(2);
+  });
+
+  it("com status sem mensagem própria ou 429 sem X-Retry-After, mantém as mensagens (CA4 da #114)", async () => {
+    const cases: [number, string][] = [
+      [400, INVALID_CREDENTIALS],
+      [429, "Muitas tentativas. Tente de novo em alguns segundos."],
+      [503, "Não foi possível entrar. Tente de novo."],
+    ];
+    for (const [status, message] of cases) {
+      failWith(status);
+      render(<LoginForm />);
+
+      fillAndSubmit();
+
+      expect((await screen.findByRole("alert")).textContent).toBe(message);
+      cleanup();
+    }
+  });
+
   it("durante o envio, desabilita o botão com Entrando…", async () => {
     signInEmail.mockReturnValue(new Promise(() => {}) as never);
     render(<LoginForm />);

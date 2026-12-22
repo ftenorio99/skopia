@@ -1,5 +1,7 @@
 import { StrictMode } from "react";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { hydrateRoot, type Root } from "react-dom/client";
+import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PanelScope } from "@/components/runtime/panel-scope";
@@ -135,6 +137,40 @@ describe("WindyMapPanel", () => {
       vi.advanceTimersByTime(WINDY_LOAD_TIMEOUT_MS + 1000);
     });
     expect(screen.queryByRole("alert")).toBeNull();
+
+    // Tentar novamente a partir do estado carregado refaz a tentativa (#113 CA3)
+    fireEvent.click(screen.getByRole("button", { name: "Tentar novamente" }));
+    expect(screen.getByText("Carregando mapa do Windy…")).toBeDefined();
+    fireEvent.load(screen.getByTitle("Mapa meteorológico Windy"));
+    expect(screen.queryByText("Carregando mapa do Windy…")).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("não manda o iframe no HTML do servidor e o monta após a hidratação (#113 CA1)", () => {
+    const tree = (
+      <PanelScope panelId="windy" current={true}>
+        <WindyMapPanel location={BRASILIA} />
+      </PanelScope>
+    );
+    const container = document.createElement("div");
+    container.innerHTML = renderToString(tree);
+    document.body.appendChild(container);
+    expect(container.querySelector("iframe")).toBeNull();
+    expect(container.textContent).toContain("Carregando mapa do Windy…");
+
+    let root: Root | undefined;
+    act(() => {
+      root = hydrateRoot(container, tree);
+    });
+    fireEvent.load(screen.getByTitle("Mapa meteorológico Windy"));
+    act(() => {
+      vi.advanceTimersByTime(WINDY_LOAD_TIMEOUT_MS);
+    });
+    expect(screen.queryByText("Carregando mapa do Windy…")).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+
+    act(() => root?.unmount());
+    container.remove();
   });
 
   it("exibe erro após 15s, encerra erro se onLoad vigente ocorrer depois e reinicia com Tentar novamente", () => {

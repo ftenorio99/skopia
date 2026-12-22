@@ -1,5 +1,7 @@
 // Acesso dos testes E2E ao Spotify falso (e2e/fake-spotify.ts), sem rede externa.
 
+import { expect, type Locator, type Page } from "@playwright/test";
+
 export const SPOTIFY_PORT = 3104;
 export const SPOTIFY_URL = `http://127.0.0.1:${SPOTIFY_PORT}`;
 export const SPOTIFY_CLIENT_ID = "fake-spotify-client-id";
@@ -53,6 +55,20 @@ async function control(path: string, init?: RequestInit) {
   const response = await fetch(`${SPOTIFY_URL}/__control/${path}`, init);
   if (!response.ok) throw new Error(`spotify falso: ${path} respondeu ${response.status}`);
   return response;
+}
+
+// Clica no link que inicia o OAuth pelo painel e espera o retorno. O painel tira
+// `spotify=connected` da URL logo depois de mostrar o aviso, então o retorno é conferido no
+// `Location` do callback, e não na URL.
+export async function connectThroughOAuth(page: Page, link: Locator) {
+  const callback = page.waitForResponse(
+    (response) => new URL(response.url()).pathname === "/api/spotify/auth/callback",
+  );
+  const loaded = page.waitForEvent("load");
+  await link.click();
+  expect((await callback).headers()["location"]).toContain("/?panel=spotify&spotify=connected");
+  await loaded;
+  await expect(page).not.toHaveURL(/spotify=/);
 }
 
 export async function setFakeSpotifyState(state: FakeSpotifyState) {

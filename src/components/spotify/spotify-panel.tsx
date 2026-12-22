@@ -35,6 +35,7 @@ import { SpotifyLibraryDialog } from "./spotify-library-dialog";
 import { SpotifyProgress } from "./spotify-progress";
 
 const VOLUME_TICKS = 20;
+const CONNECTED_NOTICE_MS = 8_000;
 
 // Nome da faixa na fonte display da identidade, até duas linhas.
 const TITLE_CLASS =
@@ -82,10 +83,17 @@ function subscribeLocation() {
   return () => {};
 }
 
+// Devolve a chave do retorno do OAuth, se for conhecida.
 function readSpotifyParam(): string | null {
   if (typeof window === "undefined") return null;
   const result = new URLSearchParams(window.location.search).get("spotify");
-  return result && OAUTH_MESSAGES[result] ? OAUTH_MESSAGES[result] : null;
+  return result && Object.hasOwn(OAUTH_MESSAGES, result) ? result : null;
+}
+
+function removeSpotifyParam() {
+  const url = new URL(window.location.href);
+  url.searchParams.delete("spotify");
+  window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
 }
 
 function subscribeVisibility(onChange: () => void) {
@@ -112,14 +120,15 @@ export function SpotifyPanel() {
   const [commandNotice, setCommandNotice] = useState<{ code: string; message: string } | null>(
     null,
   );
-  const oauthNotice = useSyncExternalStore(subscribeLocation, readSpotifyParam, () => null);
+  const oauthResult = useSyncExternalStore(subscribeLocation, readSpotifyParam, () => null);
+  const [connectedShown, setConnectedShown] = useState(false);
   const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const unauthorized = authorizationRevoked || state === "unauthorized";
   const sessionExpired = error instanceof SpotifyUnauthorizedError && error.origin === "session";
   const showLibraryActions = !unauthorized && Boolean(data && data.status !== "disconnected");
-  const canOpenLibrary =
-    visible && (scope?.current ?? true) && !scope?.nightModeActive && state !== "paused";
+  const inView = visible && (scope?.current ?? true) && !scope?.nightModeActive;
+  const canOpenLibrary = inView && state !== "paused";
   if (!canOpenLibrary && library !== null) {
     setLibrary(null);
   }
@@ -146,6 +155,24 @@ export function SpotifyPanel() {
       if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
     };
   }, []);
+
+  // O aviso de conexão aparece uma vez: com o painel à vista, é guardado no estado e o
+  // parâmetro sai da URL. O timer espera o roteador do Next, que só passa a acompanhar o
+  // `history.replaceState` num efeito posterior aos dos filhos na hidratação.
+  useEffect(() => {
+    if (oauthResult !== "connected" || !inView) return;
+    const timer = setTimeout(() => {
+      setConnectedShown(true);
+      removeSpotifyParam();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [oauthResult, inView]);
+
+  useEffect(() => {
+    if (!connectedShown) return;
+    const timer = setTimeout(() => setConnectedShown(false), CONNECTED_NOTICE_MS);
+    return () => clearTimeout(timer);
+  }, [connectedShown]);
 
   async function runCommand(command: SpotifyCommandAction) {
     if (commandsLocked.current) return null;
@@ -214,6 +241,10 @@ export function SpotifyPanel() {
       palette="v2"
     />
   );
+
+  // O aviso de conexão vem do estado; os demais, direto da URL.
+  const oauthKey = connectedShown ? "connected" : oauthResult !== "connected" ? oauthResult : null;
+  const oauthNotice = oauthKey ? OAUTH_MESSAGES[oauthKey] : null;
 
   // Avisos de retorno do OAuth, de falha de comando e de limite de requisições.
   const showCommandNotice =

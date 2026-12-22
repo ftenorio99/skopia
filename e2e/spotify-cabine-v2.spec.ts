@@ -4,6 +4,7 @@ import { PALETTES } from "@/lib/cabine-v2/tokens";
 
 import { clearPreferences, clearSpotify, closeDb, setPreferences } from "./db";
 import {
+  connectThroughOAuth,
   fakeSpotifyCalls,
   resetFakeSpotify,
   setFakeSpotifyState,
@@ -57,13 +58,18 @@ async function openPanel(page: Page) {
   await page.evaluate(() => document.fonts.ready);
 }
 
-// Conecta pelo OAuth falso; sem `keepNotice`, reabre o painel sem o aviso de retorno.
+// Conecta pelo OAuth falso; sem `keepNotice`, reabre o painel sem o aviso de retorno. Com ele,
+// para o relógio da página com o aviso na tela (ele some em 8 s): quem chama o retoma.
 async function connect(page: Page, { keepNotice = false } = {}) {
   await openPanel(page);
-  await panel(page).getByRole("link", { name: "Conectar Spotify" }).click();
-  await expect(page).toHaveURL(/spotify=connected/);
+  if (keepNotice) await page.clock.install();
+  await connectThroughOAuth(page, panel(page).getByRole("link", { name: "Conectar Spotify" }));
   if (!keepNotice) await openPanel(page);
   await expect(panel(page).getByTestId("spotify-title")).toBeVisible();
+  if (keepNotice) {
+    await expect(panel(page).getByText("Spotify conectado com sucesso.")).toBeVisible();
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+  }
 }
 
 async function boxOf(locator: Locator, label: string): Promise<Rect> {
@@ -257,6 +263,7 @@ for (const identity of IDENTITIES) {
         await expect(panel(page).getByText("Spotify conectado com sucesso.")).toBeVisible();
         await expectNoScroll(page, `${identity} ${size} (a)`);
         await expectControls(page, `${identity} ${size} (a)`);
+        await page.clock.resume();
 
         // (b) sem capa, os dois controles ligados e o limite de requisições com "Tentar de novo".
         const ligados: FakeSpotifyState = {

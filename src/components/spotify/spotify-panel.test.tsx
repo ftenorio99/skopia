@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { PanelScope } from "@/components/runtime/panel-scope";
@@ -312,4 +312,127 @@ test("CA10: fecha a lista ao entrar no modo noturno e descarta a leitura pendent
     }
     vi.unstubAllGlobals();
   }
+});
+
+describe("SpotifyPanel: aviso de retorno do OAuth (#116)", () => {
+  const CONNECTED = "Spotify conectado com sucesso.";
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(JSON.stringify({ status: "idle" }), { status: 200 })),
+    );
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    window.history.replaceState(null, "", "/");
+  });
+
+  function tree({ current = true, night = false } = {}) {
+    return (
+      <RefreshRuntimeProvider userId="user-1" paused={false}>
+        <PanelScope panelId="spotify" current={current} nightModeActive={night}>
+          <SpotifyPanel />
+        </PanelScope>
+      </RefreshRuntimeProvider>
+    );
+  }
+
+  const advance = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+  const location = () =>
+    `${window.location.pathname}${window.location.search}${window.location.hash}`;
+
+  function setVisibility(value: DocumentVisibilityState) {
+    vi.spyOn(document, "visibilityState", "get").mockReturnValue(value);
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+  }
+
+  test("mostra o aviso de conexão e tira só o parâmetro spotify da URL (CA4)", async () => {
+    window.history.replaceState(null, "", "/?panel=spotify&spotify=connected&x=1#topo");
+    const entries = window.history.length;
+
+    render(tree());
+    await advance(0);
+
+    expect(screen.getByText(CONNECTED).getAttribute("role")).toBe("status");
+    expect(location()).toBe("/?panel=spotify&x=1#topo");
+    expect(window.history.length).toBe(entries);
+  });
+
+  test("some aos 8 s, mesmo trocando de painel, e não volta (CA5, CA6)", async () => {
+    window.history.replaceState(null, "", "/?panel=spotify&spotify=connected");
+    const view = render(tree());
+    await advance(0);
+
+    await advance(4_000);
+    view.rerender(tree({ current: false }));
+    await advance(3_900);
+    expect(screen.queryByText(CONNECTED)).not.toBeNull();
+    await advance(100);
+    expect(screen.queryByText(CONNECTED)).toBeNull();
+
+    view.rerender(tree());
+    await advance(0);
+    expect(screen.queryByText(CONNECTED)).toBeNull();
+  });
+
+  test.each(["outro painel", "aba oculta", "modo noturno"])(
+    "com o painel fora de vista (%s), espera ficar à vista (CA7)",
+    async (reason) => {
+      window.history.replaceState(null, "", "/?panel=spotify&spotify=connected");
+      if (reason === "aba oculta") setVisibility("hidden");
+      const hidden = { current: reason !== "outro painel", night: reason === "modo noturno" };
+
+      const view = render(tree(hidden));
+      await advance(10_000);
+
+      expect(screen.queryByText(CONNECTED)).toBeNull();
+      expect(location()).toBe("/?panel=spotify&spotify=connected");
+
+      if (reason === "aba oculta") setVisibility("visible");
+      view.rerender(tree());
+      await advance(0);
+
+      expect(screen.queryByText(CONNECTED)).not.toBeNull();
+      expect(location()).toBe("/?panel=spotify");
+      await advance(8_000);
+      expect(screen.queryByText(CONNECTED)).toBeNull();
+    },
+  );
+
+  test.each([
+    ["cancelled", "Autorização do Spotify cancelada."],
+    ["expired", "Solicitação de autorização expirada. Tente novamente."],
+    ["error", "Não foi possível concluir a autorização do Spotify."],
+    ["not_configured", "Spotify não configurado no servidor."],
+    ["scope_required", "Não foi possível confirmar as permissões do Spotify. Tente reconectar."],
+  ])("o aviso de %s continua na tela e na URL (CA8)", async (key, message) => {
+    window.history.replaceState(null, "", `/?panel=spotify&spotify=${key}`);
+
+    render(tree());
+    await advance(8_100);
+
+    expect(screen.getByText(message).getAttribute("role")).toBe("status");
+    expect(location()).toBe(`/?panel=spotify&spotify=${key}`);
+  });
+
+  test.each(["?panel=spotify&spotify=outro", "?panel=spotify&spotify=toString", "?panel=spotify"])(
+    "em %s, não mostra aviso nem muda a URL (CA8)",
+    async (query) => {
+      window.history.replaceState(null, "", `/${query}`);
+
+      render(tree());
+      await advance(0);
+
+      expect(screen.queryByTestId("spotify-notices")).toBeNull();
+      expect(location()).toBe(`/${query}`);
+    },
+  );
 });

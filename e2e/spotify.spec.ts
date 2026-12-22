@@ -9,6 +9,7 @@ import {
   setSpotifyScope,
 } from "./db";
 import {
+  connectThroughOAuth,
   fakeSpotifyCalls,
   holdFakeSpotify,
   releaseFakeSpotify,
@@ -47,10 +48,18 @@ test("OAuth pelo painel conecta, exibe faixa e controles de volume 63±5 e desco
   await openSpotifyPanel(page);
 
   await expect(spotifyRegion(page).getByRole("link", { name: "Conectar Spotify" })).toBeVisible();
-  await spotifyRegion(page).getByRole("link", { name: "Conectar Spotify" }).click();
+  await connectThroughOAuth(
+    page,
+    spotifyRegion(page).getByRole("link", { name: "Conectar Spotify" }),
+  );
 
-  await expect(page).toHaveURL(/\/\?panel=spotify&spotify=connected/);
+  // O aviso de conexão aparece uma vez, sai da URL e não volta ao recarregar (#116).
+  const notice = spotifyRegion(page).getByText("Spotify conectado com sucesso.");
+  await expect(notice).toBeVisible();
+  await expect(page).toHaveURL(/\/\?panel=spotify$/);
+  await page.reload();
   await expect(spotifyRegion(page).getByText("Midnight City")).toBeVisible();
+  await expect(notice).toHaveCount(0);
   await expect(spotifyRegion(page).getByText("63%")).toBeVisible();
 
   await spotifyRegion(page).getByRole("button", { name: "Aumentar volume" }).click();
@@ -257,8 +266,10 @@ test("estados ativos de aleatório/repetir e aviso de volume indisponível", asy
   });
 
   await openSpotifyPanel(page);
-  await spotifyRegion(page).getByRole("link", { name: "Conectar Spotify" }).click();
-  await expect(page).toHaveURL(/\/\?panel=spotify&spotify=connected/);
+  await connectThroughOAuth(
+    page,
+    spotifyRegion(page).getByRole("link", { name: "Conectar Spotify" }),
+  );
   const region = spotifyRegion(page);
 
   await expect(region.getByText("Volume indisponível")).toBeVisible();
@@ -282,8 +293,10 @@ test("replay no callback OAuth redireciona com expired sem chamar /api/token (CA
   page,
 }) => {
   await openSpotifyPanel(page);
-  await spotifyRegion(page).getByRole("link", { name: "Conectar Spotify" }).click();
-  await expect(page).toHaveURL(/\/\?panel=spotify&spotify=connected/);
+  await connectThroughOAuth(
+    page,
+    spotifyRegion(page).getByRole("link", { name: "Conectar Spotify" }),
+  );
 
   const callsBefore = await fakeSpotifyCalls();
   const tokenCallsBefore = callsBefore.filter((c) => c.path === "/api/token").length;
@@ -357,8 +370,10 @@ const transferPath = "/v1/me/player";
 
 async function connectSpotify(page: Page) {
   await openSpotifyPanel(page);
-  await spotifyRegion(page).getByRole("link", { name: "Conectar Spotify" }).click();
-  await expect(page).toHaveURL(/spotify=connected/);
+  await connectThroughOAuth(
+    page,
+    spotifyRegion(page).getByRole("link", { name: "Conectar Spotify" }),
+  );
   await expect(spotifyRegion(page).getByRole("button", { name: "Playlists" })).toBeVisible();
 }
 
@@ -525,8 +540,7 @@ test("SPEC-40 CA4: reconexão parcial, omitida ou recusada preserva o Spotify an
 
   await setFakeSpotifyState({});
   const dialog = await openLibrary(page, "Playlists");
-  await dialog.getByRole("link", { name: "Reconectar Spotify" }).click();
-  await expect(page).toHaveURL(/spotify=connected/);
+  await connectThroughOAuth(page, dialog.getByRole("link", { name: "Reconectar Spotify" }));
   expect(await callsTo(playlistPath)).toHaveLength(0);
   await openLibrary(page, "Playlists");
   await expect(dialog.getByText("Minha playlist privada")).toBeVisible();

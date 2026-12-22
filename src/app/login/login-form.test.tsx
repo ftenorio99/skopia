@@ -15,8 +15,8 @@ vi.mock("@/lib/auth/client", () => ({ authClient: { signIn: { email: vi.fn() } }
 const signInEmail = vi.mocked(authClient.signIn.email);
 type SignInResult = Awaited<ReturnType<typeof signInEmail>>;
 
-// Simula a resposta de erro do Better Auth: chama o onError com a resposta crua (de onde
-// sai o X-Retry-After) e devolve o erro.
+// Simula a resposta de erro do Better Auth: chama o onError, se houver, com a resposta crua
+// (com o X-Retry-After) e devolve o erro.
 function failWith(status: number, headers: Record<string, string> = {}) {
   signInEmail.mockImplementation((async (
     _body: unknown,
@@ -87,15 +87,46 @@ describe("LoginForm", () => {
     expect(push).not.toHaveBeenCalled();
   });
 
-  it("no limite de tentativas, mostra os segundos do X-Retry-After", async () => {
+  it("no limite de tentativas, não mostra número, seja qual for o X-Retry-After (CA1 da #116)", async () => {
+    const headers: Record<string, string>[] = [
+      { "X-Retry-After": "42" },
+      { "X-Retry-After": "0" },
+      { "X-Retry-After": "logo" },
+      {},
+    ];
+    for (const header of headers) {
+      failWith(429, header);
+      render(<LoginForm />);
+
+      fillAndSubmit();
+
+      expect((await screen.findByRole("alert")).textContent).toBe(
+        "Muitas tentativas. Tente de novo em alguns segundos.",
+      );
+      cleanup();
+    }
+  });
+
+  it("depois do 429, permite enviar de novo (CA2 da #116)", async () => {
     failWith(429, { "X-Retry-After": "42" });
     render(<LoginForm />);
 
     fillAndSubmit();
 
-    expect((await screen.findByRole("alert")).textContent).toBe(
-      "Muitas tentativas. Tente de novo em 42 s.",
-    );
+    await screen.findByRole("alert");
+    expect(screen.getByRole("button", { name: "Entrar" })).toHaveProperty("disabled", false);
+    expect((screen.getByLabelText("E-mail") as HTMLInputElement).value).toBe("eu@exemplo.com");
+    expect((screen.getByLabelText("Senha") as HTMLInputElement).value).toBe("");
+
+    let finish: (result: SignInResult) => void = () => {};
+    signInEmail.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)) as never);
+    fillAndSubmit();
+
+    await screen.findByRole("button", { name: "Entrando…" });
+    expect(screen.queryByRole("alert")).toBeNull();
+    finish({ data: {}, error: null } as unknown as SignInResult);
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/"));
+    expect(signInEmail).toHaveBeenCalledTimes(2);
   });
 
   it("sem rede, mostra o erro e permite tentar de novo sem recarregar (CA1, CA2 da #114)", async () => {
@@ -123,10 +154,9 @@ describe("LoginForm", () => {
     expect(signInEmail).toHaveBeenCalledTimes(2);
   });
 
-  it("com status sem mensagem própria ou 429 sem X-Retry-After, mantém as mensagens (CA4 da #114)", async () => {
+  it("com status sem mensagem própria, mantém as mensagens (CA4 da #114)", async () => {
     const cases: [number, string][] = [
       [400, INVALID_CREDENTIALS],
-      [429, "Muitas tentativas. Tente de novo em alguns segundos."],
       [503, "Não foi possível entrar. Tente de novo."],
     ];
     for (const [status, message] of cases) {
@@ -157,9 +187,9 @@ describe("LoginForm", () => {
     fillAndSubmit("senha-bem-longa");
 
     await waitFor(() => expect(push).toHaveBeenCalledWith("/"));
-    expect(signInEmail).toHaveBeenCalledWith(
-      { email: "eu@exemplo.com", password: "senha-bem-longa" },
-      expect.objectContaining({ onError: expect.any(Function) }),
-    );
+    expect(signInEmail).toHaveBeenCalledWith({
+      email: "eu@exemplo.com",
+      password: "senha-bem-longa",
+    });
   });
 });

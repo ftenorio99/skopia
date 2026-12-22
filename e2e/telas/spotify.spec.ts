@@ -9,6 +9,7 @@ import {
   type StoredPreferences,
 } from "../db";
 import {
+  connectThroughOAuth,
   LEGACY_SPOTIFY_SCOPES,
   resetFakeSpotify,
   setFakeSpotifyState,
@@ -45,12 +46,19 @@ async function openPanel(page: Page) {
   await page.evaluate(() => document.fonts.ready);
 }
 
-// Conecta pelo OAuth falso e, sem o aviso de retorno (`?spotify=connected`), reabre o painel.
+// Conecta pelo OAuth falso e, sem o aviso de retorno, reabre o painel. Com `keepNotice`, para o
+// relógio da página com o aviso na tela (ele some em 8 s).
 async function connected(page: Page, { keepNotice = false } = {}) {
   await openPanel(page);
-  await region(page).getByRole("link", { name: "Conectar Spotify" }).click();
-  await expect(page).toHaveURL(/spotify=connected/);
-  if (!keepNotice) await openPanel(page);
+  if (keepNotice) await page.clock.install();
+  await connectThroughOAuth(page, region(page).getByRole("link", { name: "Conectar Spotify" }));
+  if (!keepNotice) {
+    await openPanel(page);
+    return;
+  }
+  await expect(region(page).getByTestId("spotify-title")).toBeVisible();
+  await expect(region(page).getByText("Spotify conectado com sucesso.")).toBeVisible();
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
 }
 
 async function playing(
@@ -165,6 +173,7 @@ test("spotify maximo", async ({ page }, testInfo) => {
   });
   await region(page).getByRole("button", { name: "Próxima faixa" }).click();
   await expect(region(page).getByRole("alert")).toBeVisible();
+  await expect(region(page).getByText("Spotify conectado com sucesso.")).toBeVisible();
   await shot(page, testInfo, "maximo");
 });
 

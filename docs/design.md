@@ -744,6 +744,10 @@ Identidade feita com os componentes do [scificn/ui](https://www.scificn.dev/), p
 | Próximo compromisso e Tarefas do dia | Panel com cabeçalho; Badge em "em 15 min", na contagem e em "Atrasada"; Skeleton na carga |
 | Tempo que falta na Produtividade | Progress em caracteres, 20 células, decorativo |
 | Abas, opções e controles da Produtividade | Tabs e Button (EXEC no principal, ABORT em "Reiniciar"), com alvos de 44 px; Spinner na carga |
+| Agenda | calendário no desenho do Grid, com o dia marcado por um quadrado; Panel e Button na barra do mês e nos eventos |
+| Tarefas | Checkbox `[■]` decorativo no botão de concluir e na concluída (`ScifiTaskCheck`); etiquetas no desenho do Badge |
+| Resumo "Precisa de você" | Status Grid (`ScifiAttentionStatus`): o total no cabeçalho e uma linha por categoria, com o ponto vermelho na crítica. O Node Graph do kit ficou fora: escreve em 8 e 10 px |
+| Botões, filtros e listas da Agenda, das Tarefas e da Central de Atenção | os elementos das outras identidades, com o desenho do kit em `src/components/scifi/panels.css` |
 | Cabeçalho | Badge decorativo com o pior estado entre as fontes do painel: Ativo, Buscando, Aviso, Crítico ou Inativo |
 
 | Movimento | Efeito | Para |
@@ -753,6 +757,7 @@ Identidade feita com os componentes do [scificn/ui](https://www.scificn.dev/), p
 | Pomodoro ou timer concluído | Dialog com tremor de 300 ms e borda pulsando, no lugar do aviso global | em "Reconhecer", "Abrir" ou Esc; sem toque, fica aceso sem pulsar depois de 30 s |
 | Compromisso começando | Alert dentro do cartão, pulsando | em 15 s |
 | Tarefa atrasada | etiqueta "Atrasada" no Hoje e selo do trilho pulsando | quando não há mais atraso |
+| Tarefa atrasada em Tarefas e item crítico na Central de Atenção | contorno da etiqueta pulsando na lista | quando a tarefa ou o item sai da lista |
 | Fonte com erro ou sem acesso | etiqueta "Crítico" pulsando no cabeçalho | quando a fonte volta |
 
 - **Ritmo:** pulsos de 2 s. Nenhum efeito passa de 3 piscadas por segundo. No kit o pulso apaga o elemento; aqui só a borda pulsa, e o texto fica legível o tempo todo.
@@ -787,3 +792,4 @@ Identidade feita com os componentes do [scificn/ui](https://www.scificn.dev/), p
 - 2026-12-29: Evangelion no Clima, no Spotify e no Mapa Windy: gráfico da previsão, onda da faixa e curvas de nível na espera do mapa (issue #126).
 - 2026-12-29: Evangelion em Configurações, no login e nos diálogos do Spotify, com som de toque (issue #127).
 - 2026-12-29: identidade Sci-Fi, com componentes do scificn/ui no trilho, no cabeçalho, no Hoje e na Produtividade (issue #130, ADR 0009).
+- 2026-12-29: Sci-Fi na Agenda, nas Tarefas e na Central de Atenção: Checkbox, Status Grid e calendário em grade (issue #132).

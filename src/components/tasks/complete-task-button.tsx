@@ -3,8 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 
 import { completeTaskAction, type CompleteTaskResult } from "@/app/tasks/actions";
-import { useIsEva } from "@/components/cabine-v2/identity-context";
+import { useIsEva, useIsScifi } from "@/components/cabine-v2/identity-context";
 import { EvaTaskConnector } from "@/components/eva/lazy";
+import { ScifiTaskCheck } from "@/components/scifi/lazy";
 import { TASKS_COMPLETE_CLASS } from "@/lib/cabine-v2/classes";
 
 // Prazo da confirmação, contado do primeiro toque (SPEC-16): o celular deitado na mesa não
@@ -79,6 +80,7 @@ export function CompleteTaskButton({
   action = completeTaskAction,
 }: CompleteTaskButtonProps) {
   const eva = useIsEva();
+  const scifi = useIsScifi();
   const [phase, setPhase] = useState<Phase>("idle");
   const [message, setMessage] = useState<string | null>(null);
   // Guarda contra toques repetidos antes de o estado "Concluindo…" chegar à tela.
@@ -134,6 +136,8 @@ export function CompleteTaskButton({
       >
         {eva ? (
           <EvaTaskConnector state={CONNECTOR_STATE[phase]} />
+        ) : scifi ? (
+          <ScifiTaskCheck checked={phase !== "idle"} />
         ) : (
           <CompleteIcon armed={phase === "armed"} />
         )}

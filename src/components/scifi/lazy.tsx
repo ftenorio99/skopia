@@ -14,6 +14,7 @@ const piece = <Name extends keyof Pieces>(name: Name) =>
     import("./pieces").then((pieces) => pieces[name] as unknown as ComponentType<PropsOf<Name>>),
   );
 
+export const ScifiAttentionStatus = piece("ScifiAttentionStatus");
 export const ScifiBadge = piece("ScifiBadge");
 export const ScifiCard = piece("ScifiCard");
 export const ScifiCommandButton = piece("ScifiCommandButton");
@@ -25,5 +26,6 @@ export const ScifiOption = piece("ScifiOption");
 export const ScifiProductivityLayout = piece("ScifiProductivityLayout");
 export const ScifiSkeleton = piece("ScifiSkeleton");
 export const ScifiSpinner = piece("ScifiSpinner") as ComponentType<object>;
+export const ScifiTaskCheck = piece("ScifiTaskCheck");
 export const ScifiTodayTime = piece("ScifiTodayTime");
 export const ScifiWeatherTile = piece("ScifiWeatherTile");

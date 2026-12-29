@@ -1,0 +1,196 @@
+/* Agenda, Tarefas e Central de Atenção na identidade Sci-Fi (#132). Os elementos são os mesmos das
+   outras identidades, achados pelos `data-testid` das telas; só o checkbox e o Status Grid são
+   componentes próprios (panels.tsx). */
+
+/* ---- números de destaque ---- */
+.scifi-numeral,
+[data-identity="scifi"]
+  :is([data-testid="agenda-day-number"], [data-testid="tasks-pending-count"]) {
+  color: var(--sf-green);
+  text-shadow: var(--sf-text-glow-green);
+}
+.scifi-numeral {
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+/* Os fios curtos da expressão em cartões (`cockpit:`) dão lugar ao brilho. */
+[data-identity="scifi"] [data-testid="agenda-day"] span:has(+ [data-testid="agenda-day-number"]),
+[data-identity="scifi"] [data-testid="tasks-summary"] div > span[aria-hidden] {
+  display: none;
+}
+
+/* ---- Panel: colunas, itens e barra do mês ---- */
+[data-identity="scifi"]
+  :is([data-testid="agenda-calendar"], [data-testid="tasks-side"], [data-testid="attention-side"]) {
+  border: 1px solid var(--sf-border);
+  background: var(--sf-surface);
+}
+[data-identity="scifi"]
+  :is(
+    [data-testid="agenda-list"] li,
+    [data-testid="tasks-list"] li,
+    [data-testid="attention-list"] li > a
+  ) {
+  border: 1px solid var(--sf-border);
+  background: var(--sf-surface);
+}
+/* Fio na cor do estado à esquerda, como o do Alert do kit. */
+[data-identity="scifi"]
+  :is([data-testid="tasks-list"] li, [data-testid="attention-list"] li > a):has(
+    [class*="inset-ring-v2-danger"]
+  ) {
+  border-left: 3px solid var(--sf-red);
+}
+[data-identity="scifi"] :is([data-testid="tasks-list"], [data-testid="attention-list"]) > div {
+  border: 1px dashed var(--sf-border);
+  background: var(--sf-surface);
+}
+[data-identity="scifi"] [data-testid="agenda-month-bar"] h3 {
+  color: var(--sf-green);
+  font:
+    700 clamp(12px, 2cqw, 18px) / 1.2 var(--font-v2-scifi),
+    monospace;
+  letter-spacing: -0.02em;
+  text-shadow: var(--sf-text-glow-green);
+  text-transform: uppercase;
+}
+[data-identity="scifi"] [data-testid="agenda-month-bar"] button {
+  padding-inline: 6px;
+}
+
+/* ---- Button ---- */
+[data-identity="scifi"]
+  :is([data-testid^="agenda-"], [data-testid^="tasks-"], [data-testid^="attention-"])
+  :is(button:not([data-date], [aria-pressed]), a:not(li > a)) {
+  border: 1px solid var(--sf-border);
+  background: var(--sf-surface);
+  color: var(--sf-text);
+  font:
+    500 12px/1.2 var(--font-v2-scifi),
+    monospace;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+[data-identity="scifi"] [data-testid="tasks-list"] button:has([data-state="checked"]) {
+  border-color: var(--sf-green);
+  background: var(--sf-green);
+  box-shadow: var(--sf-glow-green);
+  color: var(--sf-on-green);
+  font-weight: 700;
+}
+[data-identity="scifi"] [data-testid="tasks-list"] li > [data-state="checked"] {
+  color: var(--sf-green);
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-identity="scifi"]
+    :is([data-testid^="agenda-"], [data-testid^="tasks-"], [data-testid^="attention-"])
+    :is(
+      button:not([data-date], [aria-pressed], :disabled, :has([data-state="checked"])),
+      a:not(li > a)
+    ):hover {
+    border-color: var(--sf-green);
+    color: var(--sf-green);
+  }
+}
+
+/* ---- filtros ---- */
+[data-identity="scifi"] [data-testid$="-side"] [aria-pressed] {
+  border: 1px solid var(--sf-border);
+  border-radius: 0;
+  font:
+    500 13px/1 var(--font-v2-scifi),
+    monospace;
+}
+[data-identity="scifi"] [data-testid$="-side"] [aria-pressed="true"] {
+  border-color: var(--sf-green);
+  box-shadow: var(--sf-glow-green);
+  font-weight: 700;
+}
+[data-identity="scifi"] [data-testid$="-side"] [aria-pressed]:focus-visible {
+  z-index: 1;
+}
+@media (orientation: portrait) {
+  [data-identity="scifi"] [data-testid$="-side"] [aria-pressed] {
+    gap: 0;
+    padding-inline: 4px;
+    font-size: 11px;
+    letter-spacing: -0.02em;
+  }
+}
+
+/* ---- calendário, no desenho do Grid ---- */
+[data-identity="scifi"] [data-testid="agenda-calendar"] [role="columnheader"] {
+  font:
+    500 12px/1 var(--font-v2-scifi),
+    monospace;
+}
+[data-identity="scifi"] [data-testid="agenda-calendar"] [data-date] {
+  /* Um pixel de sobreposição faz o fio único entre as células. */
+  box-shadow: inset 0 0 0 0.5px var(--sf-border);
+  font:
+    500 15px/1 var(--font-v2-scifi),
+    monospace;
+}
+[data-identity="scifi"] [data-testid="agenda-calendar"] [data-date][aria-current="date"] {
+  box-shadow: inset 0 0 0 2px var(--sf-green);
+}
+[data-identity="scifi"] [data-testid="agenda-calendar"] [data-date][aria-pressed="true"] {
+  box-shadow: var(--sf-glow-green);
+  font-weight: 700;
+}
+[data-identity="scifi"]
+  [data-testid="agenda-calendar"]
+  [data-date][aria-pressed="true"][aria-current="date"] {
+  box-shadow:
+    inset 0 0 0 2px var(--sf-green),
+    inset 0 0 0 4px var(--sf-on-green),
+    var(--sf-glow-green);
+}
+[data-identity="scifi"] [data-testid="agenda-calendar"] [data-date] > [aria-hidden] {
+  width: 6px;
+  height: 6px;
+  border-radius: 0;
+}
+[data-identity="scifi"] [data-testid="agenda-list"] li > span:first-child {
+  font:
+    500 12px/1 var(--font-v2-scifi),
+    monospace;
+}
+
+/* ---- Badge: atraso e item crítico pulsam ---- */
+[data-identity="scifi"]
+  :is([data-testid="tasks-list"], [data-testid="attention-list"])
+  li
+  :is(p, span)
+  > [class*="inset-ring-"] {
+  border-radius: 0;
+  font:
+    500 11px/16px var(--font-v2-scifi),
+    monospace;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+[data-identity="scifi"]
+  :is([data-testid="tasks-list"], [data-testid="attention-list"])
+  li
+  :is(p, span)
+  > [class*="inset-ring-v2-danger"] {
+  animation: sf-tag-pulse 2s ease-in-out infinite;
+}
+/* O contorno da etiqueta já é uma sombra interna; o pulso o engrossa. */
+@keyframes sf-tag-pulse {
+  0%,
+  100% {
+    box-shadow: inset 0 0 0 1px var(--sf-red);
+  }
+  50% {
+    box-shadow: inset 0 0 0 2px var(--sf-red);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-identity="scifi"] :is([data-testid="tasks-list"], [data-testid="attention-list"]) li span {
+    animation: none !important;
+  }
+}

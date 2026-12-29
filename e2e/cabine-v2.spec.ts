@@ -321,7 +321,7 @@ async function displayFontFiles(page: Page, path: string) {
   const files: Record<string, string[]> = {};
   for (const [, face] of css.matchAll(/@font-face\s*\{([^}]*)\}/g)) {
     const family = face.match(
-      /font-family:\s*"?(JetBrains Mono|Geist Mono|Geist|Newsreader|Doto)"?\s*[;}]/,
+      /font-family:\s*"?(JetBrains Mono|Geist Mono|Geist|Newsreader|Doto|Share Tech Mono)"?\s*[;}]/,
     )?.[1];
     if (!family) continue;
     const urls = [...face.matchAll(/url\(([^)]+)\)/g)].map((url) => url[1].split("/").at(-1)!);

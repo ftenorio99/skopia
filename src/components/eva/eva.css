@@ -449,6 +449,14 @@
 }
 
 /* ---- alarme do compromisso, dentro do cartão ---- */
+/* O tamanho do kit é para a tela inteira: no cartão, a etiqueta sumia enquanto o título apaga. */
+.eva-event-alarm .eu-af-caution {
+  gap: 8px;
+}
+.eva-event-alarm .eu-af-caution-tag {
+  font-size: 24px;
+  letter-spacing: 0.12em;
+}
 .eva-event-alarm .eu-af-word {
   text-transform: uppercase;
 }

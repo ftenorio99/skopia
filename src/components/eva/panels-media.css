@@ -1,0 +1,209 @@
+/* Clima, Spotify e Mapa Windy na identidade Evangelion (#126). Como em panels.css, os elementos são
+   os das outras identidades, achados pelos `data-testid` das telas. */
+
+/* ---- cartões e botões ---- */
+[data-identity="eva"]
+  :is(
+    [data-testid="weather-now"],
+    [data-testid="weather-days"],
+    [data-testid="weather-empty"],
+    [data-testid="spotify-player"],
+    [data-testid="spotify-empty"],
+    [data-testid="windy-empty"]
+  ) {
+  border: 2px solid var(--eu-accent);
+  background: var(--eu-surface);
+}
+/* O fio curto da expressão em cartões. */
+[data-identity="eva"] [data-testid="weather-now"] > span[aria-hidden] {
+  display: none;
+}
+[data-identity="eva"]
+  :is(
+    [data-testid="weather-footer"],
+    [data-testid="weather-empty"],
+    [data-testid="spotify-empty"],
+    [data-testid="spotify-footer"],
+    [data-testid="spotify-volume"],
+    [data-testid="spotify-notices"],
+    [data-testid="windy-empty"],
+    [data-testid="windy-bar"]
+  )
+  :is(button, a) {
+  padding-inline: 12px;
+  border: 2px solid var(--eu-accent);
+  border-radius: 0;
+  background: var(--eu-surface);
+  color: var(--eu-accent);
+  font:
+    700 15px/1 var(--eva-telop),
+    sans-serif;
+  letter-spacing: 0.06em;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+[data-identity="eva"]
+  :is(
+    [data-testid="weather-days"] > p,
+    [data-testid="weather-location"],
+    [data-testid="windy-location"],
+    [data-testid="spotify-state"]
+  ) {
+  color: var(--eu-accent);
+  font:
+    700 14px/1.2 var(--eva-telop),
+    sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* ---- Clima ---- */
+[data-identity="eva"] [data-testid="weather-temperature"] {
+  color: var(--eva-digit);
+}
+@media (orientation: landscape) {
+  [data-identity="eva"] [data-testid="weather-now"] {
+    align-self: stretch;
+  }
+}
+.eva-forecast {
+  min-height: 0;
+  max-height: 96px;
+  flex: 1 1 40px;
+}
+[data-identity="eva"] [data-testid="weather-day"] > .flex-col > span:first-child {
+  color: var(--eu-accent);
+  font:
+    700 15px/1.1 var(--eva-telop),
+    sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+/* Trilha e volume em células, como o Level Bars: os vãos são da cor do cartão. */
+[data-identity="eva"]
+  :is([data-testid="weather-track"], [data-testid="spotify-volume-meter"] > :last-child) {
+  height: 12px;
+  border-radius: 0;
+}
+[data-identity="eva"] :is([data-testid="weather-segment"], [data-testid="spotify-volume-fill"]) {
+  border-radius: 0;
+}
+[data-identity="eva"]
+  :is([data-testid="weather-track"], [data-testid="spotify-volume-meter"] > :last-child)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(90deg, transparent 0 5px, var(--eu-surface) 5px 7px);
+}
+[data-identity="eva"] [data-testid="weather-marker"] {
+  z-index: 1;
+  width: 4px;
+  height: 18px;
+  border-radius: 0;
+}
+
+/* ---- Spotify ---- */
+[data-identity="eva"] [data-testid="spotify-body"] {
+  padding-bottom: 8px;
+}
+[data-identity="eva"] [data-testid="spotify-header"] {
+  padding-top: 8px;
+}
+.eva-wave {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  flex: 0 1 clamp(20px, 9cqh, 56px);
+}
+/* Com título longo, aviso e sem folga, a onda é a primeira a encolher. */
+[data-identity="eva"] [data-testid="spotify-progress"] {
+  min-height: 24px;
+  flex: 0 1 auto;
+}
+[data-identity="eva"] [data-testid="spotify-progress"] > :not(.eva-wave) {
+  flex-shrink: 0;
+}
+[data-identity="eva"] [data-testid="spotify-body"] h2,
+[data-identity="eva"] [data-testid="spotify-title"] {
+  font-family: var(--eva-telop), sans-serif;
+  letter-spacing: 0.02em;
+}
+[data-identity="eva"] [data-testid="spotify-progress-track"] {
+  height: 4px;
+  border-radius: 0;
+}
+[data-identity="eva"] [data-testid="spotify-controls"] button {
+  border: 2px solid var(--eu-accent);
+  border-radius: 0;
+}
+[data-identity="eva"]
+  [data-testid="spotify-controls"]
+  button:not([aria-pressed="true"], :nth-child(3)) {
+  background: var(--eu-surface);
+  color: var(--eu-accent);
+}
+[data-identity="eva"] [data-testid="spotify-volume"] button {
+  padding: 0;
+}
+[data-identity="eva"] [data-testid="spotify-cover"] :is(img, div) {
+  border: 2px solid var(--eu-accent);
+  border-radius: 0;
+}
+
+/* ---- Mapa Windy ---- */
+[data-identity="eva"] [data-testid="windy-frame"] {
+  padding: 6px;
+  border: 1.5px solid var(--eu-border-soft);
+  border-radius: 0;
+}
+[data-identity="eva"] [data-testid="windy-corner"] {
+  display: block;
+}
+[data-identity="eva"] [data-testid="windy-corner"].h-0\.5 {
+  width: 28px;
+  height: 3px;
+}
+[data-identity="eva"] [data-testid="windy-corner"].w-0\.5 {
+  width: 3px;
+  height: 28px;
+}
+[data-identity="eva"] [data-testid="windy-frame"] > div {
+  border-radius: 0;
+}
+[data-identity="eva"] [data-testid="windy-frame"] iframe {
+  position: relative;
+}
+.eva-contours {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.eva-contours path {
+  fill: none;
+  stroke: var(--eu-accent);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.55;
+}
+.eva-contours[data-status="loading"] path {
+  animation: eva-contour 1440ms linear infinite;
+}
+.eva-contours[data-status="timeout"] path {
+  stroke: var(--eu-alert);
+  opacity: 0.8;
+}
+@keyframes eva-contour {
+  0% {
+    opacity: 1;
+  }
+  45%,
+  100% {
+    opacity: 0.3;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .eva-contours[data-status="loading"] path {
+    animation: none;
+  }
+}

@@ -1,0 +1,30 @@
+/* Copiado do Evangelion UI (https://www.ff.bio/ui/evangelion), arquivo `styles/evangelion-area-chart.css`, licença MIT
+   (LICENSE.txt na pasta de cima). Mudanças do Skopia: só o desenho da faixa, com cores pelos tokens --eu-*. */
+.eu-ac-svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.eu-ac-svg > * {
+  vector-effect: non-scaling-stroke;
+}
+.eu-ac-grid {
+  stroke: var(--eu-border-soft);
+  stroke-width: 1;
+  stroke-dasharray: 2 4;
+}
+.eu-ac-area {
+  fill: color-mix(in srgb, var(--eu-accent) 26%, transparent);
+}
+.eu-ac-line {
+  fill: none;
+  stroke: var(--eu-accent);
+  stroke-width: 2.5;
+}
+.eu-ac-line[data-side="base"] {
+  stroke: var(--eu-mint);
+}
+.eu-ac-stop {
+  stroke: var(--eu-ink);
+  stroke-width: 2;
+}

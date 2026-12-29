@@ -10,6 +10,7 @@ import {
 import {
   clearPreferences,
   clearProductivity,
+  clearSpotify,
   closeDb,
   setPreferences,
   setTimerRow,
@@ -18,6 +19,8 @@ import {
 import { resetGitHub, setGitHubState } from "./github";
 import { kairoEvent, kairoTask, resetKairo, setKairoState } from "./kairo";
 import { openMeteoForecast, resetOpenMeteo, setOpenMeteoState } from "./open-meteo";
+import { connectThroughOAuth, resetFakeSpotify, setFakeSpotifyState } from "./spotify";
+import { resetWindy, setWindyState } from "./windy";
 
 // Identidade Evangelion (SPEC-122): painéis Hoje e Produtividade com os componentes do kit,
 // alarmes que piscam, Hex Field e código carregado só com ela ativa.
@@ -323,14 +326,17 @@ const slide = (page: Page, name: string) => page.locator(`[aria-label$=" de 8: $
 
 async function openPanel(
   page: Page,
-  name: "Agenda" | "Tarefas" | "Atenção",
+  name: "Agenda" | "Tarefas" | "Atenção" | "Clima" | "Spotify" | "Mapa Windy",
   attentionRepos = ATTENTION_REPOS,
 ) {
-  await setPreferences({ identity: "eva", attentionRepos });
+  await setPreferences({ identity: "eva", attentionRepos, weatherLocation: BRASILIA });
   await page.goto("/");
   await page.getByRole("button", { name: `Ir para o painel ${name}` }).click();
   await expect(slide(page, name)).toBeInViewport({ ratio: 1 });
-  await expect(plate(page)).not.toHaveAttribute("data-state", "loading");
+  // O Mapa Windy não tem fonte de dados, então fica sem a placa de estado.
+  if (name !== "Mapa Windy") {
+    await expect(plate(page)).not.toHaveAttribute("data-state", "loading");
+  }
   await page.evaluate(() => document.fonts.ready);
 }
 
@@ -438,6 +444,78 @@ test("Atenção: mapa com uma chapa por categoria e elo rompido no crítico (#12
   expect(await animationOf(list.getByText("Escalonada", { exact: true }))).toBe("eva-blink");
   expect(await animationOf(list.getByText("Spec para aprovar", { exact: true }))).toBe("none");
   await resetGitHub();
+});
+
+// Clima, Spotify e Mapa Windy (#126). O tamanho, os alvos e os piores casos na `eva` estão nas suítes
+// de cada painel (`weather`, `spotify` e `windy-cabine-v2`).
+
+test("Clima: 7 segmentos e gráfico dos 5 dias, com os textos de sempre (#126, CA1, CA2)", async ({
+  page,
+}) => {
+  await openPanel(page, "Clima");
+  const weather = slide(page, "Clima");
+  const temperature = weather.getByTestId("weather-temperature");
+  await expect(temperature).toHaveText("28°");
+  await expect(temperature.getByTestId("seven-seg")).toBeVisible();
+  const chart = weather.getByTestId("eva-area");
+  await expect(chart).toBeVisible();
+  await expect(chart).toHaveAttribute("aria-hidden", "true");
+  expect((await chart.boundingBox())!.height).toBeGreaterThanOrEqual(24);
+});
+
+test("Spotify: a onda anda só tocando, à vista e sem movimento reduzido (#126, CA1, CA5, CA6)", async ({
+  page,
+}) => {
+  await clearSpotify();
+  await resetFakeSpotify();
+  await openPanel(page, "Spotify");
+  const spotify = slide(page, "Spotify");
+  await connectThroughOAuth(page, spotify.getByRole("link", { name: "Conectar Spotify" }));
+  const wave = spotify.getByTestId("eva-waveform");
+  await expect(wave).toHaveAttribute("aria-hidden", "true");
+  await expect(wave).toHaveAttribute("data-moving", "true");
+
+  const cover = (await spotify.getByTestId("spotify-cover").boundingBox())!;
+  const box = (await wave.boundingBox())!;
+  expect(box.height).toBeGreaterThanOrEqual(20);
+  expect(box.x >= cover.x + cover.width || box.y >= cover.y + cover.height).toBe(true);
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(wave).toHaveAttribute("data-moving", "false");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect(wave).toHaveAttribute("data-moving", "true");
+  await page.getByRole("button", { name: "Ir para o painel Hoje" }).click();
+  await expect(wave).toHaveAttribute("data-moving", "false");
+
+  await setFakeSpotifyState({ isPlaying: false });
+  await openPanel(page, "Spotify");
+  await expect(spotify.getByTestId("spotify-state")).toHaveText("Pausado");
+  await expect(wave).toHaveAttribute("data-moving", "false");
+  await clearSpotify();
+  await resetFakeSpotify();
+});
+
+test("Mapa Windy: curvas de nível só até o mapa chegar (#126, CA1, CA5, CA6)", async ({ page }) => {
+  await page.clock.install();
+  await setWindyState({ hang: true });
+  await openPanel(page, "Mapa Windy");
+  const windy = slide(page, "Mapa Windy");
+  const contours = windy.getByTestId("eva-contours");
+  await expect(contours).toHaveAttribute("data-status", "loading");
+  await expect(contours).toHaveAttribute("aria-hidden", "true");
+  const line = contours.locator("path").first();
+  expect(await animationOf(line)).toBe("eva-contour");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  expect(await animationOf(line)).toBe("none");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.clock.runFor(16_000);
+  await expect(contours).toHaveAttribute("data-status", "timeout");
+  expect(await animationOf(line)).toBe("none");
+
+  await resetWindy();
+  await windy.getByRole("button", { name: "Tentar novamente" }).click();
+  await expect(windy.getByRole("status")).toHaveCount(0);
+  await expect(contours).toHaveCount(0);
 });
 
 // CA8: o kit e o @ui-sdk ficam num pedaço próprio, baixado só com a identidade ativa.

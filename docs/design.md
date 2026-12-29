@@ -735,7 +735,7 @@ Identidade feita com os componentes do [Evangelion UI](https://www.ff.bio/ui/eva
 
 ## Sci-Fi (`scifi`, #130)
 
-Identidade feita com os componentes do [scificn/ui](https://www.scificn.dev/), paleta Sci-Fi, copiados para `src/components/scificn/`. O repositório do kit não tem licença formal; o site autoriza copiar e modificar, e cada arquivo cita a origem (`LICENSE.txt` na pasta). Decisão e limites no [ADR 0009](adr/0009-componentes-por-identidade.md). As paletas Star Wars e Alien ficaram fora. O kit só tem temas escuros: o claro ("papel de impressora") é do skopia, sem brilho. A `scifi` herda a expressão em cartões do `cockpit` nas telas que ainda não têm peças próprias.
+Identidade feita com os componentes do [scificn/ui](https://www.scificn.dev/), paleta Sci-Fi, copiados para `src/components/scificn/`. O repositório do kit não tem licença formal; o site autoriza copiar e modificar, e cada arquivo cita a origem (`LICENSE.txt` na pasta). Decisão e limites no [ADR 0009](adr/0009-componentes-por-identidade.md). As paletas Star Wars e Alien ficaram fora. O kit só tem temas escuros: o claro ("papel de impressora") é do skopia, sem brilho. A `scifi` parte da expressão em cartões do `cockpit`.
 
 | Onde | Componente |
 | --- | --- |
@@ -751,6 +751,8 @@ Identidade feita com os componentes do [scificn/ui](https://www.scificn.dev/), p
 | Clima | Line Chart das máximas e mínimas (`ScifiForecastChart`), decorativo e sem os números dos eixos (9 px no kit); amplitude de cada dia em células, como o Progress |
 | Spotify | "Tocando" no desenho do Badge; progresso e volume em células; botões retos; capa com a quina cortada |
 | Espera do Mapa Windy | Terminal (`ScifiWindyTerminal`) atrás do mapa, vermelho se ele demorar |
+| Configurações | uma chapa por seção (Panel), Checkbox, Switch, Input, Textarea e Button do kit, por CSS sobre os controles nativos (`src/components/scifi/forms.css`) |
+| Login e diálogos de playlists e dispositivos | Dialog, com linhas de varredura no login; borda vermelha quando há erro |
 | Cartões e botões do Clima, do Spotify e do Mapa Windy | os elementos das outras identidades, com o desenho do kit em `src/components/scifi/panels-media.css` |
 | Cabeçalho | Badge decorativo com o pior estado entre as fontes do painel: Ativo, Buscando, Aviso, Crítico ou Inativo |
 
@@ -800,3 +802,4 @@ Identidade feita com os componentes do [scificn/ui](https://www.scificn.dev/), p
 - 2026-12-29: identidade Sci-Fi, com componentes do scificn/ui no trilho, no cabeçalho, no Hoje e na Produtividade (issue #130, ADR 0009).
 - 2026-12-29: Sci-Fi na Agenda, nas Tarefas e na Central de Atenção: Checkbox, Status Grid e calendário em grade (issue #132).
 - 2026-12-29: Sci-Fi no Clima, no Spotify e no Mapa Windy: Line Chart, barras em células e Terminal na espera do mapa (issue #134).
+- 2026-12-29: Sci-Fi em Configurações, no login e nos diálogos do Spotify (issue #136).

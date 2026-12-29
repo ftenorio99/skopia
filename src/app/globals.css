@@ -581,8 +581,8 @@
   animation: eva-reveal 1ms 3s backwards;
 }
 /* Configurações e login: opacidade, e não visibilidade, para não tirar o foco do "Salvar" quando a
-   pessoa acaba de escolher esta identidade. */
-html[data-identity="eva"] main:has(form) {
+   pessoa acaba de escolher uma destas identidades. */
+html:is([data-identity="eva"], [data-identity="scifi"]) main:has(form) {
   animation: eva-forms-reveal 1ms 3s backwards;
 }
 @keyframes eva-forms-reveal {

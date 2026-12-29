@@ -22,6 +22,7 @@ export const ScifiCompletionAlarm = piece("ScifiCompletionAlarm");
 export const ScifiDial = piece("ScifiDial");
 export const ScifiEventAlarm = piece("ScifiEventAlarm");
 export const ScifiForecastChart = piece("ScifiForecastChart");
+export const ScifiForms = piece("ScifiForms") as ComponentType<object>;
 export const ScifiHeaderStatus = piece("ScifiHeaderStatus");
 export const ScifiOption = piece("ScifiOption");
 export const ScifiProductivityLayout = piece("ScifiProductivityLayout");

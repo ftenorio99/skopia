@@ -22,7 +22,7 @@ import { openMeteoForecast, resetOpenMeteo, setOpenMeteoState } from "./open-met
 import { connectThroughOAuth, resetFakeSpotify, setFakeSpotifyState } from "./spotify";
 import { resetWindy, setWindyState } from "./windy";
 
-// Identidade Sci-Fi (#130, #132, #134): painéis com os componentes do scificn/ui, movimento do kit
+// Identidade Sci-Fi (#130, #132, #134, #136): telas com os componentes do scificn/ui, movimento do kit
 // e código carregado só com ela ativa.
 
 test.use({ timezoneId: "America/Sao_Paulo" });
@@ -547,6 +547,172 @@ test("Mapa Windy: terminal só até o mapa chegar (#134, CA1, CA5, CA6)", async 
   await windy.getByRole("button", { name: "Tentar novamente" }).click();
   await expect(windy.getByRole("status")).toHaveCount(0);
   await expect(terminal).toHaveCount(0);
+});
+
+// Configurações, login e diálogos (#136).
+
+// Sem rolagem horizontal, com alvos de 44 px (o campo vale pelo rótulo em volta) e textos inteiros.
+async function expectForm(root: Locator) {
+  expect(
+    await root.evaluate((element) => {
+      const problems: string[] = [];
+      if (document.documentElement.scrollWidth > window.innerWidth) problems.push("rolagem");
+      for (const item of element.querySelectorAll<HTMLElement>(
+        "button, a[class~='min-h-11'], input:not([type=hidden]), textarea",
+      )) {
+        const target = item.closest("label") ?? item;
+        const { width, height } = target.getBoundingClientRect();
+        const name = item.getAttribute("aria-label") ?? item.textContent ?? item.id;
+        if (width < 43.5 || height < 43.5) problems.push(`alvo ${name} ${width}×${height}`);
+        if (item.tagName === "BUTTON" && item.scrollWidth > item.clientWidth + 1) {
+          problems.push(`cortado ${name}`);
+        }
+      }
+      return problems;
+    }),
+  ).toEqual([]);
+}
+
+// Contraste do texto com o fundo opaco mais próximo, medido em sRGB por um canvas.
+const lowContrast = (root: Locator) =>
+  root.evaluate((element) => {
+    const context = document.createElement("canvas").getContext("2d", {
+      willReadFrequently: true,
+    })!;
+    const luminance = (color: string) => {
+      context.clearRect(0, 0, 1, 1);
+      context.fillStyle = color;
+      context.fillRect(0, 0, 1, 1);
+      const [r, g, b, a] = context.getImageData(0, 0, 1, 1).data;
+      if (a < 255) return null;
+      const [x, y, z] = [r, g, b].map((value) => {
+        const c = value / 255;
+        return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * x + 0.7152 * y + 0.0722 * z;
+    };
+    return [
+      ...element.querySelectorAll<HTMLElement>(
+        "legend, label, button:not(:disabled), input, p, h2",
+      ),
+    ]
+      .filter(
+        (item) => item.checkVisibility() && !item.closest(".sr-only, [data-testid^=identity]"),
+      )
+      .flatMap((item) => {
+        let behind: HTMLElement | null = item;
+        while (behind && luminance(getComputedStyle(behind).backgroundColor) === null) {
+          behind = behind.parentElement;
+        }
+        const text = luminance(getComputedStyle(item).color) ?? 0;
+        const back = luminance(getComputedStyle(behind ?? document.body).backgroundColor) ?? 0;
+        const ratio = (Math.max(text, back) + 0.05) / (Math.min(text, back) + 0.05);
+        return ratio < 4.5 ? [`${item.textContent || item.id}: ${ratio.toFixed(2)}`] : [];
+      });
+  });
+
+const anonymous = { storageState: { cookies: [], origins: [] }, baseURL: "http://127.0.0.1:3100" };
+const SCIFI_COOKIE = { name: "skopia-identity", value: "scifi", url: "http://127.0.0.1:3100" };
+
+for (const theme of ["dark", "light"] as const) {
+  test(`Configurações no tema ${theme}: controles do kit, alvos e contraste (#136, CA1, CA4, CA5)`, async ({
+    page,
+  }) => {
+    await setPreferences({ identity: "scifi", theme, clocks: CLOCKS });
+    await page.goto("/settings");
+    const main = page.getByRole("main");
+    await expect(page.getByRole("button", { name: "Salvar", exact: true })).toHaveCSS(
+      "font-size",
+      "13px",
+    );
+    await page.evaluate(() => document.fonts.ready);
+    for (const viewport of VIEWPORTS) {
+      await page.setViewportSize(viewport);
+      await expectForm(main);
+    }
+    expect(await lowContrast(main)).toEqual([]);
+    // Switch de 44 × 22 no liga e desliga; Checkbox do kit nas escolhas.
+    await expect(page.getByRole("checkbox", { name: "Hoje visível" })).toHaveCSS("width", "44px");
+    await expect(page.getByRole("radio", { name: "Hoje inicial" })).toHaveCSS("width", "20px");
+  });
+}
+
+test("Configurações: toque, teclado e Salvar como sempre (#136, CA2)", async ({ page }) => {
+  await setPreferences({ identity: "scifi" });
+  await page.goto("/settings");
+  const night = page.getByRole("checkbox", { name: "Ativar modo noturno" });
+  const before = await night.isChecked();
+  await page.getByText("Ativar modo noturno").click();
+  expect(await night.isChecked()).toBe(!before);
+  await night.press("Space");
+  expect(await night.isChecked()).toBe(before);
+  await page.getByRole("radio", { name: "Escuro" }).focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(page.getByRole("radio", { name: "Claro" })).toBeChecked();
+  await page.getByRole("button", { name: "Salvar", exact: true }).click();
+  await expect(page.getByText("Preferências salvas.")).toBeVisible();
+  await expect(page.locator("html")).toHaveClass(/light/);
+});
+
+test("login: diálogo do kit, com borda vermelha no erro, sem corte (#136, CA1, CA2, CA4, CA5)", async ({
+  browser,
+}) => {
+  const context = await browser.newContext(anonymous);
+  await context.addCookies([SCIFI_COOKIE]);
+  const page = await context.newPage();
+  await page.route("**/api/auth/sign-in/email", (route) =>
+    route.fulfill({ status: 401, json: { message: "não" } }),
+  );
+  await page.goto("/login");
+  const form = page.locator("form");
+  await expect(form).toHaveCSS("border-top-width", "1px");
+  const calm = await form.evaluate((element) => getComputedStyle(element).borderTopColor);
+  await page.getByLabel("E-mail").fill("alguem@exemplo.com");
+  await page.getByLabel("Senha").fill("errada");
+  await page.getByLabel("Senha").press("Enter");
+  await expect(form.getByRole("alert")).toHaveText("E-mail ou senha incorretos.");
+  await expect(form).not.toHaveCSS("border-top-color", calm);
+  expect(await lowContrast(form)).toEqual([]);
+  for (const viewport of VIEWPORTS) {
+    await page.setViewportSize(viewport);
+    await expectForm(page.getByRole("main"));
+    expect(
+      await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight),
+    ).toBeLessThanOrEqual(0);
+  }
+  await context.close();
+});
+
+test("Spotify: playlists e dispositivos no diálogo do kit (#136, CA1, CA2, CA4)", async ({
+  page,
+}) => {
+  await clearSpotify();
+  await resetFakeSpotify();
+  await setPreferences({ identity: "scifi" });
+  await openPanel(page, "Spotify");
+  await connectThroughOAuth(
+    page,
+    region(page, "Spotify").getByRole("link", { name: "Conectar Spotify" }),
+  );
+  await openPanel(page, "Spotify");
+  for (const name of ["Playlists", "Dispositivos"]) {
+    const opener = region(page, "Spotify").getByRole("button", { name });
+    await opener.click();
+    const dialog = page.getByRole("dialog", { name });
+    await expect(dialog.getByRole("listitem").first()).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "Fechar" })).toHaveCSS(
+      "border-top-width",
+      "1px",
+    );
+    for (const viewport of VIEWPORTS) {
+      await page.setViewportSize(viewport);
+      await expectForm(dialog);
+    }
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+  }
+  await clearSpotify();
+  await resetFakeSpotify();
 });
 
 test("o código do kit só é baixado na identidade Sci-Fi (CA9)", async ({ page }) => {

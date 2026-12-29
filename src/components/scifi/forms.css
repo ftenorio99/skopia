@@ -1,0 +1,239 @@
+/* Configurações, login e diálogos do Spotify na identidade Sci-Fi (#136): Panel, Input, Checkbox,
+   Switch, Button e Dialog do kit sobre os controles nativos, para o formulário, os nomes e o foco
+   serem os mesmos das outras identidades. `html` na frente porque as miniaturas de Configurações
+   também levam `data-identity`. */
+
+/* Com esta folha no lugar, a página aparece (`eva-forms-reveal` no globals.css). */
+html[data-identity="scifi"] main:has(form) {
+  animation: none;
+}
+
+/* ---- texto ---- */
+html[data-identity="scifi"] main:has(form) h1 {
+  color: var(--sf-green);
+  font-family: var(--font-v2-scifi), monospace;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+html[data-identity="scifi"] main:has(form) :is(section h2, form legend),
+html[data-identity="scifi"] dialog h2 {
+  color: var(--sf-green);
+  font:
+    700 14px/1.3 var(--font-v2-scifi),
+    monospace;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+html[data-identity="scifi"] main form :is(label[for], fieldset fieldset > legend) {
+  color: var(--sf-green);
+  font:
+    500 12px/1.3 var(--font-v2-scifi),
+    monospace;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* ---- Panel: uma chapa por seção, com o título numa faixa ---- */
+html[data-identity="scifi"] main form > fieldset,
+html[data-identity="scifi"] main:has(form) section {
+  min-width: 0;
+  padding: 0 12px 12px;
+  border: 1px solid var(--sf-border);
+  background: var(--sf-surface);
+}
+html[data-identity="scifi"] main:has(form) section {
+  padding-top: 12px;
+}
+/* Flutuante, a legenda sai do meio da borda e vira a faixa de cima do cartão. */
+html[data-identity="scifi"] main form > fieldset > legend {
+  float: left;
+  width: calc(100% + 24px);
+  margin: 0 -12px 12px;
+  padding: 10px 12px 9px;
+  border-bottom: 1px solid var(--sf-border);
+  background: var(--sf-surface-raised);
+}
+html[data-identity="scifi"] main form > fieldset > legend ~ * {
+  clear: both;
+}
+html[data-identity="scifi"] main form > fieldset > div[class~="rounded-v2-card"] {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+html[data-identity="scifi"] main form > fieldset :is(ol > li, div > div[class~="rounded-v2-card"]) {
+  border: 1px solid var(--sf-border);
+  background: var(--v2-canvas);
+}
+
+/* Nome do painel numa linha só dele: os quatro controles cabem juntos na de baixo. */
+html[data-identity="scifi"] main form ol > li > span {
+  flex-basis: 100%;
+}
+
+/* ---- Radio, Checkbox e Switch ---- */
+html[data-identity="scifi"] main form label:has(> input:not(.sr-only)) {
+  border: 1px solid var(--sf-border);
+  background: var(--sf-surface);
+}
+html[data-identity="scifi"] main form label:has(> input:not(.sr-only):checked) {
+  border-color: var(--sf-green);
+  background: var(--sf-surface-raised);
+}
+html[data-identity="scifi"] main form input:is([type="radio"], [type="checkbox"]):not(.sr-only) {
+  position: relative;
+  display: grid;
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  place-items: center;
+  margin: 0;
+  border: 1px solid var(--sf-green);
+  border-radius: 0;
+  outline: none;
+  background: var(--v2-canvas);
+  appearance: none;
+  cursor: inherit;
+}
+html[data-identity="scifi"]
+  main
+  form
+  :is(input[type="radio"], ul input[type="checkbox"]):checked::before {
+  width: 10px;
+  height: 10px;
+  background: var(--sf-green);
+  content: "";
+}
+/* Fora da lista de repositórios, a caixa liga e desliga algo: é o Switch do kit. */
+html[data-identity="scifi"] main form input[type="checkbox"]:not(.sr-only, ul input) {
+  width: 44px;
+  height: 22px;
+  border-color: var(--sf-muted);
+}
+html[data-identity="scifi"] main form input[type="checkbox"]:not(.sr-only, ul input)::before {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  background: var(--sf-muted);
+  content: "";
+  transition: transform 120ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+html[data-identity="scifi"] main form input[type="checkbox"]:not(.sr-only, ul input):checked {
+  border-color: var(--sf-green);
+  background: color-mix(in srgb, var(--sf-green) 22%, var(--v2-canvas));
+}
+html[data-identity="scifi"]
+  main
+  form
+  input[type="checkbox"]:not(.sr-only, ul input):checked::before {
+  background: var(--sf-green);
+  transform: translateX(21px);
+}
+html[data-identity="scifi"] main form [data-testid="identity-check"] {
+  border-radius: 0;
+}
+
+/* ---- Input e Textarea: 16 px para o Safari não dar zoom no foco ---- */
+html[data-identity="scifi"]
+  main
+  form
+  :is(input:not([type="radio"], [type="checkbox"], [type="hidden"]), textarea) {
+  border: 1px solid var(--sf-border);
+  background: var(--v2-canvas);
+  color: var(--sf-text);
+  font-family: var(--font-v2-scifi), monospace;
+  font-size: 16px;
+}
+html[data-identity="scifi"] main form input[aria-invalid="true"] {
+  border-color: var(--sf-red);
+}
+
+/* ---- Button ---- */
+html[data-identity="scifi"] :is(main:has(form), dialog) :is(button, a[class~="min-h-11"]) {
+  border: 1px solid var(--sf-border);
+  background: var(--sf-surface);
+  color: var(--sf-text);
+  font:
+    500 13px/1.2 var(--font-v2-scifi),
+    monospace;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  transition: transform 100ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+html[data-identity="scifi"]
+  :is(main:has(form), dialog)
+  :is(button, a[class~="min-h-11"])[class~="bg-v2-accent"] {
+  background: var(--sf-green);
+  box-shadow: var(--sf-glow-green);
+  color: var(--sf-on-green);
+}
+html[data-identity="scifi"] main:has(form) button[class*="v2-danger"] {
+  border-color: var(--sf-red);
+  color: var(--sf-red);
+}
+html[data-identity="scifi"]
+  :is(main:has(form), dialog)
+  :is(button, a[class~="min-h-11"]):not(:disabled):active {
+  transform: scale(0.97);
+}
+html[data-identity="scifi"] dialog li {
+  padding-block: 4px;
+}
+/* O nome da playlist é um link de texto, não um botão. */
+html[data-identity="scifi"] dialog li > a[class~="min-h-11"] {
+  border: 0;
+  background: none;
+  color: var(--sf-text);
+  font:
+    400 16px/1.25 var(--font-v2-scifi),
+    monospace;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* ---- Dialog: o cartão do login, com linhas de varredura, e as listas do Spotify ---- */
+html[data-identity="scifi"] main form[action="/login"],
+html[data-identity="scifi"] dialog {
+  border: 1px solid var(--sf-green);
+  background: var(--sf-surface);
+  box-shadow: var(--sf-glow-green);
+}
+html[data-identity="scifi"] main form[action="/login"] {
+  position: relative;
+}
+html[data-identity="scifi"] main form[action="/login"]::after {
+  position: absolute;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0 3px,
+    rgb(0 0 0 / var(--scifi-scan)) 3px 4px
+  );
+  content: "";
+  inset: 0;
+  pointer-events: none;
+}
+/* Com erro, a borda fica vermelha. */
+html[data-identity="scifi"] :is(main form[action="/login"], dialog):has([role="alert"]) {
+  border-color: var(--sf-red);
+  box-shadow: var(--sf-glow-red);
+}
+/* Como nas outras identidades, os diálogos abrem sem movimento e sobre o fundo da página. */
+html[data-identity="scifi"] dialog {
+  background: var(--v2-canvas);
+}
+html[data-identity="scifi"] dialog[open] :is(button, a[class~="min-h-11"]) {
+  transition: none;
+}
+html[data-identity="scifi"] dialog::backdrop {
+  background: color-mix(in srgb, var(--v2-canvas) 88%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-identity="scifi"]
+    :is(main:has(form), dialog)
+    :is(button, a[class~="min-h-11"], input[type="checkbox"]),
+  html[data-identity="scifi"] main form input[type="checkbox"]::before {
+    transition: none;
+  }
+}

@@ -9,6 +9,8 @@ import { BRACKET } from "@/components/cosmic-ui/paths";
 import { SignalMeter } from "@/components/cosmic-ui/signal-meter";
 import type { SourceState } from "@/lib/runtime/runtime";
 
+import "./forms.css";
+
 const SIGNALS: Record<
   SourceState,
   { level: number; tone: "default" | "warn" | "danger"; label: string }
@@ -55,8 +57,8 @@ export function CosmicRailFrame() {
   return <Frame paths={BRACKET} />;
 }
 
-// Configurações e login ainda só têm cores e fontes. Esta peça não desenha nada: no layout raiz, traz a
-// folha da identidade às telas sem painel.
+// Configurações e login são só CSS sobre os controles nativos (forms.css). Esta peça não desenha nada: no
+// layout raiz, traz as folhas da identidade às telas sem painel.
 export function CosmicPage() {
   return null;
 }

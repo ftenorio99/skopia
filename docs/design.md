@@ -705,6 +705,10 @@ Identidade feita com os componentes do [Evangelion UI](https://www.ff.bio/ui/eva
 | Clima e outros fusos no Hoje | Stat Tile |
 | Tempo que falta na Produtividade | Meter em 24 células: verde, âmbar abaixo de 25%, vermelho abaixo de 10% |
 | Abas, opções e controles da Produtividade | Tabs, Segmented Control e Button do `@ui-sdk/react`, com o CSS do kit e alvos de 44 px |
+| Dia da Agenda, total de Tarefas e total da Central de Atenção | dígitos de 7 segmentos (`EvaNumeral`), com o número em texto para leitor de tela |
+| Botão de concluir e tarefa concluída | um conector do Connectors (`EvaConnector`): solto na tarefa aberta, encostando em "Confirmar" e encaixado na concluída; vermelho na atrasada |
+| Resumo "Precisa de você" | mapa inspirado no System Map (`EvaAttentionMap`): total na placa central, uma chapa por categoria, vermelha e com o elo rompido quando é crítica |
+| Cartões, botões, filtros e calendário da Agenda, das Tarefas e da Central de Atenção | os elementos das outras identidades, com o desenho do Card, do Button e do Segmented Control em `src/components/eva/panels.css` |
 | Cabeçalho | kanji decorativo do painel e Status Plate com o pior estado entre as fontes dele |
 
 | Alarme | Efeito | Para |
@@ -712,6 +716,7 @@ Identidade feita com os componentes do [Evangelion UI](https://www.ff.bio/ui/eva
 | Pomodoro ou timer concluído | Emergency em tela cheia, "CONCLUÍDO", no lugar do aviso global | em "Reconhecer", "Abrir" ou Esc; sem toque, fica aceso sem piscar depois de 30 s |
 | Compromisso começando | Alert Flash dentro do cartão | em 15 s |
 | Tarefa atrasada | placa "Atrasada" no Hoje e selo do trilho piscando, Hex Field em vermelho | quando não há mais atraso |
+| Tarefa atrasada em Tarefas e item crítico na Central de Atenção | etiqueta vermelha piscando na lista | quando a tarefa ou o item sai da lista |
 | Fonte com erro ou sem acesso | Status Plate vermelha piscando no cabeçalho | quando a fonte volta |
 
 - **Ritmo:** compasso de 500 ms. Placas e selos piscam 1 vez por segundo e o Emergency, 2. O limite é 3.
@@ -743,3 +748,4 @@ Identidade feita com os componentes do [Evangelion UI](https://www.ff.bio/ui/eva
 - 2026-12-10: Central de Atenção em Configurações escolhe os repositórios marcando a lista do que o token de leitura enxerga, com o campo de texto como reserva (issue #91).
 - 2026-12-11: fundação da Cabine v3: trilho lateral com o estado de cada painel, cabeçalho de 40 px, componentes compartilhados em `src/components/ui/` e tokens do design system gerados do código (issue #93).
 - 2026-12-29: identidade Evangelion, com componentes do Evangelion UI no trilho, no cabeçalho, no Hoje e na Produtividade, e alarmes que piscam (issue #122, ADR 0009).
+- 2026-12-29: Evangelion na Agenda, nas Tarefas e na Central de Atenção: número em 7 segmentos, conectores e mapa por categoria (issue #124).

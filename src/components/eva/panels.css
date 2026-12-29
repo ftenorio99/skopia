@@ -1,0 +1,313 @@
+/* Agenda, Tarefas e Central de Atenção na identidade Evangelion (#124). Os elementos são os mesmos
+   das outras identidades, achados pelos `data-testid` das telas; só o número de destaque, o conector
+   e o mapa são componentes próprios (panels.tsx). */
+
+.eva-numeral {
+  display: inline-flex;
+  align-items: flex-end;
+}
+.eva-numeral .eva-seg {
+  width: auto;
+  height: 0.86em;
+  max-height: none;
+}
+
+.eva-numeral[data-plus]::after {
+  content: "+" / "";
+  font:
+    700 0.7em/1 var(--eva-telop),
+    sans-serif;
+}
+
+/* ---- cartões e barras ---- */
+[data-identity="eva"]
+  :is([data-testid="agenda-calendar"], [data-testid="tasks-side"], [data-testid="attention-side"]) {
+  border: 2px solid var(--eu-accent);
+  background: var(--eu-surface);
+}
+[data-identity="eva"] [data-testid="agenda-month-bar"] {
+  border-bottom: 1.5px solid var(--eu-border-soft);
+}
+[data-identity="eva"] [data-testid="agenda-month-bar"] h3 {
+  color: var(--eu-accent);
+  font:
+    700 clamp(14px, 2.4cqw, 20px) / 1 var(--eva-telop),
+    sans-serif;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+[data-identity="eva"]
+  :is(
+    [data-testid="agenda-list"] li,
+    [data-testid="tasks-list"] li,
+    [data-testid="attention-list"] li > a
+  ) {
+  border: 1.5px solid var(--eu-border);
+  background: var(--eu-surface);
+}
+[data-identity="eva"] :is([data-testid="tasks-list"], [data-testid="attention-list"]) > div {
+  border: 1.5px dashed var(--eu-border);
+  background: var(--eu-surface);
+}
+/* "Hoje" mais estreito, para o nome do mês caber inteiro em 667 px. */
+[data-identity="eva"] [data-testid="agenda-month-bar"] button {
+  padding-inline: 6px;
+}
+/* Os fios curtos da expressão em cartões (`cockpit:`) dão lugar ao mostrador. */
+[data-identity="eva"] :is([data-testid="agenda-day-number"], [data-testid="tasks-pending-count"]) {
+  color: var(--eva-digit);
+}
+[data-identity="eva"] [data-testid="agenda-day"] span:has(+ [data-testid="agenda-day-number"]),
+[data-identity="eva"] [data-testid="tasks-summary"] div > span[aria-hidden] {
+  display: none;
+}
+
+/* ---- botões do kit ---- */
+[data-identity="eva"]
+  :is([data-testid^="agenda-"], [data-testid^="tasks-"], [data-testid^="attention-"])
+  :is(button:not([data-date], [aria-pressed]), a:not(li > a)) {
+  border: 2px solid var(--eu-accent);
+  background: var(--eu-surface);
+  color: var(--eu-accent);
+  font:
+    700 15px/1 var(--eva-telop),
+    sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+[data-identity="eva"]
+  :is([data-testid^="agenda-"], [data-testid^="tasks-"], [data-testid^="attention-"])
+  :is(button:not([data-date], [aria-pressed]), a:not(li > a))
+  svg {
+  color: inherit;
+}
+[data-identity="eva"] [data-testid="tasks-list"] button:has([data-state="contact"]) {
+  background: var(--eu-accent);
+  color: var(--eu-accent-ink);
+}
+
+/* ---- filtros, no desenho do Segmented Control ---- */
+[data-identity="eva"] [data-testid$="-side"] [role="group"]:has(> [aria-pressed]) {
+  gap: 0;
+  border: 1.5px solid var(--eu-accent);
+}
+[data-identity="eva"] [data-testid$="-side"] [aria-pressed] {
+  border-radius: 0;
+  font:
+    700 15px/1 var(--eva-telop),
+    sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+[data-identity="eva"] [data-testid$="-side"] [aria-pressed]:not(:last-child) {
+  box-shadow: inset 0 -1px 0 var(--eu-border-soft);
+}
+@media (orientation: portrait) {
+  [data-identity="eva"] [data-testid$="-side"] [aria-pressed] {
+    padding-inline: 8px;
+    font-size: 13px;
+    letter-spacing: 0;
+  }
+  [data-identity="eva"] [data-testid$="-side"] [aria-pressed]:not(:last-child) {
+    box-shadow: inset -1px 0 0 var(--eu-border-soft);
+  }
+}
+[data-identity="eva"] [data-testid$="-side"] [aria-pressed="false"] {
+  color: var(--eu-accent);
+}
+[data-identity="eva"] [data-testid$="-side"] [aria-pressed]:focus-visible {
+  z-index: 1;
+  outline-color: var(--eu-ink);
+  outline-offset: -4px;
+}
+[data-identity="eva"] [data-testid$="-side"] [aria-pressed="true"]:focus-visible {
+  outline-color: var(--eu-accent-ink);
+}
+
+[data-identity="eva"] [data-testid="attention-side"] [role="group"]:has(> [aria-pressed]) {
+  margin-inline: -4px;
+}
+
+/* ---- calendário ---- */
+[data-identity="eva"] [data-testid="agenda-calendar"] [role="columnheader"] {
+  color: var(--eu-accent);
+  font:
+    700 13px/1 var(--eva-telop),
+    sans-serif;
+}
+[data-identity="eva"] [data-testid="agenda-calendar"] [data-date] {
+  font:
+    400 16px/1 var(--eva-mono),
+    monospace;
+}
+[data-identity="eva"] [data-testid="agenda-calendar"] [data-date] > [aria-hidden] {
+  width: 14px;
+  height: 3px;
+  border-radius: 0;
+}
+[data-identity="eva"] [data-testid="agenda-list"] li > span:first-child {
+  font:
+    400 14px/1 var(--eva-mono),
+    monospace;
+}
+
+/* ---- etiquetas: atraso e item crítico piscam, no compasso dos outros alarmes ---- */
+[data-identity="eva"]
+  :is([data-testid="tasks-list"], [data-testid="attention-list"])
+  li
+  :is(p, span)
+  > [class*="inset-ring-"] {
+  border-radius: 0;
+  font:
+    700 12px/16px var(--eva-telop),
+    sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+[data-identity="eva"]
+  :is([data-testid="tasks-list"], [data-testid="attention-list"])
+  li
+  :is(p, span)
+  > [class*="inset-ring-v2-danger"] {
+  background: var(--eu-alert);
+  color: var(--eu-alert-lift);
+  animation: eva-blink calc(var(--eu-beat) * 2) steps(1, end) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-identity="eva"]
+    :is([data-testid="tasks-list"], [data-testid="attention-list"])
+    li
+    :is(p, span)
+    > [class*="inset-ring-v2-danger"] {
+    animation: none;
+  }
+}
+
+/* ---- conector da tarefa ---- */
+.eva-connector {
+  --cb-on: var(--eu-mint);
+  --cb-off: var(--eu-accent);
+  --cb-tab: var(--eu-ink);
+  font-size: 13px;
+}
+[data-identity="eva"]
+  [data-testid="tasks-list"]
+  li:has([class*="inset-ring-v2-danger"])
+  .eva-connector {
+  --cb-off: var(--eu-alert);
+}
+[data-identity="eva"] [data-testid="tasks-list"] .eva-connector[data-state="contact"] {
+  --cb-off: var(--eu-accent-ink);
+  --cb-tab: var(--eu-accent-ink);
+}
+
+/* ---- mapa da Central de Atenção ---- */
+.eva-map {
+  display: flex;
+  margin-inline: -4px;
+  min-height: 5.5rem;
+  flex-direction: column;
+}
+.eva-map-core {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 5px 10px;
+  border: 2px solid var(--eu-accent);
+  color: var(--eu-accent);
+  font:
+    700 16px/1 var(--eva-telop),
+    sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.eva-map-total {
+  color: var(--eva-digit);
+  font-size: 34px;
+}
+/* O tronco desce da placa entre as duas colunas; cada chapa sai dele por um elo. */
+.eva-map-nodes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 10px;
+  padding-top: 6px;
+  background: linear-gradient(var(--eu-accent) 0 0) center top / 3px calc(100% - 12px) no-repeat;
+}
+.eva-map-node {
+  --node: var(--eu-border);
+  --cut: 7px;
+  position: relative;
+  display: flex;
+  min-width: 0;
+  height: 26px;
+  align-items: center;
+  gap: 3px;
+  padding: 0 4px;
+  color: var(--eu-muted);
+  font:
+    700 12px/1 var(--eva-telop),
+    sans-serif;
+  letter-spacing: 0;
+}
+/* Chapa com o canto cortado virado para o tronco, como os slabs do System Map. */
+.eva-map-node::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--node);
+  clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, 0 100%);
+}
+.eva-map-node:nth-child(even)::before {
+  clip-path: polygon(var(--cut) 0, 100% 0, 100% 100%, 0 100%, 0 var(--cut));
+}
+.eva-map-node::after {
+  content: "";
+  position: absolute;
+  top: calc(50% - 1.5px);
+  left: 100%;
+  width: 5px;
+  height: 3px;
+  background: var(--eu-accent);
+}
+.eva-map-node:nth-child(even)::after {
+  right: 100%;
+  left: auto;
+}
+.eva-map-node[data-tone="idle"] {
+  --node: var(--eu-surface-2);
+}
+.eva-map-node[data-tone="neutral"] {
+  --node: var(--v2-control);
+  color: var(--eu-ink);
+}
+.eva-map-node[data-tone="accent"] {
+  --node: var(--eu-accent);
+  color: var(--eu-accent-ink);
+}
+.eva-map-node[data-tone="danger"] {
+  --node: var(--eu-alert);
+  color: var(--eu-alert-lift);
+}
+/* Elo rompido: dois tocos vermelhos com um vão no meio. */
+.eva-map-node[data-tone="danger"]::after {
+  background: linear-gradient(
+    90deg,
+    var(--eu-alert) 0 35%,
+    transparent 35% 65%,
+    var(--eu-alert) 65%
+  );
+}
+.eva-map-count {
+  font-size: 14px;
+}
+.eva-map-label {
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.eva-map {
+  isolation: isolate;
+}

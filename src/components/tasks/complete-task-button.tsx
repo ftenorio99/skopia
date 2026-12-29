@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 
 import { completeTaskAction, type CompleteTaskResult } from "@/app/tasks/actions";
+import { useIsEva } from "@/components/cabine-v2/identity-context";
+import { EvaTaskConnector } from "@/components/eva/lazy";
 import { TASKS_COMPLETE_CLASS } from "@/lib/cabine-v2/classes";
 
 // Prazo da confirmação, contado do primeiro toque (SPEC-16): o celular deitado na mesa não
@@ -68,12 +70,15 @@ function CompleteIcon({ armed }: { armed: boolean }) {
   );
 }
 
+const CONNECTOR_STATE = { idle: "severed", armed: "contact", pending: "seated" } as const;
+
 // Concluir em dois toques (SPEC-16): o primeiro marca a intenção, o segundo chama o kairo.
 export function CompleteTaskButton({
   task,
   onCompleted,
   action = completeTaskAction,
 }: CompleteTaskButtonProps) {
+  const eva = useIsEva();
   const [phase, setPhase] = useState<Phase>("idle");
   const [message, setMessage] = useState<string | null>(null);
   // Guarda contra toques repetidos antes de o estado "Concluindo…" chegar à tela.
@@ -127,7 +132,11 @@ export function CompleteTaskButton({
         disabled={phase === "pending"}
         className={TASKS_COMPLETE_CLASS[phase]}
       >
-        <CompleteIcon armed={phase === "armed"} />
+        {eva ? (
+          <EvaTaskConnector state={CONNECTOR_STATE[phase]} />
+        ) : (
+          <CompleteIcon armed={phase === "armed"} />
+        )}
         {label}
       </button>
       {message && (

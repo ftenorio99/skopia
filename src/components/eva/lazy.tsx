@@ -35,6 +35,9 @@ export const EvaProductivityLayout = piece("EvaProductivityLayout");
 export const EvaDial = piece("EvaDial");
 export const EvaCommandButton = piece("EvaCommandButton");
 export const EvaOptions = piece("EvaOptions");
+export const EvaNumeral = piece("EvaNumeral");
+export const EvaTaskConnector = piece("EvaTaskConnector");
+export const EvaAttentionMap = piece("EvaAttentionMap");
 export const EvaCompletionAlarm = piece("EvaCompletionAlarm");
 
 export async function playEvaSfx(kind: "alert" | "confirm"): Promise<boolean> {

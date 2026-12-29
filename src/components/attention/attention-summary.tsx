@@ -1,3 +1,5 @@
+import { useIsEva } from "@/components/cabine-v2/identity-context";
+import { EvaAttentionMap } from "@/components/eva/lazy";
 import { HUMAN_ATTENTION_CATEGORIES } from "@/lib/attention/types";
 import {
   SUMMARY_LABELS,
@@ -14,6 +16,8 @@ import { ATTENTION_TONE_CLASS } from "@/lib/cabine-v2/classes";
 // rótulo escrito; zero fica neutro.
 // Sem retrato (carregando, sem repositórios, token ausente), o resumo não mostra números.
 export function AttentionSummaryBlock({ summary }: { summary: AttentionSummary | null }) {
+  const eva = useIsEva();
+  if (eva) return <EvaAttentionMap summary={summary} />;
   const word = "text-xs text-v2-muted precision:font-mono precision:uppercase";
   return (
     <div

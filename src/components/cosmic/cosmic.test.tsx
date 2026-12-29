@@ -17,6 +17,7 @@ import { THEMES } from "@/lib/preferences/options";
 import { COMPLETION_PULSE_MS, CosmicCompletionAlarm, CosmicEventAlarm } from "./alarms";
 import { CosmicDigits } from "./digits";
 import { CosmicAttentionRadar, CosmicTaskCheck } from "./panels";
+import { CosmicForecastChart, CosmicWindyTerminal } from "./panels-media";
 import { CosmicDial, CosmicOptions, CosmicProductivityLayout } from "./productivity";
 import { CosmicCard, CosmicTag } from "./today";
 
@@ -231,6 +232,38 @@ describe("Tarefas e Central de Atenção (CA1 e CA2 da #141)", () => {
   it("sem dados, o resumo fica vazio", () => {
     render(<CosmicAttentionRadar summary={null} />);
     expect(screen.getByTestId("attention-summary").textContent).toBe("");
+  });
+});
+
+describe("Clima e Mapa Windy (CA1 e CA2 da #143)", () => {
+  const day = (min: number | null, max: number | null) => ({
+    date: "2026-01-15",
+    condition: "clear" as const,
+    min,
+    max,
+  });
+
+  it("o gráfico tem uma linha de mínimas e uma de máximas, sem o dia incompleto", () => {
+    render(<CosmicForecastChart days={[day(10, 20), day(null, 25), day(15, 30)]} />);
+    const chart = screen.getByTestId("cosmic-forecast");
+    const line = (key: string) => chart.querySelector(`[data-line="${key}"] path`);
+    // Mínima de 10 no pé e máxima de 30 no topo, com a folga de 8.
+    expect(line("min")?.getAttribute("d")).toBe("M8.0 92.0L92.0 71.0");
+    expect(line("max")?.getAttribute("d")).toBe("M8.0 50.0L92.0 8.0");
+  });
+
+  it("com menos de dois dias completos, não há gráfico", () => {
+    render(<CosmicForecastChart days={[day(10, 20), day(null, 25)]} />);
+    expect(screen.queryByTestId("cosmic-forecast")).toBeNull();
+  });
+
+  it("o terminal só mostra a falha depois da demora, fora do leitor de tela", () => {
+    const { rerender } = render(<CosmicWindyTerminal status="loading" />);
+    const terminal = screen.getByTestId("cosmic-terminal");
+    expect(terminal.getAttribute("aria-hidden")).toBe("true");
+    expect(terminal.textContent).not.toContain("sem resposta");
+    rerender(<CosmicWindyTerminal status="timeout" />);
+    expect(terminal.textContent).toContain("sem resposta");
   });
 });
 

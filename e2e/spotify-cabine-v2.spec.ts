@@ -173,6 +173,13 @@ async function tokenColor(locator: Locator, token: string) {
 const style = (locator: Locator, property: string) =>
   locator.evaluate((element, name) => getComputedStyle(element).getPropertyValue(name), property);
 
+// Na `cosmic` o preenchimento do botão é o `::after`, que tem a quina cortada (#143).
+const fillOf = (locator: Locator, identity: string) =>
+  locator.evaluate(
+    (element, pseudo) => getComputedStyle(element, pseudo).backgroundColor,
+    identity === "cosmic" ? "::after" : null,
+  );
+
 test.beforeEach(async () => {
   await clearPreferences();
   await clearSpotify();
@@ -306,19 +313,19 @@ for (const identity of IDENTITIES) {
         expect(box.width, name).toBeGreaterThanOrEqual(min - 0.01);
         expect(box.height, name).toBeGreaterThanOrEqual(min - 0.01);
         // Circular: raio de pelo menos metade do lado (o `rounded-full` resolve num valor enorme).
-        // Na `eva` e na `scifi` os botões são retos, como os dos kits (#126, #134).
+        // Na `eva`, na `scifi` e na `cosmic` os botões são retos ou de quina cortada, como os dos kits (#126, #134, #143).
         const radius = parseFloat(await style(control, "border-top-left-radius"));
-        if (identity === "eva" || identity === "scifi") expect(radius).toBe(0);
+        if (["eva", "scifi", "cosmic"].includes(identity)) expect(radius).toBe(0);
         else expect(radius).toBeGreaterThanOrEqual(box.width / 2 - 0.5);
       }
-      expect(await style(button(page, "Pausar"), "background-color")).toBe(accent);
+      expect(await fillOf(button(page, "Pausar"), identity)).toBe(accent);
 
       // Ligados preenchidos em --v2-accent.
       await setFakeSpotifyState({ shuffleState: true, repeatState: "track" });
       await openPanel(page);
       for (const name of ["Aleatório", "Repetir faixa"]) {
         await expect(button(page, name)).toHaveAttribute("aria-pressed", "true");
-        expect(await style(button(page, name), "background-color")).toBe(accent);
+        expect(await fillOf(button(page, name), identity)).toBe(accent);
       }
 
       // Volume: medidor com a fração, "63%" e os botões de 44 px; sem capacidade, indisponível.
@@ -365,9 +372,8 @@ for (const identity of IDENTITIES) {
         expect(await style(player, "border-top-left-radius")).toBe(
           PALETTES[identity].dark["radius-card"],
         );
-        expect(await style(previous, "background-color")).toBe(
-          await tokenColor(previous, identity === "eva" ? "--v2-surface" : "--v2-control"),
-        );
+        const token = ["eva", "cosmic"].includes(identity) ? "--v2-surface" : "--v2-control";
+        expect(await fillOf(previous, identity)).toBe(await tokenColor(previous, token));
       }
     });
 

@@ -1,0 +1,11 @@
+scificn/ui
+https://www.scificn.dev/
+https://github.com/baxy5/scificn-ui (commit 8b06737dcfbf38c55236b7a6b77f15070c5bb3fd, 2026-04-07)
+Author: baxy5 (x.com/bakszy5)
+
+Checked on 2026-12-29: neither the repository nor the site publishes a formal license. The home
+page states: "Copy-paste components into your project and own the code." The introduction page
+adds: "You own the code. Modify it freely. No version lock-in."
+
+The files in this folder are copied from that repository on the terms of those statements, and each
+one lists what Skopia changed. If the author publishes a license, its text replaces this note.

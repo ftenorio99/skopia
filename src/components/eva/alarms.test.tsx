@@ -3,13 +3,13 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { IdentityProvider } from "@/components/cabine-v2/identity-context";
+import { worstState } from "@/components/cabine-v2/panel-source-state";
 import { playSfx } from "@/components/evangelion/sfx";
 import type { AgendaEvent } from "@/lib/agenda/types";
 import { claimAlertEmission } from "@/lib/productivity/alert-dedupe";
 
 import { COMPLETION_STROBE_MS, EvaCompletionAlarm } from "./completion-alarm";
 import { EvaEventAlarm } from "./event-alarm";
-import { worstState } from "./header-status";
 
 vi.mock("@/components/evangelion/sfx", () => ({ playSfx: vi.fn(async () => true) }));
 vi.mock("@/lib/productivity/alert-dedupe", () => ({

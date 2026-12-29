@@ -2,8 +2,9 @@
 
 import type { ReactNode } from "react";
 
-import { useIsEva } from "@/components/cabine-v2/identity-context";
+import { useIsEva, useIsScifi } from "@/components/cabine-v2/identity-context";
 import { EvaCommandButton, EvaOptions } from "@/components/eva/lazy";
+import { ScifiCommandButton, ScifiOption } from "@/components/scifi/lazy";
 import {
   PRODUCTIVITY_OPTION_CLASS,
   PRODUCTIVITY_PRIMARY_CLASS,
@@ -20,10 +21,12 @@ export type CommandButtonProps = {
   children: string;
 };
 
-// Controle grande com ícone e texto. Na identidade Evangelion, o Button do kit (SPEC-122).
+// Controle grande com ícone e texto. Na Evangelion e na Sci-Fi, o Button do kit (SPEC-122, #130).
 export function CommandButton(props: CommandButtonProps) {
   const eva = useIsEva();
+  const scifi = useIsScifi();
   if (eva) return <EvaCommandButton {...props} />;
+  if (scifi) return <ScifiCommandButton {...props} />;
   const { icon, primary = false, disabled, onClick, children } = props;
   return (
     <button
@@ -46,9 +49,12 @@ export type OptionsProps<T extends string | number> = {
   onSelect: (value: T) => void;
 };
 
-// Fases do pomodoro e durações do timer. Na identidade Evangelion, o Segmented Control do kit.
+// Fases do pomodoro e durações do timer. Na Evangelion, o Segmented Control do kit; na Sci-Fi, o
+// Button do kit dentro do mesmo grupo.
 export function Options<T extends string | number>(props: OptionsProps<T>) {
   const eva = useIsEva();
+  const scifi = useIsScifi();
+  const Option = scifi ? ScifiOption : "button";
   const { label, options, value, disabled, onSelect } = props;
   if (eva) {
     return (
@@ -70,16 +76,16 @@ export function Options<T extends string | number>(props: OptionsProps<T>) {
   return (
     <div role="group" aria-label={label} className="flex gap-1.5">
       {options.map((option) => (
-        <button
+        <Option
           key={option.value}
           type="button"
           aria-pressed={value === option.value}
           disabled={disabled}
           onClick={() => onSelect(option.value)}
-          className={PRODUCTIVITY_OPTION_CLASS}
+          className={scifi ? undefined : PRODUCTIVITY_OPTION_CLASS}
         >
           {option.content}
-        </button>
+        </Option>
       ))}
     </div>
   );

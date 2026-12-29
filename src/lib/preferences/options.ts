@@ -57,6 +57,8 @@ export const IDENTITIES = [
   { code: "dock", label: "Focus Dock", description: "Neutro e discreto" },
   // Com os componentes do Evangelion UI (ff.bio, MIT) em src/components/evangelion/ (SPEC-122, ADR 0009).
   { code: "eva", label: "Evangelion", description: "Console de comando" },
+  // Com os componentes do scificn/ui em src/components/scificn/ (#130, ADR 0009).
+  { code: "scifi", label: "Sci-Fi", description: "Terminal de fósforo" },
 ] as const;
 
 export type Identity = (typeof IDENTITIES)[number]["code"];

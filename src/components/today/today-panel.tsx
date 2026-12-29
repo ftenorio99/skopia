@@ -2,9 +2,10 @@
 
 import { useEffect, useState } from "react";
 
-import { useIsEva } from "@/components/cabine-v2/identity-context";
+import { useIsEva, useIsScifi } from "@/components/cabine-v2/identity-context";
 import { PANEL_FRAME_CLASS } from "@/components/carousel/panel-frame";
 import { EvaTodayTime } from "@/components/eva/lazy";
+import { ScifiTodayTime } from "@/components/scifi/lazy";
 import { TODAY_COMPLEMENT_CLASS } from "@/lib/cabine-v2/classes";
 import {
   formatClockTime,
@@ -28,6 +29,7 @@ export type TodayPanelProps = {
 export function TodayPanel({ clocks, weatherLocation }: TodayPanelProps) {
   const [now, setNow] = useState<Date | null>(null);
   const eva = useIsEva();
+  const scifi = useIsScifi();
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -63,6 +65,10 @@ export function TodayPanel({ clocks, weatherLocation }: TodayPanelProps) {
           <EvaTodayTime now={now} time={mainTime} date={todayDate} clocks={clocks}>
             <WeatherSummary location={weatherLocation} />
           </EvaTodayTime>
+        ) : scifi ? (
+          <ScifiTodayTime now={now} time={mainTime} date={todayDate} clocks={clocks}>
+            <WeatherSummary location={weatherLocation} />
+          </ScifiTodayTime>
         ) : (
           <div
             data-testid="today-time"

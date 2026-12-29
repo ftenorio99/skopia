@@ -15,6 +15,7 @@ import { useNightModeActive } from "@/components/night-mode/use-night-mode";
 import { ProductivityAlertObserver } from "@/components/productivity/productivity-alert-observer";
 import { PanelScope } from "@/components/runtime/panel-scope";
 import { RefreshRuntimeProvider } from "@/components/runtime/refresh-runtime-provider";
+import { ScifiHeaderStatus } from "@/components/scifi/lazy";
 import {
   DEFAULT_IDENTITY,
   DEFAULT_THEME,
@@ -45,7 +46,7 @@ type PanelDeckProps = {
   initialProductivity?: ProductivityResponse;
   // Repositórios da Central de Atenção, para o selo do trilho ler a mesma fonte do painel.
   attentionRepos?: readonly string[];
-  // Identidade e tema ativos: a `eva` troca componentes de apresentação (SPEC-122, ADR 0009).
+  // Identidade e tema ativos: a `eva` e a `scifi` trocam componentes de apresentação (ADR 0009).
   identity?: Identity;
   theme?: Theme;
 };
@@ -79,18 +80,21 @@ export function PanelDeck({
   const productivityIndex = panels.findIndex((panel) => panel.id === "productivity");
   const isProductivityActive = panels[index]?.id === "productivity";
 
+  // Identidades com componentes próprios: o estado das fontes no cabeçalho e o alarme de conclusão.
+  const kit = identity === "eva" || identity === "scifi" ? identity : null;
+  const HeaderStatus = kit === "eva" ? EvaHeaderStatus : ScifiHeaderStatus;
+
   const scoped = panels.map((panel, position) => ({
     ...panel,
-    status:
-      identity === "eva" ? (
-        <EvaHeaderStatus
-          panelId={panel.id}
-          attentionRepos={attentionRepos}
-          weatherLocation={weatherLocation}
-        />
-      ) : (
-        panel.status
-      ),
+    status: kit ? (
+      <HeaderStatus
+        panelId={panel.id}
+        attentionRepos={attentionRepos}
+        weatherLocation={weatherLocation}
+      />
+    ) : (
+      panel.status
+    ),
     content: (
       <PanelScope panelId={panel.id} current={position === index} nightModeActive={active}>
         {panel.content}
@@ -132,7 +136,7 @@ export function PanelDeck({
           onOpenProductivity={
             productivityIndex >= 0 ? () => setIndex(productivityIndex) : undefined
           }
-          takeover={identity === "eva"}
+          takeover={kit}
         />
         {active && now && (
           <NightModeLayer now={now} weatherLocation={weatherLocation} userId={userId} />

@@ -18,6 +18,7 @@ const IDENTITIES = [
   "groove",
   "dock",
   "eva",
+  "scifi",
 ] as const;
 const THEMES = ["dark", "light"] as const;
 
@@ -225,6 +226,7 @@ const DISPLAY_FONTS = {
   groove: { family: "Doto", weight: "600" },
   dock: { family: "JetBrains Mono", weight: "200" },
   eva: { family: "Share Tech Mono", weight: "400" },
+  scifi: { family: "IBM Plex Mono", weight: "700" },
 } as const;
 const DISPLAY_FAMILIES = [
   "JetBrains Mono",
@@ -233,6 +235,7 @@ const DISPLAY_FAMILIES = [
   "Geist Mono",
   "Doto",
   "Share Tech Mono",
+  "IBM Plex Mono",
 ];
 
 test("o display de cada identidade usa a própria fonte e o peso da tabela, e o corpo usa Atkinson (CA14)", async ({
@@ -321,7 +324,7 @@ async function displayFontFiles(page: Page, path: string) {
   const files: Record<string, string[]> = {};
   for (const [, face] of css.matchAll(/@font-face\s*\{([^}]*)\}/g)) {
     const family = face.match(
-      /font-family:\s*"?(JetBrains Mono|Geist Mono|Geist|Newsreader|Doto|Share Tech Mono)"?\s*[;}]/,
+      /font-family:\s*"?(JetBrains Mono|Geist Mono|Geist|Newsreader|Doto|Share Tech Mono|IBM Plex Mono)"?\s*[;}]/,
     )?.[1];
     if (!family) continue;
     const urls = [...face.matchAll(/url\(([^)]+)\)/g)].map((url) => url[1].split("/").at(-1)!);
@@ -372,6 +375,7 @@ test("o / baixa só a fonte display da identidade ativa, e o /login nenhuma (CA1
             "Geist Mono",
             "Doto",
             "Share Tech Mono",
+            "IBM Plex Mono",
           ].includes(face.family.replaceAll('"', "")),
         )
         .filter((face) => face.status === "loaded")
@@ -411,6 +415,7 @@ const HEADINGS = [
   "Groove · Escuro",
   "Focus Dock · Escuro",
   "Evangelion · Escuro",
+  "Sci-Fi · Escuro",
   "Precision Instrument · Claro",
   "Ambient Intelligence · Claro",
   "Personal Cockpit · Claro",
@@ -419,9 +424,10 @@ const HEADINGS = [
   "Groove · Claro",
   "Focus Dock · Claro",
   "Evangelion · Claro",
+  "Sci-Fi · Claro",
 ];
 
-test("a amostra mostra as dezesseis paletas com tipografia, tokens e estados, sem link na navegação (CA18)", async ({
+test("a amostra mostra as dezoito paletas com tipografia, tokens e estados, sem link na navegação (CA18)", async ({
   page,
 }) => {
   await page.goto("/cabine-v2");

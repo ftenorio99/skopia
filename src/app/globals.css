@@ -8,10 +8,10 @@
    ancestral (em geral, o <html>). */
 @custom-variant precision (&:where([data-identity="precision"], [data-identity="precision"] *));
 @custom-variant ambient (&:where([data-identity="ambient"], [data-identity="ambient"] *));
-/* SPEC-101, SPEC-103 e SPEC-122: Relay, Estação, Groove, Focus Dock e Evangelion herdam a expressão em cartões do Cockpit (borda, superfície,
+/* SPEC-101, SPEC-103, SPEC-122 e #130: Relay, Estação, Groove, Focus Dock, Evangelion e Sci-Fi herdam a expressão em cartões do Cockpit (borda, superfície,
    raio do token), por isso `cockpit:` também vale nelas; o que muda entre as quatro vem dos
    tokens de cada uma. */
-@custom-variant cockpit (&:where([data-identity="cockpit"], [data-identity="cockpit"] *, [data-identity="relay"], [data-identity="relay"] *, [data-identity="station"], [data-identity="station"] *, [data-identity="groove"], [data-identity="groove"] *, [data-identity="dock"], [data-identity="dock"] *, [data-identity="eva"], [data-identity="eva"] *));
+@custom-variant cockpit (&:where([data-identity="cockpit"], [data-identity="cockpit"] *, [data-identity="relay"], [data-identity="relay"] *, [data-identity="station"], [data-identity="station"] *, [data-identity="groove"], [data-identity="groove"] *, [data-identity="dock"], [data-identity="dock"] *, [data-identity="eva"], [data-identity="eva"] *, [data-identity="scifi"], [data-identity="scifi"] *));
 /* SPEC-101: só o `relay:` muda forma de componente (teclas e visor); `station:` e `groove:`
    existem para ajustes pontuais e mudam o resto só por token. */
 @custom-variant relay (&:where([data-identity="relay"], [data-identity="relay"] *));
@@ -446,6 +446,54 @@
   --eva-digit: oklch(0.484 0.124 52);
   --eva-ok: oklch(0.448 0.099 159);
 }
+/* Sci-Fi (#130): terminal de fósforo do scificn/ui (github.com/baxy5/scificn-ui). Escuro = tema
+   SCI-FI do kit, com o texto apagado e o vermelho clareados até 4,5:1; claro = criação nossa, papel
+   de impressora com verde escuro. `--scifi-warn` (o âmbar de aviso) e `--scifi-scan` (as linhas de
+   varredura) só existem nesta identidade. */
+[data-identity="scifi"].dark {
+  --v2-canvas: oklch(0.115 0 0);
+  --v2-surface: oklch(0.159 0 0);
+  --v2-surface-raised: oklch(0.191 0 0);
+  --v2-control: oklch(0.226 0 0);
+  --v2-border: oklch(0.301 0 0);
+  --v2-foreground: oklch(0.876 0.033 85);
+  --v2-muted: oklch(0.682 0.022 107);
+  --v2-accent: oklch(0.821 0.255 145);
+  --v2-on-accent: oklch(0.115 0 0);
+  --v2-danger: oklch(0.678 0.211 33);
+  --v2-on-danger: oklch(0.115 0 0);
+  --v2-atmosphere: oklch(0.154 0.007 145);
+  --v2-radius-card: 0px;
+  --v2-radius-control: 0px;
+  --v2-display-weight: 700;
+  --v2-display-tracking: -0.05em;
+  --v2-focus: var(--v2-accent);
+  --v2-font-display: var(--font-v2-scifi, ui-monospace), ui-monospace, monospace;
+  --scifi-warn: oklch(0.744 0.181 56);
+  --scifi-scan: 0.12;
+}
+[data-identity="scifi"].light {
+  --v2-canvas: oklch(0.938 0.02 98);
+  --v2-surface: oklch(0.96 0.016 95);
+  --v2-surface-raised: oklch(0.984 0.01 95);
+  --v2-control: oklch(0.893 0.025 97);
+  --v2-border: oklch(0.777 0.037 97);
+  --v2-foreground: oklch(0.221 0.013 101);
+  --v2-muted: oklch(0.436 0.03 100);
+  --v2-accent: oklch(0.438 0.134 146);
+  --v2-on-accent: oklch(0.984 0.01 95);
+  --v2-danger: oklch(0.471 0.177 32);
+  --v2-on-danger: oklch(0.984 0.01 95);
+  --v2-atmosphere: oklch(0.954 0.016 95);
+  --v2-radius-card: 0px;
+  --v2-radius-control: 0px;
+  --v2-display-weight: 700;
+  --v2-display-tracking: -0.05em;
+  --v2-focus: var(--v2-accent);
+  --v2-font-display: var(--font-v2-scifi, ui-monospace), ui-monospace, monospace;
+  --scifi-warn: oklch(0.432 0.104 57);
+  --scifi-scan: 0.05;
+}
 /* Escada de baixo brilho do modo noturno por identidade (SPEC-72), igual nos dois temas: fundo
    preto e texto com um leve matiz da identidade, nunca mais claro que o #8f8f8f da SPEC-25
    (teto conferido no src/app/globals.test.ts, CA10).
@@ -520,10 +568,16 @@
     var(--v2-atmosphere) 3px 4px
   );
 }
-/* As peças da `eva` chegam num pedaço próprio, com o eva.css (src/components/eva/lazy.tsx). O
+[data-identity="scifi"] {
+  --v2-night-canvas: #000000;
+  --v2-night-foreground: oklch(0.64 0.06 145);
+  --v2-night-muted: oklch(0.575 0.05 145);
+  --v2-backdrop: radial-gradient(ellipse at 50% 0%, var(--v2-atmosphere) 0%, var(--v2-canvas) 70%);
+}
+/* As peças da `eva` e da `scifi` chegam num pedaço próprio, com a folha de cada uma (lazy.tsx). O
    carrossel fica escondido até ele chegar, para o HTML do servidor não aparecer sem estilo, e
-   aparece de qualquer jeito em 3 s. O eva.css desliga esta animação. */
-[data-identity="eva"] [aria-roledescription="carrossel"] {
+   aparece de qualquer jeito em 3 s. A folha desliga esta animação. */
+:is([data-identity="eva"], [data-identity="scifi"]) [aria-roledescription="carrossel"] {
   animation: eva-reveal 1ms 3s backwards;
 }
 /* Configurações e login: opacidade, e não visibilidade, para não tirar o foco do "Salvar" quando a

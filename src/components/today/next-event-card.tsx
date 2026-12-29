@@ -3,10 +3,11 @@
 import Link from "next/link";
 
 import { describeAgendaFailure } from "@/components/agenda/agenda-panel";
-import { useIsEva } from "@/components/cabine-v2/identity-context";
+import { useIsEva, useIsScifi } from "@/components/cabine-v2/identity-context";
 import { SourceStatus } from "@/components/runtime/source-status";
 import { useSource } from "@/components/runtime/use-source";
 import { EvaEventAlarm } from "@/components/eva/lazy";
+import { ScifiBadge, ScifiCard, ScifiEventAlarm, ScifiSkeleton } from "@/components/scifi/lazy";
 import { currentMonthInSaoPaulo, formatEventTime } from "@/lib/agenda/calendar";
 import { getAgendaSource } from "@/lib/agenda/source";
 import {
@@ -22,17 +23,14 @@ export function NextEventCard({ now }: { now: Date | null }) {
   const { refresh, ...snapshot } = useSource(getAgendaSource(month));
   const { data, error } = snapshot;
   const eva = useIsEva();
+  const scifi = useIsScifi();
 
   const failure = error ? describeAgendaFailure(error) : null;
   const result = now && data ? nextEvent(data.events, now) : null;
   const statusText = result ? formatEventStatus(result) : null;
 
-  return (
-    <section aria-label="Próximo compromisso" className={eva ? "eva-card" : TODAY_CARD_CLASS}>
-      <div className={eva ? "eva-card-head" : TODAY_CARD_HEADER_CLASS}>
-        <h3 className={eva ? "eva-card-title" : TODAY_CARD_TITLE_CLASS}>Próximo compromisso</h3>
-      </div>
-
+  const body = (
+    <>
       {result?.kind === "empty" && (
         <p className="text-sm text-v2-muted">
           {result.reason === "no-events" ? "Sem eventos hoje." : "Agenda encerrada por hoje."}
@@ -50,7 +48,15 @@ export function NextEventCard({ now }: { now: Date | null }) {
                 result.status === "all-day" ? { ...result.event, allDay: true } : result.event,
               )}
             </span>
-            {statusText && (
+            {statusText && scifi && (
+              <ScifiBadge
+                variant={result.status === "ongoing" ? "ACTIVE" : "OFFLINE"}
+                symbol={false}
+              >
+                {statusText}
+              </ScifiBadge>
+            )}
+            {statusText && !scifi && (
               <span
                 className={
                   eva
@@ -94,6 +100,28 @@ export function NextEventCard({ now }: { now: Date | null }) {
           </div>
         )}
       </div>
+    </>
+  );
+
+  if (scifi) {
+    return (
+      <ScifiCard
+        title="Próximo compromisso"
+        alarm={<ScifiEventAlarm events={data?.events} now={now} />}
+      >
+        {!data && !error && <ScifiSkeleton className="h-10" />}
+        {body}
+      </ScifiCard>
+    );
+  }
+
+  return (
+    <section aria-label="Próximo compromisso" className={eva ? "eva-card" : TODAY_CARD_CLASS}>
+      <div className={eva ? "eva-card-head" : TODAY_CARD_HEADER_CLASS}>
+        <h3 className={eva ? "eva-card-title" : TODAY_CARD_TITLE_CLASS}>Próximo compromisso</h3>
+      </div>
+
+      {body}
       {eva && <EvaEventAlarm events={data?.events} now={now} />}
     </section>
   );

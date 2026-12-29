@@ -1,0 +1,369 @@
+/* Identidade Sci-Fi (#130, ADR 0009): ponte entre os tokens --v2-* do Skopia e as variáveis --sf-*
+   das peças do scificn/ui, os efeitos do globals.css dele e o arranjo das telas. Só é baixado com a
+   identidade ativa (src/components/scifi/lazy.tsx). */
+[data-identity="scifi"] {
+  --sf-surface: var(--v2-surface);
+  --sf-surface-raised: var(--v2-surface-raised);
+  --sf-border: var(--v2-border);
+  --sf-text: var(--v2-foreground);
+  --sf-muted: var(--v2-muted);
+  --sf-green: var(--v2-accent);
+  --sf-on-green: var(--v2-on-accent);
+  --sf-amber: var(--scifi-warn);
+  --sf-red: var(--v2-danger);
+  --sf-on-red: var(--v2-on-danger);
+  --sf-glow-green:
+    0 0 8px color-mix(in srgb, var(--sf-green) 40%, transparent),
+    0 0 20px color-mix(in srgb, var(--sf-green) 20%, transparent);
+  --sf-glow-red:
+    0 0 8px color-mix(in srgb, var(--sf-red) 40%, transparent),
+    0 0 20px color-mix(in srgb, var(--sf-red) 20%, transparent);
+  --sf-text-glow-green:
+    0 0 6px color-mix(in srgb, var(--sf-green) 60%, transparent),
+    0 0 14px color-mix(in srgb, var(--sf-green) 33%, transparent);
+  --sf-text-glow-amber:
+    0 0 6px color-mix(in srgb, var(--sf-amber) 60%, transparent),
+    0 0 14px color-mix(in srgb, var(--sf-amber) 33%, transparent);
+  --sf-text-glow-red:
+    0 0 6px color-mix(in srgb, var(--sf-red) 60%, transparent),
+    0 0 14px color-mix(in srgb, var(--sf-red) 33%, transparent);
+  --sf-clip-sm: polygon(
+    6px 0%,
+    100% 0%,
+    100% calc(100% - 6px),
+    calc(100% - 6px) 100%,
+    0% 100%,
+    0% 6px
+  );
+  --sf-clip-md: polygon(
+    10px 0%,
+    100% 0%,
+    100% calc(100% - 10px),
+    calc(100% - 10px) 100%,
+    0% 100%,
+    0% 10px
+  );
+  --sf-clip-lg: polygon(
+    16px 0%,
+    100% 0%,
+    100% calc(100% - 16px),
+    calc(100% - 16px) 100%,
+    0% 100%,
+    0% 16px
+  );
+}
+/* No papel claro, nada brilha. */
+[data-identity="scifi"].light {
+  --sf-glow-green: 0 0 0 0 transparent;
+  --sf-glow-red: 0 0 0 0 transparent;
+  --sf-text-glow-green: none;
+  --sf-text-glow-amber: none;
+  --sf-text-glow-red: none;
+}
+/* Largura do texto igual em qualquer sistema: ver o eva.css. */
+[data-identity="scifi"] body {
+  text-rendering: geometricPrecision;
+}
+/* Com esta folha no lugar, o carrossel aparece (`eva-reveal` no globals.css). */
+[data-identity="scifi"] main [aria-roledescription="carrossel"] {
+  animation: none;
+}
+.sf-font {
+  font-family: var(--font-v2-scifi), ui-monospace, monospace;
+}
+
+/* ---- efeitos do kit ---- */
+.sf-scanlines::after {
+  position: absolute;
+  z-index: 10;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0 3px,
+    rgb(0 0 0 / var(--scifi-scan)) 3px 4px
+  );
+  content: "";
+  inset: 0;
+  pointer-events: none;
+}
+.sf-flicker {
+  animation: sf-flicker 8s infinite;
+}
+@keyframes sf-flicker {
+  0%,
+  89%,
+  91%,
+  93%,
+  95%,
+  100% {
+    opacity: 1;
+  }
+  90% {
+    opacity: 0.4;
+  }
+  92% {
+    opacity: 0.8;
+  }
+  94% {
+    opacity: 0.6;
+  }
+}
+.sf-blink {
+  animation: sf-blink 1s step-end infinite;
+}
+@keyframes sf-blink {
+  50% {
+    opacity: 0;
+  }
+}
+/* O `pulse-glow` do kit apaga o elemento até 60%; aqui quem pulsa é a borda, e o texto fica sempre
+   legível. */
+.sf-pulse,
+.sf-pulse-inset {
+  --sf-pulse: var(--sf-red);
+  animation: sf-pulse 2s ease-in-out infinite;
+}
+.sf-pulse-inset {
+  --sf-pulse: var(--sf-amber);
+  animation-name: sf-pulse-inset;
+}
+@keyframes sf-pulse {
+  50% {
+    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--sf-pulse) 60%, transparent);
+  }
+}
+@keyframes sf-pulse-inset {
+  50% {
+    box-shadow: inset 0 0 28px color-mix(in srgb, var(--sf-pulse) 55%, transparent);
+  }
+}
+.sf-skeleton {
+  animation: sf-dim 2s ease-in-out infinite;
+}
+@keyframes sf-dim {
+  50% {
+    opacity: 0.6;
+  }
+}
+.sf-spinner {
+  display: inline-block;
+  width: 1ch;
+  height: 1em;
+  color: var(--sf-green);
+  font-size: 2rem;
+  line-height: 1;
+  overflow: hidden;
+  text-shadow: var(--sf-text-glow-green);
+}
+.sf-spinner > span {
+  display: flex;
+  flex-direction: column;
+  animation: sf-spin 480ms steps(4) infinite;
+}
+@keyframes sf-spin {
+  to {
+    transform: translateY(-100%);
+  }
+}
+.sf-overlay {
+  background: color-mix(in srgb, var(--v2-canvas) 88%, transparent);
+}
+.sf-alarm.sf-pulse-inset {
+  --sf-pulse: var(--sf-green);
+  animation:
+    sf-glitch 300ms ease-in-out,
+    sf-pulse-inset 2s ease-in-out 300ms infinite;
+}
+@keyframes sf-glitch {
+  10% {
+    transform: translate(-2px, 1px);
+  }
+  20% {
+    transform: translate(2px, -1px);
+  }
+  30% {
+    transform: translate(-1px, 2px);
+  }
+  40% {
+    transform: translate(1px, -1px);
+  }
+  50% {
+    transform: translate(0);
+  }
+}
+[data-identity="scifi"] [data-panel] [data-kind="overdue"] {
+  animation: sf-dim 2s ease-in-out infinite;
+}
+/* Nada se move atrás do modo noturno nem em painel fora de vista: os dois deixam a área `inert`. */
+[data-identity="scifi"] [inert] :is(*, ::after) {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-identity="scifi"] body :is(*, ::after) {
+    animation: none !important;
+  }
+}
+
+/* ---- trilho e cabeçalho: mesmos elementos das outras identidades, vestidos por CSS ---- */
+[data-identity="scifi"] [data-panel] {
+  border: 1px solid transparent;
+  border-radius: 0;
+  outline-offset: -3px;
+}
+[data-identity="scifi"] [data-panel][aria-current="true"] {
+  border-color: var(--sf-green);
+  background: var(--sf-surface);
+  box-shadow: var(--sf-glow-green);
+}
+[data-identity="scifi"] [data-testid="rail-current-bar"] {
+  display: none;
+}
+[data-identity="scifi"] [data-testid="shell-brand"] {
+  font-family: var(--font-v2-scifi), ui-monospace, monospace;
+}
+[data-identity="scifi"] [data-testid="shell-brand"] > :nth-child(3) {
+  color: var(--sf-green);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-shadow: var(--sf-text-glow-green);
+  text-transform: uppercase;
+}
+
+/* ---- Hoje ---- */
+.scifi-digits {
+  display: block;
+  color: var(--sf-green);
+  font-family: var(--font-v2-scifi), ui-monospace, monospace;
+  font-weight: 700;
+  /* O espaço depois do último algarismo também encolhe; o recuo devolve o centro. */
+  padding-right: 0.03em;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  text-align: center;
+  text-shadow: var(--sf-text-glow-green);
+  white-space: nowrap;
+}
+.scifi-time {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+}
+.scifi-clock {
+  padding: 10px 14px 12px;
+  container-type: inline-size;
+}
+/* Cinco algarismos de 0,57em (0,6 menos o espaçamento): 33cqw deixa folga dos dois lados. */
+.scifi-clock > .scifi-digits {
+  font-size: min(33cqw, 38cqh, 192px);
+}
+.scifi-clocks {
+  display: grid;
+  gap: 8px;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+}
+.scifi-clocks:is([data-count="3"], [data-count="4"]) {
+  gap: 6px;
+}
+.scifi-cursor {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--sf-muted);
+  font:
+    500 13px/1 var(--font-v2-scifi),
+    monospace;
+}
+.scifi-cursor > span {
+  width: 8px;
+  height: 14px;
+  background: var(--sf-green);
+  box-shadow: var(--sf-glow-green);
+}
+.sf-event-alarm {
+  position: absolute;
+  z-index: 1;
+  height: 100%;
+  inset: 0;
+}
+
+/* ---- Produtividade ---- */
+.scifi-prod {
+  display: grid;
+  width: 100%;
+  max-width: 56rem;
+  height: 100%;
+  max-height: 26rem;
+  min-height: 0;
+  margin-inline: auto;
+  grid-template-areas: "dial tabs" "dial body" "dial foot";
+  grid-template-columns: minmax(0, 1fr) clamp(18rem, 45%, 24rem);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 8px 12px;
+}
+.scifi-prod-tabs {
+  z-index: 10;
+  grid-area: tabs;
+}
+.scifi-prod-panel {
+  display: grid;
+  min-height: 0;
+  outline: none;
+  grid-column: 1 / -1;
+  grid-row: 1 / -1;
+  grid-template-columns: subgrid;
+  grid-template-rows: subgrid;
+}
+.scifi-prod [data-testid="productivity-body"],
+.scifi-prod [data-testid="productivity-footer"] {
+  padding-inline: 0;
+}
+.scifi-dial {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  grid-area: dial;
+}
+.scifi-dial-body {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-evenly;
+  padding: 8px 14px;
+  container-type: size;
+}
+.scifi-dial-clock {
+  font-size: min(33cqw, 46cqh, 160px);
+}
+.scifi-dial-clock[data-long="true"] {
+  font-size: min(27cqw, 46cqh, 160px);
+}
+/* 28 caracteres de 0,6em na linha da barra, mais os três espaços. */
+.scifi-progress {
+  font-size: min(5.4cqw, 22px);
+}
+.scifi-option {
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.scifi-option > span {
+  color: inherit;
+  font-family: inherit;
+}
+@media (orientation: portrait) {
+  .scifi-prod {
+    max-height: 40rem;
+    grid-template-areas: "tabs" "dial" "body" "foot";
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    row-gap: 12px;
+  }
+}

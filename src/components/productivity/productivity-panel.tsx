@@ -4,8 +4,10 @@ import Link from "next/link";
 import { useCallback, useState } from "react";
 
 import { PANEL_FRAME_CLASS } from "@/components/carousel/panel-frame";
+import { useIsScifi } from "@/components/cabine-v2/identity-context";
 import { SourceStatus } from "@/components/runtime/source-status";
 import { useSource } from "@/components/runtime/use-source";
+import { ScifiSpinner } from "@/components/scifi/lazy";
 import { PRODUCTIVITY_EMPTY_CLASS, V2_GHOST_LINK_CLASS } from "@/lib/cabine-v2/classes";
 import { productivitySource } from "@/lib/productivity/source";
 import type { ProductivitySnapshot, TimerKind } from "@/lib/productivity/types";
@@ -61,6 +63,8 @@ export function ProductivityPanel() {
     pomodoro: useExpired(data ? endsAtMs(data.pomodoro) : null, offset, onExpire),
     timer: useExpired(data ? endsAtMs(data.timer) : null, offset, onExpire),
   };
+
+  const scifi = useIsScifi();
 
   const sessionEnded = snapshot.error instanceof UnauthorizedError;
 
@@ -142,6 +146,7 @@ export function ProductivityPanel() {
               </button>
             </div>
           )}
+          {scifi && !snapshot.error && <ScifiSpinner />}
           {footer}
         </div>
       )}

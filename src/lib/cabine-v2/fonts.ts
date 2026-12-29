@@ -3,6 +3,7 @@ import {
   Doto,
   Geist,
   Geist_Mono,
+  IBM_Plex_Mono,
   JetBrains_Mono,
   Share_Tech_Mono,
 } from "next/font/google";
@@ -119,6 +120,16 @@ const ShipporiMinchoEva = localFont({
 
 export const evaKanji = ShipporiMinchoEva;
 
+// Sci-Fi (#130): IBM Plex Mono, a fonte do scificn/ui, no display (700) e nos rótulos (500).
+// Monoespaçada, logo tabular. OFL.
+export const scifiDisplay = IBM_Plex_Mono({
+  subsets: ["latin"],
+  weight: ["500", "700"],
+  display: "swap",
+  preload: false,
+  variable: "--font-v2-scifi",
+});
+
 // Classes que declaram as variáveis de todas as identidades: aplicadas ao <html> no layout raiz.
 export const DISPLAY_FONT_VARIABLES = [
   precisionDisplay.variable,
@@ -131,4 +142,5 @@ export const DISPLAY_FONT_VARIABLES = [
   evaDisplay.variable,
   evaLabel.variable,
   evaKanji.variable,
+  scifiDisplay.variable,
 ].join(" ");

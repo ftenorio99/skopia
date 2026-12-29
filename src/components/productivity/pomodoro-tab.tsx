@@ -1,16 +1,11 @@
 "use client";
 
-import {
-  PRODUCTIVITY_OPTION_CLASS,
-  PRODUCTIVITY_PRIMARY_CLASS,
-  PRODUCTIVITY_SECONDARY_CLASS,
-} from "@/lib/cabine-v2/classes";
 import type { PomodoroDurations } from "@/lib/preferences/pomodoro-durations";
 import { unlockAudio } from "@/lib/productivity/alerts";
 import type { PomodoroAction, PomodoroMode, PomodoroView } from "@/lib/productivity/types";
 import { filledMarkers, sessionsLabel } from "@/lib/productivity/view";
 
-import { ControlGlyph } from "./control-icons";
+import { CommandButton, Options } from "./controls";
 import { ACTION_ERROR, CountdownDial } from "./countdown-display";
 import { ActionError, CommandsBody, DialLabel } from "./commands";
 
@@ -45,48 +40,33 @@ function Controls({
   if (status === "completed") {
     return (
       <>
-        <button
-          type="button"
-          disabled={disabled}
-          onClick={command("next-phase")}
-          className={PRODUCTIVITY_PRIMARY_CLASS}
-        >
-          <ControlGlyph icon="next" />
+        <CommandButton icon="next" primary disabled={disabled} onClick={command("next-phase")}>
           Próxima fase
-        </button>
-        <button
-          type="button"
-          disabled={disabled}
-          onClick={command("dismiss")}
-          className={PRODUCTIVITY_SECONDARY_CLASS}
-        >
-          <ControlGlyph icon="dismiss" />
+        </CommandButton>
+        <CommandButton icon="dismiss" disabled={disabled} onClick={command("dismiss")}>
           Dispensar
-        </button>
+        </CommandButton>
       </>
     );
   }
   const running = status === "running";
   return (
     <>
-      <button
-        type="button"
+      <CommandButton
+        icon={running ? "pause" : "play"}
+        primary={!running}
         disabled={disabled}
         onClick={command(running ? "pause" : "start")}
-        className={running ? PRODUCTIVITY_SECONDARY_CLASS : PRODUCTIVITY_PRIMARY_CLASS}
       >
-        <ControlGlyph icon={running ? "pause" : "play"} />
         {running ? "Pausar" : status === "paused" ? "Continuar" : "Iniciar"}
-      </button>
-      <button
-        type="button"
+      </CommandButton>
+      <CommandButton
+        icon="reset"
         disabled={disabled || status === "idle"}
         onClick={command("reset")}
-        className={PRODUCTIVITY_SECONDARY_CLASS}
       >
-        <ControlGlyph icon="reset" />
         Reiniciar
-      </button>
+      </CommandButton>
     </>
   );
 }
@@ -149,23 +129,23 @@ export function PomodoroTab({
 
       <CommandsBody>
         {status !== "completed" && (
-          <div role="group" aria-label="Fases do pomodoro" className="flex gap-1.5">
-            {MODES.map(({ mode, label, key }) => (
-              <button
-                key={mode}
-                type="button"
-                aria-pressed={view.mode === mode}
-                disabled={pending}
-                onClick={() => send({ kind: "pomodoro", action: "select-mode", mode })}
-                className={PRODUCTIVITY_OPTION_CLASS}
-              >
-                <span className="font-semibold whitespace-nowrap">{label}</span>
-                <span className="font-mono text-xs whitespace-nowrap text-v2-muted tabular-nums">
-                  {durations[key]} min
-                </span>
-              </button>
-            ))}
-          </div>
+          <Options
+            label="Fases do pomodoro"
+            value={view.mode}
+            disabled={pending}
+            onSelect={(mode) => send({ kind: "pomodoro", action: "select-mode", mode })}
+            options={MODES.map(({ mode, label, key }) => ({
+              value: mode,
+              content: (
+                <>
+                  <span className="font-semibold whitespace-nowrap">{label}</span>
+                  <span className="font-mono text-xs whitespace-nowrap text-v2-muted tabular-nums">
+                    {durations[key]} min
+                  </span>
+                </>
+              ),
+            }))}
+          />
         )}
         <div className="flex justify-center gap-2">
           <Controls status={status} disabled={pending} send={send} />

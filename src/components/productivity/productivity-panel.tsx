@@ -6,19 +6,14 @@ import { useCallback, useState } from "react";
 import { PANEL_FRAME_CLASS } from "@/components/carousel/panel-frame";
 import { SourceStatus } from "@/components/runtime/source-status";
 import { useSource } from "@/components/runtime/use-source";
-import {
-  PRODUCTIVITY_COMMANDS_CLASS,
-  PRODUCTIVITY_EMPTY_CLASS,
-  PRODUCTIVITY_TAB_ACTIVE_CLASS,
-  PRODUCTIVITY_TAB_INACTIVE_CLASS,
-  V2_GHOST_LINK_CLASS,
-} from "@/lib/cabine-v2/classes";
+import { PRODUCTIVITY_EMPTY_CLASS, V2_GHOST_LINK_CLASS } from "@/lib/cabine-v2/classes";
 import { productivitySource } from "@/lib/productivity/source";
 import type { ProductivitySnapshot, TimerKind } from "@/lib/productivity/types";
 import { endsAtMs } from "@/lib/productivity/view";
 import { UnauthorizedError } from "@/lib/runtime/fetch-json";
 
 import { TabSuffix } from "./countdown-display";
+import { ProductivityLayout } from "./productivity-layout";
 import { PomodoroTab } from "./pomodoro-tab";
 import { TimerTab } from "./timer-tab";
 import { useExpired } from "./use-countdown";
@@ -96,78 +91,43 @@ export function ProductivityPanel() {
     >
       <h2 className="sr-only">Produtividade</h2>
       {data ? (
-        // Paisagem: o mostrador à esquerda, na altura toda, e a coluna de comandos à direita
-        // (abas, opções e controles, barra de baixo). Retrato: abas, mostrador, comandos e
-        // barra empilhados. O `tabpanel` cobre a grade inteira como subgrade, para o mostrador
-        // e os comandos da aba irem cada um para a sua área (SPEC-68, docs/design.md "Painel
-        // Produtividade (Cabine v2)"); abas e barra ficam por cima dele.
-        <div
-          data-testid="productivity-layout"
-          className="mx-auto grid h-full max-h-104 min-h-0 w-full max-w-4xl grid-cols-[minmax(0,1fr)_clamp(18rem,45%,24rem)] grid-rows-[auto_minmax(0,1fr)_auto] gap-x-4 gap-y-2 [grid-template-areas:'dial_tabs'_'dial_body'_'dial_foot'] ambient:gap-x-6 portrait:max-h-160 portrait:grid-cols-1 portrait:grid-rows-[auto_minmax(0,1fr)_auto_auto] portrait:gap-y-3 portrait:[grid-template-areas:'tabs'_'dial'_'body'_'foot']"
+        <ProductivityLayout
+          tab={tab}
+          onTabChange={setTab}
+          tabs={TABS.map(({ id, label }) => ({
+            id,
+            label,
+            suffix: id !== tab && (
+              <TabSuffix
+                view={id === "pomodoro" ? data.pomodoro : data.timer}
+                clockOffsetMs={offset}
+                expired={expired[id]}
+              />
+            ),
+          }))}
+          footer={footer}
         >
-          <div
-            aria-hidden="true"
-            data-testid="productivity-commands"
-            className={`${PRODUCTIVITY_COMMANDS_CLASS} [grid-column:2] [grid-row:1/-1] portrait:[grid-column:1] portrait:[grid-row:3/5]`}
-          />
-          <div
-            role="tablist"
-            aria-label="Modos de produtividade"
-            className="relative z-10 flex min-w-0 gap-1.5 px-3 pt-3 [grid-area:tabs] portrait:p-0"
-          >
-            {TABS.map(({ id, label }) => {
-              const selected = id === tab;
-              const view = id === "pomodoro" ? data.pomodoro : data.timer;
-              return (
-                <button
-                  key={id}
-                  id={`productivity-tab-${id}`}
-                  type="button"
-                  role="tab"
-                  aria-selected={selected}
-                  aria-controls={`productivity-panel-${id}`}
-                  onClick={() => setTab(id)}
-                  className={
-                    selected ? PRODUCTIVITY_TAB_ACTIVE_CLASS : PRODUCTIVITY_TAB_INACTIVE_CLASS
-                  }
-                >
-                  {label}
-                  {!selected && (
-                    <TabSuffix view={view} clockOffsetMs={offset} expired={expired[id]} />
-                  )}
-                </button>
-              );
-            })}
-          </div>
-          <div
-            id={`productivity-panel-${tab}`}
-            role="tabpanel"
-            aria-labelledby={`productivity-tab-${tab}`}
-            className="grid min-h-0 grid-cols-subgrid grid-rows-subgrid [grid-column:1/-1] [grid-row:1/-1]"
-          >
-            {tab === "pomodoro" ? (
-              <PomodoroTab
-                view={data.pomodoro}
-                durations={data.durations}
-                clockOffsetMs={offset}
-                expired={expired.pomodoro}
-                pending={pending.pomodoro}
-                failed={failed.pomodoro}
-                send={send}
-              />
-            ) : (
-              <TimerTab
-                view={data.timer}
-                clockOffsetMs={offset}
-                expired={expired.timer}
-                pending={pending.timer}
-                failed={failed.timer}
-                send={send}
-              />
-            )}
-          </div>
-          {footer}
-        </div>
+          {tab === "pomodoro" ? (
+            <PomodoroTab
+              view={data.pomodoro}
+              durations={data.durations}
+              clockOffsetMs={offset}
+              expired={expired.pomodoro}
+              pending={pending.pomodoro}
+              failed={failed.pomodoro}
+              send={send}
+            />
+          ) : (
+            <TimerTab
+              view={data.timer}
+              clockOffsetMs={offset}
+              expired={expired.timer}
+              pending={pending.timer}
+              failed={failed.timer}
+              send={send}
+            />
+          )}
+        </ProductivityLayout>
       ) : (
         <div className="flex w-full flex-1 flex-col items-center justify-center gap-3">
           {snapshot.error && !sessionEnded && (

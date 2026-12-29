@@ -22,6 +22,8 @@ import {
 } from "@/lib/productivity/types";
 import { UnauthorizedError } from "@/lib/runtime/fetch-json";
 
+import { EvaCompletionAlarm, playEvaSfx } from "@/components/eva/lazy";
+
 import { ProductivityGlobalNotice } from "./productivity-global-notice";
 
 const MAX_CONFIRM_ATTEMPTS = 3;
@@ -55,6 +57,7 @@ export function ProductivityAlertObserver({
   nightModeActive,
   initialProductivity,
   onOpenProductivity,
+  takeover = false,
 }: {
   userId: string;
   alertsConfig: ProductivityAlertsConfig;
@@ -62,6 +65,9 @@ export function ProductivityAlertObserver({
   nightModeActive: boolean;
   initialProductivity?: ProductivityResponse;
   onOpenProductivity?: () => void;
+  // Na identidade Evangelion (SPEC-122), o aviso é o alarme de tela inteira, também com o painel
+  // Produtividade à vista.
+  takeover?: boolean;
 }) {
   const runtime = useRefreshRuntime();
   const [noticeKinds, setNoticeKinds] = useState<TimerKind[]>([]);
@@ -79,9 +85,13 @@ export function ProductivityAlertObserver({
   const isProductivityActiveRef = useRef(isProductivityActive);
   const nightModeActiveRef = useRef(nightModeActive);
   const alertsConfigRef = useRef(alertsConfig);
+  const takeoverRef = useRef(takeover);
+  useEffect(() => {
+    takeoverRef.current = takeover;
+  }, [takeover]);
   useEffect(() => {
     isProductivityActiveRef.current = isProductivityActive;
-    if (isProductivityActive) {
+    if (isProductivityActive && !takeoverRef.current) {
       queueMicrotask(() => setNoticeKinds([]));
     }
   }, [isProductivityActive]);
@@ -156,7 +166,10 @@ export function ProductivityAlertObserver({
       }
 
       if (completedToEmit.length > 0) {
-        if (!isProductivityActiveRef.current && !nightModeActiveRef.current) {
+        if (
+          (takeoverRef.current || !isProductivityActiveRef.current) &&
+          !nightModeActiveRef.current
+        ) {
           setNoticeKinds((current) => {
             const next = [...current];
             for (const item of completedToEmit) {
@@ -172,6 +185,7 @@ export function ProductivityAlertObserver({
               kind: item.kind,
               eventId: item.eventId,
               preferences: alertsConfigRef.current,
+              playSound: takeoverRef.current ? () => playEvaSfx("alert") : undefined,
             });
           });
         }
@@ -331,7 +345,20 @@ export function ProductivityAlertObserver({
     };
   }, [confirmWithServer, initialProductivity, processSnapshot, runtime, userId]);
 
-  if (isProductivityActive || nightModeActive) return null;
+  if (nightModeActive) return null;
+
+  if (takeover) {
+    return noticeKinds.length > 0 ? (
+      <EvaCompletionAlarm
+        kinds={noticeKinds}
+        sound={alertsConfig.alertMode === "visual-sound"}
+        onOpenPanel={isProductivityActive ? undefined : onOpenProductivity}
+        onDismiss={() => setNoticeKinds([])}
+      />
+    ) : null;
+  }
+
+  if (isProductivityActive) return null;
 
   return (
     <ProductivityGlobalNotice

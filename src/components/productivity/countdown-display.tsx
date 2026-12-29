@@ -2,6 +2,8 @@
 
 import type { ReactNode } from "react";
 
+import { useIsEva } from "@/components/cabine-v2/identity-context";
+import { EvaDial } from "@/components/eva/lazy";
 import { PRODUCTIVITY_DIAL_CLASS } from "@/lib/cabine-v2/classes";
 import type { CountdownView } from "@/lib/productivity/types";
 import { endsAtMs, formatClock, remainingFraction, stoppedSeconds } from "@/lib/productivity/view";
@@ -31,6 +33,17 @@ export function CountdownDial({
   const live = useCountdown(endsAtMs(view), clockOffsetMs);
   const seconds = expired ? 0 : (live ?? stoppedSeconds(view));
   const text = formatClock(seconds);
+  const eva = useIsEva();
+  if (eva) {
+    return (
+      <EvaDial
+        text={text}
+        fraction={remainingFraction(seconds, view.durationMs)}
+        label={label}
+        status={status}
+      />
+    );
+  }
   return (
     <div data-testid="productivity-dial" className={`${PRODUCTIVITY_DIAL_CLASS} [grid-area:dial]`}>
       <div className="relative aspect-square w-[min(100cqw,100cqh,360px)]">

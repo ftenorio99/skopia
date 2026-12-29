@@ -44,7 +44,7 @@ O skopia é um instrumento de mesa: um celular deitado em paisagem, lido de rela
 - **Escada de luminância:** a hierarquia entre superfícies vem só do brilho (fundo, cartão, controle, fio), nunca de sombra.
 - **Um sinal só:** a cor de destaque (`--accent`) marca só estado ativo e foco, nunca decoração. Uma tela usa um destaque por vez.
 - **Poucos controles, grandes:** até dois toques por ação, alvos de toque com pelo menos 44 px.
-- **Nada se mexe sozinho:** sem animação que não responda a uma ação do usuário.
+- **Nada se mexe sozinho:** sem animação que não responda a uma ação do usuário. Exceção: a identidade `eva` ([ADR 0009](adr/0009-componentes-por-identidade.md)).
 
 ## Cores
 
@@ -197,11 +197,12 @@ Contrato visual do Cabine v2 (PRD, F17 e F12; SPEC-63; ADR 0008). Ele convive co
 | Estação (#101) | `station` | escura, direta | quase preto, numeral grande e fino, sinal amarelo no item ativo |
 | Groove (#101) | `groove` | monocromo, gráfica | off-white e preto, numeral em matriz de pontos, fundo de sulcos de vinil, sinal vermelho |
 | Focus Dock (#103) | `dock` | neutra, discreta | o design system do Focus Dock: escada neutra de luminância (tema Cockpit) no escuro, papel quente (Paper Light) no claro, números em mono extralight, verde de sinal |
+| Evangelion (#122) | `eva` | console de comando | componentes do Evangelion UI: dígitos de 7 segmentos, placas de estado, medidor em células, alarmes que piscam, âmbar sobre preto ou papel |
 
 - As três da #101 são recriadas a partir dos design systems Relay, Frame 2 e Frame 3 do Pencil, só com tokens e CSS próprios (nenhuma imagem, logo ou ilustração dos arquivos). Elas herdam a expressão em cartões do `cockpit` (a variante `cockpit:` vale nas quatro), e o que muda vem dos tokens. Só o Relay muda forma de componente, pela variante `relay:` (`relay-visor`, `relay-key`, `relay-key-pressed` em `src/app/globals.css`).
 - A `dock` (#103) é portada do `DESIGN.md` e do `app/globals.css` do Focus Dock (`smart-desk-dock-ui`, commit `460dd40`), o painel que o skopia substitui: escuro = tema Cockpit (`0.07` / `0.13` / `0.2`), claro = Paper Light, raios de 16 e 14 px, fundo quase liso. O texto secundário (`0.55` no original), a borda e o vermelho foram clareados para passar no contraste da Cabine, e as superfícies claras ficam acima do papel (no original, abaixo) para as cores de ação passarem 4,5:1. Também herda a expressão em cartões do `cockpit`. Blue Hour, Warm Desk, as cores ciano e magenta e a Inter do Focus Dock ficaram de fora.
 
-- Uma identidade muda só a apresentação: nunca permissões, regras, dados, integrações nem o significado dos estados. A marca, a ordem de navegação, os controles essenciais e os nomes acessíveis são os mesmos nas três, sem três árvores de componentes.
+- Uma identidade muda só a apresentação: nunca permissões, regras, dados, integrações nem o significado dos estados. A marca, a ordem de navegação, os controles essenciais e os nomes acessíveis são os mesmos em todas, sem árvores de componentes por identidade. Exceção: a `eva` troca componentes de apresentação, nunca regras ou dados (ADR 0009, subseção "Evangelion").
 - A identidade vem do servidor (`user_preferences.identity`). Nula, vale `cockpit`; valor desconhecido também vale `cockpit` e entra no alerta de preferência inválida como "Identidade visual".
 - O tema claro/escuro continua independente da identidade: são seis paletas.
 - Trocar de identidade não reinicia sessão, timer nem reprodução.
@@ -317,6 +318,7 @@ O contraste mínimo é o da cor sobre o canvas ou o cartão. No escuro, o pior c
 | `station` | Geist | `next/font/google` | OFL (metadados da Google Fonts) | 200 | `latin` | — |
 | `groove` | Doto | `next/font/google` | OFL (metadados da Google Fonts) | 600 | `latin` | — |
 | `dock` | JetBrains Mono | `next/font/google`, variável própria (`--font-v2-dock`) | OFL (metadados da Google Fonts) | 200 | `latin` | — |
+| `eva` | Share Tech Mono | `next/font/google`, variável própria (`--font-v2-eva`) | OFL (metadados da Google Fonts) | 400 | `latin` | — |
 
 - **Glifos PT-BR:** o subconjunto `latin` cobre U+0000–00FF (á, ã, â, à, ç, é, ê, í, ó, õ, ô, ú, ü) nas três fontes.
 - **Carga:** `src/lib/cabine-v2/fonts.ts`, importado pelo layout raiz desde a #65 (o painel Hoje é a primeira tela de `/` com o display), que aplica as três variáveis ao `<html>`. As três têm `preload: false`: cada bloco `[data-identity]` só cita a própria família, e o navegador só baixa uma fonte quando renderiza texto com ela. Assim, o `/` baixa só a fonte da identidade ativa (que o relógio do modo noturno reaproveita desde a #72), o `/login` não baixa nenhuma, e `/settings` e `/cabine-v2` baixam as três (miniaturas e amostra). Conferido por e2e em `e2e/cabine-v2.spec.ts` (CA16 da SPEC-65). Os tamanhos acima são do arquivo `latin`; o navegador baixa os outros subconjuntos só se a página usar aqueles caracteres.
@@ -693,6 +695,31 @@ Um arquivo por componente, com teste ao lado, só com tokens `--v2-*` e as varia
 ### Design system gerado do código
 `make ds-tokens` grava `docs/design-system/tokens.json` a partir de `src/lib/cabine-v2/tokens.ts` (paletas e escada noturna, espelhos testados do `globals.css`): 15 tokens de cor × 6 temas, tipografia, espaçamento, raios por identidade e as medidas do shell. O `scripts/ds-tokens.test.ts` falha se o arquivo versionado não bater com o gerado. O design system é republicado a partir desse arquivo; ninguém edita token direto nele.
 
+## Evangelion (`eva`, #122)
+
+Identidade feita com os componentes do [Evangelion UI](https://www.ff.bio/ui/evangelion), tema Original, copiados para `src/components/evangelion/` (MIT). Decisão e limites no [ADR 0009](adr/0009-componentes-por-identidade.md). O kit só tem temas escuros: o claro ("papel de comando") é do skopia. A `eva` herda a expressão em cartões do `cockpit` nas telas que ainda não têm peças próprias.
+
+| Onde | Componente |
+| --- | --- |
+| Relógio do Hoje e contador da Produtividade | dígitos de 7 segmentos (`EvaSevenSeg`), decorativos, com o texto ao lado para leitor de tela |
+| Clima e outros fusos no Hoje | Stat Tile |
+| Tempo que falta na Produtividade | Meter em 24 células: verde, âmbar abaixo de 25%, vermelho abaixo de 10% |
+| Abas, opções e controles da Produtividade | Tabs, Segmented Control e Button do `@ui-sdk/react`, com o CSS do kit e alvos de 44 px |
+| Cabeçalho | kanji decorativo do painel e Status Plate com o pior estado entre as fontes dele |
+
+| Alarme | Efeito | Para |
+| --- | --- | --- |
+| Pomodoro ou timer concluído | Emergency em tela cheia, "CONCLUÍDO", no lugar do aviso global | em "Reconhecer", "Abrir" ou Esc; sem toque, fica aceso sem piscar depois de 30 s |
+| Compromisso começando | Alert Flash dentro do cartão | em 15 s |
+| Tarefa atrasada | placa "Atrasada" no Hoje e selo do trilho piscando, Hex Field em vermelho | quando não há mais atraso |
+| Fonte com erro ou sem acesso | Status Plate vermelha piscando no cabeçalho | quando a fonte volta |
+
+- **Ritmo:** compasso de 500 ms. Placas e selos piscam 1 vez por segundo e o Emergency, 2. O limite é 3.
+- **Pausas:** modo noturno, página oculta, painel fora de vista. Com "Reduzir movimento", aceso sem piscar.
+- **Hex Field:** canvas a 30 quadros por segundo atrás do relógio. As cores ficam em `src/components/evangelion/field-skin.ts` e passam 4,5:1 com os dígitos em qualquer combinação (`field-skin.test.ts`). Por isso os dígitos ficam em `--eva-digit`, o âmbar da identidade, com qualquer cor de ação.
+- **Fontes extras:** Barlow Condensed 700 nos rótulos (`--font-eva-label`) e Shippori Mincho B1 800 nos kanji (`--font-eva-kanji`), auto-hospedada em `src/lib/cabine-v2/fonts/` só com os caracteres de `src/components/eva/labels.ts` (12,8 KB). Caractere novo exige gerar o arquivo de novo. O texto corrido continua em Atkinson Hyperlegible.
+- **Som:** os sinais sintetizados do kit, uma vez por alarme, só com "Visual e som".
+
 ## Histórico
 
 - 2026-11-24: primeira versão (issue #6).
@@ -715,3 +742,4 @@ Um arquivo por componente, com teste ao lado, só com tokens `--v2-*` e as varia
 - 2026-12-10: painel Central de Atenção no Cabine v2 nas três identidades: resumo "Precisa de você" por categoria, filtros, itens como link para o GitHub e avisos de repositório sem acesso e lista cortada (issue #86).
 - 2026-12-10: Central de Atenção em Configurações escolhe os repositórios marcando a lista do que o token de leitura enxerga, com o campo de texto como reserva (issue #91).
 - 2026-12-11: fundação da Cabine v3: trilho lateral com o estado de cada painel, cabeçalho de 40 px, componentes compartilhados em `src/components/ui/` e tokens do design system gerados do código (issue #93).
+- 2026-12-29: identidade Evangelion, com componentes do Evangelion UI no trilho, no cabeçalho, no Hoje e na Produtividade, e alarmes que piscam (issue #122, ADR 0009).

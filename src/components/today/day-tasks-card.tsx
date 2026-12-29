@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 
+import { useIsEva } from "@/components/cabine-v2/identity-context";
 import { SourceStatus } from "@/components/runtime/source-status";
 import { useSource } from "@/components/runtime/use-source";
 import { describeTasksFailure } from "@/components/tasks/tasks-panel";
@@ -18,6 +19,7 @@ import { dayTasks } from "@/lib/today/day-tasks";
 export function DayTasksCard({ now }: { now: Date | null }) {
   const { refresh, ...snapshot } = useSource(tasksSource);
   const { data, error } = snapshot;
+  const eva = useIsEva();
 
   const failure = error ? describeTasksFailure(error) : null;
   const today = now ? todayInSaoPaulo(now) : null;
@@ -27,11 +29,17 @@ export function DayTasksCard({ now }: { now: Date | null }) {
   const detail = first && today ? taskDetailParts(first, today) : null;
 
   return (
-    <section aria-label="Tarefas do dia" className={TODAY_CARD_CLASS}>
-      <div className={TODAY_CARD_HEADER_CLASS}>
-        <h3 className={TODAY_CARD_TITLE_CLASS}>Tarefas do dia</h3>
+    <section aria-label="Tarefas do dia" className={eva ? "eva-card" : TODAY_CARD_CLASS}>
+      <div className={eva ? "eva-card-head" : TODAY_CARD_HEADER_CLASS}>
+        <h3 className={eva ? "eva-card-title" : TODAY_CARD_TITLE_CLASS}>Tarefas do dia</h3>
         {tasks && tasks.length > 0 && (
-          <span className="text-xs text-v2-muted tabular-nums precision:font-semibold precision:text-v2-accent">
+          <span
+            className={
+              eva
+                ? "eu-badge"
+                : "text-xs text-v2-muted tabular-nums precision:font-semibold precision:text-v2-accent"
+            }
+          >
             {tasks.length === 1 ? "1 tarefa" : `${tasks.length} tarefas`}
           </span>
         )}
@@ -49,7 +57,15 @@ export function DayTasksCard({ now }: { now: Date | null }) {
             </p>
             <p className="min-h-4 truncate text-xs text-v2-muted">
               {detail.mark && (
-                <span className="font-semibold text-v2-foreground">{detail.mark}</span>
+                <span
+                  className={
+                    eva && detail.mark === "Atrasada"
+                      ? "eva-overdue eva-blink"
+                      : "font-semibold text-v2-foreground"
+                  }
+                >
+                  {detail.mark}
+                </span>
               )}
               {detail.rest}
             </p>

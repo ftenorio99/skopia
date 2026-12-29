@@ -112,6 +112,10 @@ const TYPICAL_STATES: [string, StoredPreferences, boolean][] = [
   ["dock", { identity: "dock" }, false],
   ["tema-claro-dock", { theme: "light", identity: "dock" }, false],
   ["paisagem-dock", { identity: "dock" }, true],
+  // SPEC-122: a identidade Evangelion, nos dois temas e deitada.
+  ["eva", { identity: "eva" }, false],
+  ["tema-claro-eva", { theme: "light", identity: "eva" }, false],
+  ["paisagem-eva", { identity: "eva" }, true],
 ];
 
 for (const [state, preferences, rotate] of TYPICAL_STATES) {

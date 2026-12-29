@@ -3,8 +3,10 @@
 import Link from "next/link";
 
 import { describeAgendaFailure } from "@/components/agenda/agenda-panel";
+import { useIsEva } from "@/components/cabine-v2/identity-context";
 import { SourceStatus } from "@/components/runtime/source-status";
 import { useSource } from "@/components/runtime/use-source";
+import { EvaEventAlarm } from "@/components/eva/lazy";
 import { currentMonthInSaoPaulo, formatEventTime } from "@/lib/agenda/calendar";
 import { getAgendaSource } from "@/lib/agenda/source";
 import {
@@ -19,15 +21,16 @@ export function NextEventCard({ now }: { now: Date | null }) {
   const month = currentMonthInSaoPaulo(now ?? new Date());
   const { refresh, ...snapshot } = useSource(getAgendaSource(month));
   const { data, error } = snapshot;
+  const eva = useIsEva();
 
   const failure = error ? describeAgendaFailure(error) : null;
   const result = now && data ? nextEvent(data.events, now) : null;
   const statusText = result ? formatEventStatus(result) : null;
 
   return (
-    <section aria-label="Próximo compromisso" className={TODAY_CARD_CLASS}>
-      <div className={TODAY_CARD_HEADER_CLASS}>
-        <h3 className={TODAY_CARD_TITLE_CLASS}>Próximo compromisso</h3>
+    <section aria-label="Próximo compromisso" className={eva ? "eva-card" : TODAY_CARD_CLASS}>
+      <div className={eva ? "eva-card-head" : TODAY_CARD_HEADER_CLASS}>
+        <h3 className={eva ? "eva-card-title" : TODAY_CARD_TITLE_CLASS}>Próximo compromisso</h3>
       </div>
 
       {result?.kind === "empty" && (
@@ -50,8 +53,13 @@ export function NextEventCard({ now }: { now: Date | null }) {
             {statusText && (
               <span
                 className={
-                  result.status === "ongoing" ? "font-medium text-v2-accent" : "text-v2-muted"
+                  eva
+                    ? "eu-badge"
+                    : result.status === "ongoing"
+                      ? "font-medium text-v2-accent"
+                      : "text-v2-muted"
                 }
+                data-variant={eva && result.status === "ongoing" ? "mint" : undefined}
               >
                 {statusText}
               </span>
@@ -86,6 +94,7 @@ export function NextEventCard({ now }: { now: Date | null }) {
           </div>
         )}
       </div>
+      {eva && <EvaEventAlarm events={data?.events} now={now} />}
     </section>
   );
 }

@@ -1,0 +1,480 @@
+/* Identidade Evangelion (SPEC-122, ADR 0009): ponte entre os tokens --v2-* do Skopia e as variáveis
+   --eu-* do kit, alvos de 44 px e o arranjo das telas. Só é baixado com a identidade ativa
+   (src/components/eva/lazy.tsx). */
+@import "../evangelion/styles/evangelion.css";
+
+[data-identity="eva"] {
+  --eu-bg: var(--v2-canvas);
+  --eu-surface: var(--v2-surface);
+  --eu-surface-2: var(--v2-surface-raised);
+  --eu-accent: var(--v2-accent);
+  --eu-accent-ink: var(--v2-on-accent);
+  --eu-border: color-mix(in srgb, var(--v2-accent) 50%, var(--v2-canvas));
+  --eu-border-soft: color-mix(in srgb, var(--v2-accent) 24%, var(--v2-canvas));
+  --eu-ink: var(--v2-foreground);
+  --eu-muted: var(--v2-muted);
+  --eu-mint: var(--eva-ok);
+  --eu-alert: var(--v2-danger);
+  --eu-alert-lift: var(--v2-on-danger);
+  --eu-glow: 0 0 12px color-mix(in srgb, var(--v2-accent) 42%, transparent);
+  --eu-alert-glow: 0 0 14px color-mix(in srgb, var(--v2-danger) 55%, transparent);
+  --eu-beat: 500ms;
+  --eva-telop: var(--font-eva-label);
+  --eva-mono: var(--font-v2-eva);
+  --eva-mincho: var(--font-eva-kanji);
+  --eva-wide: var(--font-eva-label);
+  /* Os dígitos ficam no âmbar da identidade com qualquer cor de ação: é o que garante 4,5:1 sobre o
+     Hex Field (CA16). */
+  --cd-col: var(--eva-digit);
+  --eva-seg-off: color-mix(in srgb, var(--eva-digit) 9%, transparent);
+}
+[data-identity="eva"].light {
+  --eu-glow: none;
+  --eu-alert-glow: none;
+}
+[data-identity="eva"] .eu-sync-part {
+  --sy-frame: var(--eu-accent);
+  --sy-frame-soft: var(--eu-border-soft);
+  --sy-ink: var(--eu-ink);
+  --sy-muted: var(--eu-muted);
+  --sy-drift: var(--eu-accent);
+  --sy-out: var(--eu-alert);
+  --sy-out-ink: var(--eu-alert-lift);
+  --sy-mint: var(--eu-mint);
+  --sy-num: var(--font-v2-eva), monospace;
+}
+
+/* Com esta folha no lugar, o carrossel aparece (`eva-reveal` no globals.css). */
+[data-identity="eva"] main [aria-roledescription="carrossel"] {
+  animation: none;
+}
+
+/* ---- alarmes: todos no compasso do kit (500 ms aceso, 500 ms apagado, 1 por segundo) ---- */
+.eva-blink {
+  animation: eva-blink calc(var(--eu-beat) * 2) steps(1, end) infinite;
+}
+/* Apagado, sobra o contorno com o texto em vermelho: o rótulo nunca some. */
+@keyframes eva-blink {
+  50% {
+    background: transparent;
+    color: var(--v2-danger);
+  }
+}
+[data-identity="eva"] [data-panel] [data-kind="overdue"] {
+  animation: eva-blink-badge calc(var(--eu-beat) * 2) steps(1, end) infinite;
+}
+@keyframes eva-blink-badge {
+  50% {
+    opacity: 0.25;
+  }
+}
+/* Nada se move atrás do modo noturno nem em painel fora de vista: os dois deixam a área `inert`. */
+[data-identity="eva"] [inert] :is(.eva-blink, .eu-af *, [data-kind="overdue"]) {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .eva-blink,
+  [data-identity="eva"] [data-panel] [data-kind="overdue"] {
+    animation: none;
+  }
+}
+
+/* ---- trilho e cabeçalho: mesmos elementos das outras identidades, vestidos por CSS ---- */
+[data-identity="eva"] [data-testid="nav-rail"] {
+  background: var(--eu-surface);
+}
+[data-identity="eva"] [data-panel] {
+  border-radius: 0;
+  outline-offset: -3px;
+}
+[data-identity="eva"] [data-panel][aria-current="true"] {
+  background: var(--eu-accent);
+  color: var(--eu-accent-ink);
+}
+[data-identity="eva"] [data-panel][aria-current="true"]:focus-visible {
+  outline-color: var(--eu-ink);
+}
+[data-identity="eva"] [data-testid="rail-current-bar"] {
+  display: none;
+}
+/* Sobre o item atual (âmbar), o selo troca para a cor do texto do item. */
+[data-identity="eva"] [data-panel][aria-current="true"] [data-kind="overdue"] {
+  fill: var(--eu-accent-ink);
+}
+[data-identity="eva"] [data-panel][aria-current="true"] [data-kind="soon"],
+[data-identity="eva"] [data-panel][aria-current="true"] [data-kind="playing"] > span {
+  background: var(--eu-accent-ink);
+}
+[data-identity="eva"] [data-panel][aria-current="true"] [data-kind="progress"] circle {
+  stroke: var(--eu-accent-ink);
+}
+[data-identity="eva"] [data-testid="panel-header"] {
+  position: relative;
+}
+[data-identity="eva"] [data-testid="shell-brand"] {
+  align-items: center;
+  font-family: var(--eva-telop), sans-serif;
+  text-transform: uppercase;
+}
+[data-identity="eva"] [data-testid="shell-brand"] > :last-child {
+  color: var(--eu-accent);
+  font-size: 20px;
+  line-height: 1;
+  letter-spacing: 0.06em;
+}
+.eva-header-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.eva-kanji {
+  color: var(--eu-accent);
+  font:
+    800 20px/1 var(--eva-mincho),
+    serif;
+  transform: scaleX(0.8);
+  transform-origin: right;
+  white-space: nowrap;
+}
+
+/* Em retrato, o título do painel tem prioridade sobre o japonês da placa. */
+@media (max-width: 480px) {
+  .eva-header-status {
+    gap: 8px;
+  }
+  .eva-header-status [data-testid="eva-source-plate"] > [aria-hidden] {
+    display: none;
+  }
+}
+
+/* ---- Hoje ---- */
+.eva-time {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+}
+.eva-clock {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px 8px;
+  border: 2px solid var(--eu-accent);
+  background: var(--eu-bg);
+  overflow: hidden;
+}
+.eva-clock-field {
+  position: absolute;
+  inset: 0;
+}
+.eva-clock-time,
+.eva-clock-date {
+  position: relative;
+}
+.eva-clock-time {
+  display: block;
+}
+.eva-seg {
+  display: block;
+  width: 100%;
+  max-height: 40cqh;
+}
+.eva-seg .eu-7seg-on {
+  fill: var(--cd-col);
+}
+.eva-seg .eu-7seg-off {
+  fill: var(--eva-seg-off);
+}
+.eva-clock-date {
+  align-self: flex-start;
+  padding: 2px 6px;
+  background: var(--eu-bg);
+  color: var(--eu-muted);
+  font:
+    400 14px/1.2 var(--eva-mono),
+    monospace;
+  text-transform: uppercase;
+}
+.eva-time .eu-sync-ro {
+  height: 100%;
+  padding: 6px 10px;
+  border: 1.5px solid var(--eu-border);
+  background: var(--eu-surface);
+}
+.eva-time .eu-sync-ro-k {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+}
+.eva-time .eu-sync-ro-v b {
+  font-size: 24px;
+}
+.eva-clocks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.eva-clocks[data-count="1"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.eva-clocks:is([data-count="3"], [data-count="4"]) {
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 6px;
+}
+.eva-clocks:is([data-count="3"], [data-count="4"]) .eu-sync-ro {
+  padding-inline: 7px;
+}
+.eva-clocks:is([data-count="3"], [data-count="4"]) .eu-sync-ro-v b {
+  font-size: 20px;
+}
+.eva-time .eva-weather {
+  height: auto;
+}
+.eva-weather .eu-sync-ro-v {
+  gap: 12px;
+}
+.eva-weather .eu-sync-ro-v b {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.eva-weather .eu-sync-ro-v small {
+  overflow: hidden;
+  font:
+    400 15px/1 var(--eva-mono),
+    monospace;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.eva-weather-icon {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+}
+
+.eva-card {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 14px;
+  border: 1.5px solid var(--eu-border);
+  background: var(--eu-surface);
+  overflow: hidden;
+}
+.eva-card-head {
+  display: flex;
+  min-height: 24px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1.5px solid var(--eu-border-soft);
+}
+.eva-card-title {
+  color: var(--eu-accent);
+  font:
+    700 15px/1 var(--eva-telop),
+    sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.eva-card .eu-badge {
+  padding: 3px 7px;
+  font-size: 13px;
+}
+.eva-overdue {
+  display: inline-block;
+  padding: 2px 6px 1px;
+  border: 1.5px solid var(--eu-alert);
+  background: var(--eu-alert);
+  color: var(--eu-alert-lift);
+  font:
+    700 13px/1 var(--eva-telop),
+    sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* ---- Produtividade ---- */
+.eva-prod {
+  display: grid;
+  width: 100%;
+  max-width: 56rem;
+  height: 100%;
+  max-height: 26rem;
+  min-height: 0;
+  margin-inline: auto;
+  grid-template-areas: "dial tabs" "dial body" "dial foot";
+  grid-template-columns: minmax(0, 1fr) clamp(18rem, 45%, 24rem);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 8px 12px;
+}
+.eva-prod-commands {
+  grid-column: 2;
+  grid-row: 1 / -1;
+  border: 1.5px solid var(--eu-border);
+  background: var(--eu-surface);
+  pointer-events: none;
+}
+.eva-prod-tabs {
+  z-index: 10;
+  grid-area: tabs;
+  border: 1.5px solid var(--eu-border);
+}
+.eva-prod-tabs .eu-tab {
+  display: flex;
+  min-height: 44px;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.eva-prod-tabs .eu-tab:last-child {
+  border-right: 0;
+}
+.eva-prod-panel {
+  display: grid;
+  min-height: 0;
+  grid-column: 1 / -1;
+  grid-row: 1 / -1;
+  grid-template-columns: subgrid;
+  grid-template-rows: subgrid;
+}
+.eva-dial {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+  padding: 14px 16px;
+  grid-area: dial;
+  border: 2px solid var(--eu-accent);
+  background: var(--eu-bg);
+  container-type: size;
+}
+.eva-dial-head > p {
+  color: var(--eu-accent);
+  font:
+    700 22px/1 var(--eva-telop),
+    sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.eva-dial .eva-seg {
+  max-height: 46cqh;
+}
+.eva-dial .eu-mtr-cells {
+  height: 22px;
+}
+.eva-options {
+  display: flex;
+  flex-wrap: nowrap;
+}
+.eva-options .eu-seg-item {
+  display: flex;
+  min-width: 0;
+  min-height: 48px;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 4px 6px;
+  font-size: 15px;
+  text-transform: uppercase;
+}
+@media (orientation: landscape) and (max-width: 720px) {
+  .eva-options .eu-seg-item {
+    padding-inline: 2px;
+    font-size: 14px;
+    letter-spacing: 0.02em;
+  }
+}
+.eva-options .eu-seg-item > span {
+  color: inherit;
+  font-weight: inherit;
+}
+.eva-options .eu-seg-item[data-disabled],
+.eva-options .eu-seg-item:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.eva-command {
+  min-width: 56px;
+  height: 56px;
+  flex: 1 1 0;
+  font-size: 17px;
+}
+.eva-command[data-variant="primary"] {
+  min-width: 136px;
+  flex-grow: 1.4;
+}
+[data-identity="eva"] :is(.eu-btn, .eu-tab, .eu-seg-item):focus-visible {
+  outline: 3px solid var(--v2-focus);
+  outline-offset: 2px;
+}
+[data-identity="eva"] :is(.eu-tab, .eu-seg-item):focus-visible {
+  z-index: 1;
+  outline-color: var(--eu-ink);
+  outline-offset: -4px;
+}
+[data-identity="eva"]
+  :is(.eu-tab, .eu-seg-item):is([aria-selected="true"], [aria-checked="true"]):focus-visible {
+  outline-color: var(--eu-accent-ink);
+}
+@media (orientation: portrait) {
+  .eva-prod {
+    max-height: 40rem;
+    grid-template-areas: "tabs" "dial" "body" "foot";
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    row-gap: 12px;
+  }
+  .eva-prod-commands {
+    grid-column: 1;
+    grid-row: 3 / 5;
+  }
+}
+
+/* ---- alarme do compromisso, dentro do cartão ---- */
+.eva-event-alarm .eu-af-word {
+  text-transform: uppercase;
+}
+
+/* ---- alarme de conclusão: sempre escuro, nos dois temas ---- */
+[data-identity="eva"] .eu-emg .eu-btn {
+  min-height: 56px;
+  min-width: 132px;
+  font-size: 18px;
+}
+[data-identity="eva"] .eu-emg .eu-emg-ack {
+  border-color: #ff4a3d;
+  background: #ff4a3d;
+  color: #060405;
+}
+[data-identity="eva"] .eu-emg .eva-emg-open {
+  border-color: #ff6a55;
+  background: #120100;
+  color: #ff6a55;
+}
+[data-identity="eva"] .eu-emg .eu-btn:focus-visible {
+  outline-color: #fff;
+}
+.eu-emg .eu-emg-msg {
+  font-size: 16px;
+}
+.eu-emg .eu-emg-title {
+  font-size: 28px;
+}

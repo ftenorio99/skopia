@@ -1,0 +1,331 @@
+import { expect, test, type Locator, type Page } from "@playwright/test";
+
+import {
+  clearPreferences,
+  clearProductivity,
+  closeDb,
+  setPreferences,
+  setTimerRow,
+  type StoredPreferences,
+} from "./db";
+import { kairoEvent, kairoTask, resetKairo, setKairoState } from "./kairo";
+import { openMeteoForecast, resetOpenMeteo, setOpenMeteoState } from "./open-meteo";
+
+// Identidade Evangelion (SPEC-122): painéis Hoje e Produtividade com os componentes do kit,
+// alarmes que piscam, Hex Field e código carregado só com ela ativa.
+
+test.use({ timezoneId: "America/Sao_Paulo" });
+
+const MIN = 60_000;
+const NOW = new Date("2026-01-15T10:30:20-03:00");
+const VIEWPORTS = [
+  { width: 667, height: 375 },
+  { width: 844, height: 390 },
+  { width: 390, height: 844 },
+  { width: 1280, height: 800 },
+];
+const BRASILIA = {
+  name: "Brasília",
+  latitude: -15.79,
+  longitude: -47.88,
+  timeZone: "America/Sao_Paulo",
+};
+const CLOCKS = [
+  { timeZone: "America/New_York", label: "N".repeat(30) },
+  { timeZone: "Europe/London", label: "L".repeat(30) },
+  { timeZone: "Asia/Tokyo", label: "Tóquio" },
+  { timeZone: "Australia/Sydney", label: "Sydney" },
+];
+const OVERDUE = kairoTask("t1", { title: "Pagar fatura", dueDate: "2026-01-14" });
+const DUE_TODAY = kairoTask("t2", { title: "Enviar relatório", dueDate: "2026-01-15" });
+const event = (startTime: string, title = "Reunião") =>
+  kairoEvent("e1", {
+    title,
+    startDate: "2026-01-15",
+    endDate: "2026-01-15",
+    startTime,
+    endTime: "12:30",
+  });
+
+test.beforeEach(async () => {
+  await clearPreferences();
+  await clearProductivity();
+  await resetKairo();
+  await setOpenMeteoState({ forecasts: { "-15.79": openMeteoForecast() } });
+});
+
+test.afterAll(async () => {
+  await clearPreferences();
+  await clearProductivity();
+  await resetKairo();
+  await resetOpenMeteo();
+  await closeDb();
+});
+
+const region = (page: Page, name: string) => page.getByRole("region", { name, exact: true });
+const plate = (page: Page) => page.getByTestId("eva-source-plate");
+
+async function openToday(page: Page, preferences: StoredPreferences = {}, now = NOW) {
+  await setPreferences({ identity: "eva", weatherLocation: BRASILIA, ...preferences });
+  await page.clock.install({ time: now });
+  await page.goto("/");
+  await expect(plate(page)).not.toHaveAttribute("data-state", "loading");
+  await page.evaluate(() => document.fonts.ready);
+}
+
+async function openProductivity(page: Page, preferences: StoredPreferences = {}) {
+  await setPreferences({ identity: "eva", ...preferences });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ir para o painel Produtividade" }).click();
+  await expect(region(page, "Produtividade")).toBeInViewport({ ratio: 1 });
+  await expect(region(page, "Produtividade").getByRole("tablist")).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+}
+
+const animationOf = (locator: Locator) =>
+  locator.evaluate((element) => getComputedStyle(element).animationName);
+
+async function expectFits(page: Page, panel: Locator) {
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+  ).toBeLessThanOrEqual(0);
+  // Texto e números dentro do painel, que não rola.
+  expect(
+    await panel.evaluate((element) => {
+      const box = element.getBoundingClientRect();
+      return [...element.querySelectorAll("h2, h3, p, time, button, [role=tab], [role=radio]")]
+        .filter((item) => !item.closest(".sr-only"))
+        .map((item) => ({ text: item.textContent, rect: item.getBoundingClientRect() }))
+        .filter(
+          ({ rect }) =>
+            rect.width > 0 &&
+            (rect.left < box.left - 1 ||
+              rect.right > box.right + 1 ||
+              rect.top < box.top - 1 ||
+              rect.bottom > box.bottom + 1),
+        )
+        .map(({ text }) => text);
+    }),
+  ).toEqual([]);
+}
+
+for (const viewport of VIEWPORTS) {
+  test(`cabe em ${viewport.width}×${viewport.height}, com alvos de 44 px (CA6, CA9)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await setKairoState({
+      events: [event("10:45", "Reunião de planejamento ".repeat(9).slice(0, 200))],
+      tasks: [OVERDUE, DUE_TODAY],
+    });
+    await openToday(page, {
+      clocks: CLOCKS,
+      pomodoroDurations: { focus: 180, shortBreak: 5, longBreak: 15 },
+    });
+    await expectFits(page, region(page, "Hoje"));
+
+    await page.getByRole("button", { name: "Ir para o painel Produtividade" }).click();
+    const panel = region(page, "Produtividade");
+    await expect(panel).toBeInViewport({ ratio: 1 });
+    await page.clock.runFor(1000);
+    for (const tab of ["Pomodoro", "Timer"]) {
+      await panel.getByRole("tab", { name: tab }).click();
+      await expect(panel.getByTestId("productivity-clock")).toHaveText(
+        tab === "Timer" ? "05:00" : "180:00",
+      );
+      await expectFits(page, panel);
+      for (const target of await panel
+        .locator("button:visible, [role=tab]:visible, [role=radio]:visible")
+        .all()) {
+        const box = await target.boundingBox();
+        expect(box!.width, await target.innerText()).toBeGreaterThanOrEqual(44);
+        expect(box!.height, await target.innerText()).toBeGreaterThanOrEqual(44);
+      }
+    }
+  });
+}
+
+test("Hoje: mesmos nomes, dados e atalhos, com o relógio lido como texto (CA4)", async ({
+  page,
+}) => {
+  await setKairoState({ events: [event("10:45")], tasks: [OVERDUE, DUE_TODAY] });
+  await openToday(page, { clocks: CLOCKS.slice(2) });
+  const today = region(page, "Hoje");
+  await expect(today.getByTestId("today-clock-module").locator("time")).toHaveText("10:30");
+  await expect(today.getByTestId("eva-weather")).toContainText("Brasília");
+  await expect(today.getByRole("list", { name: "Relógios de outros fusos" })).toContainText(
+    "Tóquio22:30",
+  );
+  await expect(today.getByRole("region", { name: "Tarefas do dia" })).toContainText("2 tarefas");
+  const next = today.getByRole("region", { name: "Próximo compromisso" });
+  await expect(next).toContainText("Reunião");
+  // O kanji e a placa são decorativos: não entram na árvore de acessibilidade.
+  for (const id of ["eva-kanji", "eva-source-plate"]) {
+    await expect(page.getByTestId(id)).toHaveAttribute("aria-hidden", "true");
+  }
+});
+
+test("atraso: placa e selo piscam, a malha rompe; no modo noturno nada pisca (CA7)", async ({
+  page,
+}) => {
+  await setKairoState({ tasks: [OVERDUE] });
+  await openToday(page);
+  const label = page.locator(".eva-overdue");
+  await expect(label).toHaveText("Atrasada");
+  expect(await animationOf(label)).toBe("eva-blink");
+  const badge = page.locator('[data-panel] [data-kind="overdue"]');
+  expect(await animationOf(badge)).toBe("eva-blink-badge");
+  expect(await label.evaluate((element) => getComputedStyle(element).animationDuration)).toBe("1s");
+  await expect(page.locator(".eva-clock-field")).toHaveAttribute("data-mode", "breach");
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  expect(await animationOf(label)).toBe("none");
+  expect(await animationOf(badge)).toBe("none");
+});
+
+test("sem atraso, a malha fica em operação e nada pisca (CA7)", async ({ page }) => {
+  await setKairoState({ tasks: [DUE_TODAY] });
+  await openToday(page);
+  await expect(page.locator(".eva-clock-field")).toHaveAttribute("data-mode", "operation");
+  await expect(page.locator(".eva-blink")).toHaveCount(0);
+  await expect(plate(page)).toHaveAttribute("data-state", "ready");
+});
+
+test("falha da fonte: placa vermelha piscando no cabeçalho (CA7)", async ({ page }) => {
+  await setKairoState({ tasksStatus: 500 });
+  await openToday(page);
+  await expect(plate(page)).toHaveAttribute("data-state", "error");
+  await expect(plate(page)).toContainText("FALHA");
+  expect(await animationOf(plate(page))).toBe("eva-blink");
+});
+
+test("modo noturno: os alarmes de trás ficam parados (CA7, CA15)", async ({ page }) => {
+  await setKairoState({ tasks: [OVERDUE] });
+  await openToday(
+    page,
+    { nightMode: { enabled: true, start: "22:00", end: "06:00" } },
+    new Date("2026-01-15T22:30:00-03:00"),
+  );
+  await expect(region(page, "Modo noturno")).toBeVisible();
+  for (const locator of [
+    page.locator(".eva-blink").first(),
+    page.locator('[data-panel] [data-kind="overdue"]'),
+  ]) {
+    if ((await locator.count()) > 0) expect(await animationOf(locator)).toBe("none");
+  }
+});
+
+test("compromisso começando: alarme no cartão por 15 s (CA7)", async ({ page }) => {
+  await setKairoState({ events: [event("10:31")], tasks: [] });
+  await openToday(page);
+  const alarm = page.getByRole("alert", { name: "COMPROMISSO: Reunião" });
+  await expect(alarm).toHaveCount(0);
+  await page.clock.runFor(41_000);
+  await expect(alarm).toBeVisible();
+  await page.clock.runFor(15_000);
+  await expect(alarm).toHaveCount(0);
+});
+
+test("o contador tem a mesma largura com 00:00 e 11:11 (CA5)", async ({ page }) => {
+  await openToday(page, {}, new Date("2026-01-15T11:11:00-03:00"));
+  const width = () =>
+    page
+      .getByTestId("today-clock-module")
+      .getByTestId("seven-seg")
+      .evaluate((element) => element.getAttribute("viewBox"));
+  const ones = await width();
+  await page.clock.setSystemTime(new Date("2026-01-15T20:08:00-03:00"));
+  await page.clock.runFor(61_000);
+  await expect(page.getByTestId("today-clock-module").locator("time")).toHaveText(/^20:0/);
+  expect(await width()).toBe(ones);
+});
+
+test("Produtividade: abas pelas setas, modos e contagem (CA4)", async ({ page }) => {
+  await openProductivity(page);
+  const panel = region(page, "Produtividade");
+  await panel.getByRole("tab", { name: "Pomodoro" }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(panel.getByRole("tab", { name: "Timer" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(panel.getByRole("tab", { name: "Timer" })).toHaveAttribute("aria-selected", "true");
+  await expect(panel).toBeInViewport({ ratio: 1 });
+  await panel.getByRole("tab", { name: "Pomodoro" }).click();
+  await panel.getByRole("radio", { name: /Pausa curta/ }).click();
+  await expect(panel.getByTestId("productivity-clock")).toHaveText("05:00");
+  await panel.getByRole("button", { name: "Iniciar", exact: true }).click();
+  await expect(panel.getByRole("button", { name: "Pausar" })).toBeVisible();
+  await expect(panel.getByTestId("productivity-clock")).toHaveText(/^04:5\d$/);
+});
+
+for (const [close, where] of [
+  ["Reconhecer", "Hoje"],
+  ["Esc", "Produtividade"],
+  ["Abrir", "Hoje"],
+] as const) {
+  test(`conclusão no painel ${where}: tela cheia, foco preso, ${close} fecha (CA7, CA18)`, async ({
+    page,
+  }) => {
+    await setTimerRow({
+      kind: "pomodoro",
+      mode: "focus",
+      status: "running",
+      durationMs: 25 * MIN,
+      endsAt: new Date(Date.now() + 5000),
+      completedFocus: 1,
+    });
+    if (where === "Hoje") {
+      await setPreferences({ identity: "eva" });
+      await page.goto("/");
+    } else {
+      await openProductivity(page);
+    }
+    const alarm = page.getByRole("alertdialog", { name: "CONCLUÍDO" });
+    await expect(alarm).toBeVisible({ timeout: 15_000 });
+    await expect(alarm).toContainText("Pomodoro concluído");
+    const box = await alarm.boundingBox();
+    const viewport = page.viewportSize()!;
+    expect(box).toMatchObject({ x: 0, y: 0, ...viewport });
+    const acknowledge = alarm.getByRole("button", { name: "Reconhecer" });
+    await expect(acknowledge).toBeFocused();
+    for (let i = 0; i < 3; i++) {
+      await page.keyboard.press("Tab");
+      expect(
+        await page.evaluate(
+          () =>
+            document.activeElement === document.body ||
+            document.activeElement?.closest("[role=alertdialog]") !== null,
+        ),
+      ).toBe(true);
+    }
+    await page.keyboard.press("ArrowRight");
+    await expect(page.getByTestId("panel-header")).toContainText(where);
+
+    if (close === "Esc") await page.keyboard.press("Escape");
+    else await alarm.getByRole("button", { name: close }).click();
+    await expect(alarm).toHaveCount(0);
+    await expect(page.getByTestId("panel-header")).toContainText(
+      close === "Abrir" ? "Produtividade" : where,
+    );
+  });
+}
+
+// CA8: o kit e o @ui-sdk ficam num pedaço próprio, baixado só com a identidade ativa.
+test("o código do kit só é baixado na identidade Evangelion (CA8)", async ({ page }) => {
+  const bodies: Promise<string>[] = [];
+  page.on("response", (response) => {
+    if (/\/_next\/static\/.*\.(js|css)/.test(response.url())) {
+      bodies.push(response.text().catch(() => ""));
+    }
+  });
+  const kit = /eu-emg-wall|eu-seg-item|eva-clock-field|eu-sync-plate/;
+  for (const [identity, expected] of [
+    ["cockpit", false],
+    ["eva", true],
+  ] as const) {
+    bodies.length = 0;
+    await setPreferences({ identity });
+    await page.goto("/");
+    await page.waitForLoadState("networkidle");
+    expect(kit.test((await Promise.all(bodies)).join("\n")), identity).toBe(expected);
+  }
+});

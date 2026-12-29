@@ -13,6 +13,7 @@ type Rect = { x: number; y: number; width: number; height: number };
 
 const NOW = new Date("2026-01-15T10:30:00-03:00");
 const NO_SESSION = { cookies: [], origins: [] };
+// A `eva` tem telas próprias, conferidas em e2e/evangelion.spec.ts (SPEC-122).
 const IDENTITIES = [
   "precision",
   "ambient",

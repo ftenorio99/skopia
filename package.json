@@ -21,6 +21,8 @@
     "db:migrate": "tsx scripts/migrate.ts"
   },
   "dependencies": {
+    "@ui-sdk/core": "0.1.0-beta.24",
+    "@ui-sdk/react": "0.1.0-beta.24",
     "better-auth": "1.7.27",
     "drizzle-orm": "0.45.4",
     "next": "16.4.6",

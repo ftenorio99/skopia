@@ -4,15 +4,23 @@ import Link from "next/link";
 import { useState, type ComponentProps } from "react";
 
 import { GearIcon } from "@/components/cabine-v2/icons";
+import { IdentityProvider } from "@/components/cabine-v2/identity-context";
 import { useRailBadges } from "@/components/cabine-v2/use-rail-badges";
 import { Carousel, type Panel } from "@/components/carousel/carousel";
 import { clampIndex } from "@/components/carousel/carousel-state";
+import { EvaHeaderStatus } from "@/components/eva/lazy";
 import { NightModeLayer } from "@/components/night-mode/night-mode-layer";
 import { NightModePause } from "@/components/night-mode/night-mode-pause";
 import { useNightModeActive } from "@/components/night-mode/use-night-mode";
 import { ProductivityAlertObserver } from "@/components/productivity/productivity-alert-observer";
 import { PanelScope } from "@/components/runtime/panel-scope";
 import { RefreshRuntimeProvider } from "@/components/runtime/refresh-runtime-provider";
+import {
+  DEFAULT_IDENTITY,
+  DEFAULT_THEME,
+  type Identity,
+  type Theme,
+} from "@/lib/preferences/options";
 import { DEFAULT_NIGHT_MODE, type NightModeConfig } from "@/lib/preferences/night-mode";
 import {
   DEFAULT_PRODUCTIVITY_ALERTS,
@@ -37,6 +45,9 @@ type PanelDeckProps = {
   initialProductivity?: ProductivityResponse;
   // Repositórios da Central de Atenção, para o selo do trilho ler a mesma fonte do painel.
   attentionRepos?: readonly string[];
+  // Identidade e tema ativos: a `eva` troca componentes de apresentação (SPEC-122, ADR 0009).
+  identity?: Identity;
+  theme?: Theme;
 };
 
 // O carrossel com os selos do trilho (SPEC-93): fica dentro do provedor do runtime, que a leitura
@@ -60,6 +71,8 @@ export function PanelDeck({
   productivityAlerts = DEFAULT_PRODUCTIVITY_ALERTS,
   initialProductivity,
   attentionRepos = [],
+  identity = DEFAULT_IDENTITY,
+  theme = DEFAULT_THEME,
 }: PanelDeckProps) {
   const [index, setIndex] = useState(() => clampIndex(initialIndex, panels.length));
   const { active, now } = useNightModeActive(nightMode);
@@ -68,6 +81,16 @@ export function PanelDeck({
 
   const scoped = panels.map((panel, position) => ({
     ...panel,
+    status:
+      identity === "eva" ? (
+        <EvaHeaderStatus
+          panelId={panel.id}
+          attentionRepos={attentionRepos}
+          weatherLocation={weatherLocation}
+        />
+      ) : (
+        panel.status
+      ),
     content: (
       <PanelScope panelId={panel.id} current={position === index} nightModeActive={active}>
         {panel.content}
@@ -76,35 +99,45 @@ export function PanelDeck({
   }));
 
   return (
-    <RefreshRuntimeProvider userId={userId} paused={active}>
-      <NightModePause active={active} />
-      <DeckCarousel
-        attentionRepos={attentionRepos}
-        panels={scoped}
-        initialIndex={initialIndex}
-        activeIndex={index}
-        onIndexChange={setIndex}
-        keyboardEnabled={!active}
-        inactive={active}
-        actions={
-          active && now ? undefined : (
-            <Link href="/settings" aria-label="Configurações" className={SETTINGS_LINK_CLASS}>
-              <GearIcon />
-            </Link>
-          )
-        }
-      />
-      <ProductivityAlertObserver
-        userId={userId}
-        alertsConfig={productivityAlerts}
-        isProductivityActive={isProductivityActive}
-        nightModeActive={active}
-        initialProductivity={initialProductivity}
-        onOpenProductivity={productivityIndex >= 0 ? () => setIndex(productivityIndex) : undefined}
-      />
-      {active && now && (
-        <NightModeLayer now={now} weatherLocation={weatherLocation} userId={userId} />
-      )}
-    </RefreshRuntimeProvider>
+    <IdentityProvider
+      identity={identity}
+      theme={theme}
+      alertSound={productivityAlerts.alertMode === "visual-sound"}
+      userId={userId}
+    >
+      <RefreshRuntimeProvider userId={userId} paused={active}>
+        <NightModePause active={active} />
+        <DeckCarousel
+          attentionRepos={attentionRepos}
+          panels={scoped}
+          initialIndex={initialIndex}
+          activeIndex={index}
+          onIndexChange={setIndex}
+          keyboardEnabled={!active}
+          inactive={active}
+          actions={
+            active && now ? undefined : (
+              <Link href="/settings" aria-label="Configurações" className={SETTINGS_LINK_CLASS}>
+                <GearIcon />
+              </Link>
+            )
+          }
+        />
+        <ProductivityAlertObserver
+          userId={userId}
+          alertsConfig={productivityAlerts}
+          isProductivityActive={isProductivityActive}
+          nightModeActive={active}
+          initialProductivity={initialProductivity}
+          onOpenProductivity={
+            productivityIndex >= 0 ? () => setIndex(productivityIndex) : undefined
+          }
+          takeover={identity === "eva"}
+        />
+        {active && now && (
+          <NightModeLayer now={now} weatherLocation={weatherLocation} userId={userId} />
+        )}
+      </RefreshRuntimeProvider>
+    </IdentityProvider>
   );
 }

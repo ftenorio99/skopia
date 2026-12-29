@@ -26,6 +26,7 @@ const IDENTITIES = [
   "station",
   "groove",
   "dock",
+  "eva",
 ] as const;
 const VIEWPORTS = [
   { width: 667, height: 375 },

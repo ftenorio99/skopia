@@ -69,6 +69,8 @@ export default async function Home({
         productivityAlerts={preferences.productivityAlerts}
         initialProductivity={initialProductivity}
         attentionRepos={preferences.attentionRepos}
+        identity={preferences.identity}
+        theme={preferences.theme}
       />
     </main>
   );

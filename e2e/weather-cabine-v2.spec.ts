@@ -30,6 +30,7 @@ const IDENTITIES = [
   "station",
   "groove",
   "dock",
+  "eva",
 ] as const;
 const VIEWPORTS = [
   { width: 667, height: 375 },
@@ -45,6 +46,7 @@ const DISPLAY = {
   station: "Geist",
   groove: "Doto",
   dock: "JetBrains Mono",
+  eva: "Share Tech Mono",
 } as const;
 const BRASILIA = {
   name: "Brasília",

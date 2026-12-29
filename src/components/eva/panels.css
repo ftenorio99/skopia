@@ -304,6 +304,8 @@
   font-size: 14px;
 }
 .eva-map-label {
+  /* Sem arredondar a largura das letras: com hinting, o rótulo mais longo crescia 8 px e era cortado. */
+  text-rendering: geometricPrecision;
   line-height: 1.4;
   overflow: hidden;
   text-overflow: ellipsis;

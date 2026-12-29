@@ -748,12 +748,18 @@ Identidade feita com os componentes do [scificn/ui](https://www.scificn.dev/), p
 | Tarefas | Checkbox `[■]` decorativo no botão de concluir e na concluída (`ScifiTaskCheck`); etiquetas no desenho do Badge |
 | Resumo "Precisa de você" | Status Grid (`ScifiAttentionStatus`): o total no cabeçalho e uma linha por categoria, com o ponto vermelho na crítica. O Node Graph do kit ficou fora: escreve em 8 e 10 px |
 | Botões, filtros e listas da Agenda, das Tarefas e da Central de Atenção | os elementos das outras identidades, com o desenho do kit em `src/components/scifi/panels.css` |
+| Clima | Line Chart das máximas e mínimas (`ScifiForecastChart`), decorativo e sem os números dos eixos (9 px no kit); amplitude de cada dia em células, como o Progress |
+| Spotify | "Tocando" no desenho do Badge; progresso e volume em células; botões retos; capa com a quina cortada |
+| Espera do Mapa Windy | Terminal (`ScifiWindyTerminal`) atrás do mapa, vermelho se ele demorar |
+| Cartões e botões do Clima, do Spotify e do Mapa Windy | os elementos das outras identidades, com o desenho do kit em `src/components/scifi/panels-media.css` |
 | Cabeçalho | Badge decorativo com o pior estado entre as fontes do painel: Ativo, Buscando, Aviso, Crítico ou Inativo |
 
 | Movimento | Efeito | Para |
 | --- | --- | --- |
 | Relógio do Hoje | tremula uma vez a cada 8 s | nas pausas abaixo |
 | Cursor no fim de Tarefas do dia | pisca 1 vez por segundo | nas pausas abaixo |
+| Ponto de "Tocando" no Spotify | pisca 1 vez por segundo | na pausa e nas pausas abaixo |
+| Cursor do Terminal no Mapa Windy | pisca 1 vez por segundo | quando o mapa chega e nas pausas abaixo |
 | Pomodoro ou timer concluído | Dialog com tremor de 300 ms e borda pulsando, no lugar do aviso global | em "Reconhecer", "Abrir" ou Esc; sem toque, fica aceso sem pulsar depois de 30 s |
 | Compromisso começando | Alert dentro do cartão, pulsando | em 15 s |
 | Tarefa atrasada | etiqueta "Atrasada" no Hoje e selo do trilho pulsando | quando não há mais atraso |
@@ -793,3 +799,4 @@ Identidade feita com os componentes do [scificn/ui](https://www.scificn.dev/), p
 - 2026-12-29: Evangelion em Configurações, no login e nos diálogos do Spotify, com som de toque (issue #127).
 - 2026-12-29: identidade Sci-Fi, com componentes do scificn/ui no trilho, no cabeçalho, no Hoje e na Produtividade (issue #130, ADR 0009).
 - 2026-12-29: Sci-Fi na Agenda, nas Tarefas e na Central de Atenção: Checkbox, Status Grid e calendário em grade (issue #132).
+- 2026-12-29: Sci-Fi no Clima, no Spotify e no Mapa Windy: Line Chart, barras em células e Terminal na espera do mapa (issue #134).

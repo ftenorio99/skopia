@@ -7,6 +7,7 @@ export { Spinner as ScifiSpinner } from "@/components/scificn/spinner";
 export { ScifiCompletionAlarm } from "./completion-alarm";
 export { ScifiEventAlarm } from "./event-alarm";
 export { ScifiHeaderStatus } from "./header-status";
+export { ScifiForecastChart, ScifiWindyTerminal } from "./panels-media";
 export { ScifiAttentionStatus, ScifiTaskCheck } from "./panels";
 export {
   ScifiCommandButton,

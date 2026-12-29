@@ -10,6 +10,7 @@ import {
 import {
   clearPreferences,
   clearProductivity,
+  clearSpotify,
   closeDb,
   setPreferences,
   setTimerRow,
@@ -18,8 +19,10 @@ import {
 import { resetGitHub, setGitHubState } from "./github";
 import { kairoEvent, kairoTask, resetKairo, setKairoState } from "./kairo";
 import { openMeteoForecast, resetOpenMeteo, setOpenMeteoState } from "./open-meteo";
+import { connectThroughOAuth, resetFakeSpotify, setFakeSpotifyState } from "./spotify";
+import { resetWindy, setWindyState } from "./windy";
 
-// Identidade Sci-Fi (#130, #132): painéis com os componentes do scificn/ui, movimento do kit
+// Identidade Sci-Fi (#130, #132, #134): painéis com os componentes do scificn/ui, movimento do kit
 // e código carregado só com ela ativa.
 
 test.use({ timezoneId: "America/Sao_Paulo" });
@@ -351,14 +354,17 @@ const slide = (page: Page, name: string) => page.locator(`[aria-label$=" de 8: $
 
 async function openPanel(
   page: Page,
-  name: "Agenda" | "Tarefas" | "Atenção",
+  name: "Agenda" | "Tarefas" | "Atenção" | "Clima" | "Spotify" | "Mapa Windy",
   attentionRepos = ATTENTION_REPOS,
 ) {
   await setPreferences({ identity: "scifi", attentionRepos, weatherLocation: BRASILIA });
   await page.goto("/");
   await page.getByRole("button", { name: `Ir para o painel ${name}` }).click();
   await expect(slide(page, name)).toBeInViewport({ ratio: 1 });
-  await expect(badge(page)).not.toHaveAttribute("data-state", "loading");
+  // O Mapa Windy não tem fonte de dados, então fica sem a etiqueta de estado.
+  if (name !== "Mapa Windy") {
+    await expect(badge(page)).not.toHaveAttribute("data-state", "loading");
+  }
   await page.evaluate(() => document.fonts.ready);
 }
 
@@ -471,6 +477,76 @@ test("Agenda: dia selecionado com o texto de sempre, e hoje marcado (#132, CA1, 
   await expect(agenda.getByTestId("agenda-day-number")).toHaveText("20");
   await expect(agenda.locator('[data-date="2026-01-20"]')).toHaveAttribute("aria-pressed", "true");
   await expect(agenda.locator('[aria-current="date"]')).toHaveAttribute("data-date", "2026-01-15");
+});
+
+// Clima, Spotify e Mapa Windy (#134). O tamanho, os alvos e os piores casos na `scifi` estão nas
+// suítes de cada painel (`weather`, `spotify` e `windy-cabine-v2`).
+
+test("Clima: gráfico dos 5 dias decorativo, com os textos de sempre (#134, CA1, CA2)", async ({
+  page,
+}) => {
+  await openPanel(page, "Clima");
+  const weather = slide(page, "Clima");
+  await expect(weather.getByTestId("weather-temperature")).toHaveText("28°");
+  const chart = weather.getByTestId("scifi-forecast");
+  await expect(chart).toBeVisible();
+  await expect(chart).toHaveAttribute("aria-hidden", "true");
+  expect((await chart.boundingBox())!.height).toBeGreaterThanOrEqual(24);
+});
+
+test("Spotify: o ponto pisca só tocando, à vista e sem movimento reduzido (#134, CA1, CA5, CA6)", async ({
+  page,
+}) => {
+  await clearSpotify();
+  await resetFakeSpotify();
+  await openPanel(page, "Spotify");
+  const spotify = slide(page, "Spotify");
+  await connectThroughOAuth(page, spotify.getByRole("link", { name: "Conectar Spotify" }));
+  const state = spotify.getByTestId("spotify-state");
+  const dot = () =>
+    state.evaluate((element) => {
+      const { animationName, animationDuration } = getComputedStyle(element, "::before");
+      return animationName === "none" ? "none" : `${animationName} ${animationDuration}`;
+    });
+  await expect(state).toHaveText("Tocando");
+  await expect.poll(dot).toBe("sf-blink 1s");
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  expect(await dot()).toBe("none");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect.poll(dot).toBe("sf-blink 1s");
+  await page.getByRole("button", { name: "Ir para o painel Hoje" }).click();
+  await expect.poll(dot).toBe("none");
+
+  await setFakeSpotifyState({ isPlaying: false });
+  await openPanel(page, "Spotify");
+  await expect(state).toHaveText("Pausado");
+  expect(await dot()).toBe("none");
+  await clearSpotify();
+  await resetFakeSpotify();
+});
+
+test("Mapa Windy: terminal só até o mapa chegar (#134, CA1, CA5, CA6)", async ({ page }) => {
+  await page.clock.install();
+  await setWindyState({ hang: true });
+  await openPanel(page, "Mapa Windy");
+  const windy = slide(page, "Mapa Windy");
+  const terminal = windy.getByTestId("scifi-terminal");
+  const cursor = windy.getByTestId("scifi-terminal-cursor");
+  await expect(terminal).toHaveAttribute("data-status", "loading");
+  await expect(terminal).toHaveAttribute("aria-hidden", "true");
+  expect(await animationOf(cursor)).toBe("sf-blink");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  expect(await animationOf(cursor)).toBe("none");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.clock.runFor(16_000);
+  await expect(terminal).toHaveAttribute("data-status", "timeout");
+  await expect(terminal).toContainText("sem resposta");
+
+  await resetWindy();
+  await windy.getByRole("button", { name: "Tentar novamente" }).click();
+  await expect(windy.getByRole("status")).toHaveCount(0);
+  await expect(terminal).toHaveCount(0);
 });
 
 test("o código do kit só é baixado na identidade Sci-Fi (CA9)", async ({ page }) => {

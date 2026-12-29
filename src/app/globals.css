@@ -11,7 +11,7 @@
 /* SPEC-101, SPEC-103, SPEC-122 e #130: Relay, Estação, Groove, Focus Dock, Evangelion e Sci-Fi herdam a expressão em cartões do Cockpit (borda, superfície,
    raio do token), por isso `cockpit:` também vale nelas; o que muda entre as quatro vem dos
    tokens de cada uma. */
-@custom-variant cockpit (&:where([data-identity="cockpit"], [data-identity="cockpit"] *, [data-identity="relay"], [data-identity="relay"] *, [data-identity="station"], [data-identity="station"] *, [data-identity="groove"], [data-identity="groove"] *, [data-identity="dock"], [data-identity="dock"] *, [data-identity="eva"], [data-identity="eva"] *, [data-identity="scifi"], [data-identity="scifi"] *, [data-identity="cosmic"], [data-identity="cosmic"] *));
+@custom-variant cockpit (&:where([data-identity="cockpit"], [data-identity="cockpit"] *, [data-identity="relay"], [data-identity="relay"] *, [data-identity="station"], [data-identity="station"] *, [data-identity="groove"], [data-identity="groove"] *, [data-identity="dock"], [data-identity="dock"] *, [data-identity="eva"], [data-identity="eva"] *, [data-identity="scifi"], [data-identity="scifi"] *, [data-identity="cosmic"], [data-identity="cosmic"] *, [data-identity="glass"], [data-identity="glass"] *));
 /* SPEC-101: só o `relay:` muda forma de componente (teclas e visor); `station:` e `groove:`
    existem para ajustes pontuais e mudam o resto só por token. */
 @custom-variant relay (&:where([data-identity="relay"], [data-identity="relay"] *));
@@ -539,6 +539,49 @@
   --v2-font-display: var(--font-v2-cosmic, ui-sans-serif), ui-sans-serif, sans-serif;
   --cosmic-warn: oklch(0.441 0.102 61);
 }
+/* Glass (#140): vidro sobre luzes, do shadcn-glass-ui (Apache 2.0). Escuro = o tema `glass` do kit com vidro
+   fumê, para o texto passar no contraste; claro = o `light` dele, com os tons de texto escurecidos. O canvas e
+   a atmosfera são as cores sem a folha da identidade; o fundo de luzes fica em src/components/glass/glass.css. */
+[data-identity="glass"].dark {
+  --v2-canvas: oklch(0.208 0.042 265);
+  --v2-surface: oklch(0.16 0.05 290 / 0.68);
+  --v2-surface-raised: oklch(1 0 0 / 0.12);
+  --v2-control: oklch(1 0 0 / 0.08);
+  --v2-border: oklch(1 0 0 / 0.18);
+  --v2-foreground: oklch(0.98 0.005 293);
+  --v2-muted: oklch(0.87 0.03 300);
+  --v2-accent: oklch(0.795 0.103 293);
+  --v2-on-accent: oklch(0.208 0.042 265);
+  --v2-danger: oklch(0.81 0.105 11);
+  --v2-on-danger: oklch(0.208 0.042 265);
+  --v2-atmosphere: oklch(0.25 0.08 303);
+  --v2-radius-card: 20px;
+  --v2-radius-control: 14px;
+  --v2-display-weight: 600;
+  --v2-display-tracking: -0.03em;
+  --v2-focus: var(--v2-accent);
+  --v2-font-display: var(--font-v2-glass, ui-sans-serif), ui-sans-serif, sans-serif;
+}
+[data-identity="glass"].light {
+  --v2-canvas: oklch(0.968 0.007 247);
+  --v2-surface: oklch(1 0 0 / 0.64);
+  --v2-surface-raised: oklch(1 0 0 / 0.85);
+  --v2-control: oklch(1 0 0 / 0.7);
+  --v2-border: oklch(0.929 0.013 255);
+  --v2-foreground: oklch(0.279 0.041 260);
+  --v2-muted: oklch(0.446 0.043 257);
+  --v2-accent: oklch(0.475 0.17 293);
+  --v2-on-accent: oklch(1 0 0);
+  --v2-danger: oklch(0.485 0.191 15);
+  --v2-on-danger: oklch(1 0 0);
+  --v2-atmosphere: oklch(0.942 0.02 270);
+  --v2-radius-card: 20px;
+  --v2-radius-control: 14px;
+  --v2-display-weight: 600;
+  --v2-display-tracking: -0.03em;
+  --v2-focus: var(--v2-accent);
+  --v2-font-display: var(--font-v2-glass, ui-sans-serif), ui-sans-serif, sans-serif;
+}
 /* Escada de baixo brilho do modo noturno por identidade (SPEC-72), igual nos dois temas: fundo
    preto e texto com um leve matiz da identidade, nunca mais claro que o #8f8f8f da SPEC-25
    (teto conferido no src/app/globals.test.ts, CA10).
@@ -627,16 +670,33 @@
     repeating-linear-gradient(0deg, var(--v2-atmosphere) 0 1px, transparent 1px 24px),
     repeating-linear-gradient(90deg, var(--v2-atmosphere) 0 1px, var(--v2-canvas) 1px 24px);
 }
-/* As peças da `eva`, da `scifi` e da `cosmic` chegam num pedaço próprio, com a folha de cada uma (kit.tsx). O
+[data-identity="glass"] {
+  --v2-night-canvas: #000000;
+  --v2-night-foreground: oklch(0.64 0.05 300);
+  --v2-night-muted: oklch(0.575 0.045 300);
+  --v2-backdrop: linear-gradient(135deg, var(--v2-canvas), var(--v2-atmosphere), var(--v2-canvas));
+}
+/* As peças da `eva`, da `scifi`, da `cosmic` e da `glass` chegam num pedaço próprio, com a folha de cada uma (kit.tsx). O
    carrossel fica escondido até ele chegar, para o HTML do servidor não aparecer sem estilo, e
    aparece de qualquer jeito em 3 s. A folha desliga esta animação. */
-:is([data-identity="eva"], [data-identity="scifi"], [data-identity="cosmic"])
+:is(
+    [data-identity="eva"],
+    [data-identity="scifi"],
+    [data-identity="cosmic"],
+    [data-identity="glass"]
+  )
   [aria-roledescription="carrossel"] {
   animation: eva-reveal 1ms 3s backwards;
 }
 /* Configurações e login: opacidade, e não visibilidade, para não tirar o foco do "Salvar" quando a
    pessoa acaba de escolher uma destas identidades. */
-html:is([data-identity="eva"], [data-identity="scifi"], [data-identity="cosmic"]) main:has(form) {
+html:is(
+    [data-identity="eva"],
+    [data-identity="scifi"],
+    [data-identity="cosmic"],
+    [data-identity="glass"]
+  )
+  main:has(form) {
   animation: eva-forms-reveal 1ms 3s backwards;
 }
 @keyframes eva-forms-reveal {

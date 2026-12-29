@@ -1,0 +1,378 @@
+/* Identidade Glass (#140, ADR 0009): ponte entre os tokens --v2-* do Skopia e as variáveis das peças do
+   shadcn-glass-ui, o fundo de luzes e o arranjo das telas. Só é baixado com a identidade ativa
+   (src/components/cabine-v2/kit.tsx). O src/components/glass/glass.test.tsx mede o contraste sobre as luzes. */
+[data-identity="glass"].dark {
+  --bg-from: oklch(0.208 0.042 265);
+  --bg-via: oklch(0.38 0.15 303);
+  --bg-to: oklch(0.208 0.042 265);
+  --orb-1: oklch(0.5 0.18 303 / 0.35);
+  --orb-2: oklch(0.48 0.16 255 / 0.35);
+  --orb-3: oklch(0.48 0.17 354 / 0.25);
+  --orb-4: oklch(0.48 0.1 195 / 0.25);
+  --card-strong-bg: var(--v2-surface);
+  --card-shine: oklch(1 0 0 / 0.4);
+  --alert-bg: oklch(0.21 0.06 290);
+  --modal-bg: oklch(0.16 0.05 290 / 0.84);
+  --modal-overlay: oklch(0 0 0 / 0.45);
+  --btn-from: oklch(0.558 0.182 303);
+  --btn-to: oklch(0.541 0.175 293);
+  --btn-text: oklch(1 0 0);
+  --progress-track: oklch(1 0 0 / 0.14);
+  --status-online: oklch(0.765 0.147 163);
+  --status-away: oklch(0.879 0.15 91);
+  --glow-primary: 0 0 18px color-mix(in oklab, var(--btn-from) 60%, transparent);
+  --glow-neutral: 0 4px 15px oklch(0 0 0 / 0.25);
+}
+[data-identity="glass"].light {
+  --bg-from: oklch(0.968 0.007 247);
+  --bg-via: oklch(0.968 0.007 247);
+  --bg-to: oklch(0.968 0.007 247);
+  --orb-1: oklch(0.707 0.143 250 / 0.2);
+  --orb-2: oklch(0.714 0.138 291 / 0.15);
+  --orb-3: oklch(0.789 0.118 195 / 0.15);
+  --orb-4: oklch(0.541 0.175 293 / 0.1);
+  --card-strong-bg: oklch(1 0 0 / 0.72);
+  --card-shine: oklch(1 0 0);
+  --alert-bg: oklch(0.985 0.005 290);
+  --modal-bg: oklch(1 0 0 / 0.86);
+  --modal-overlay: oklch(0.279 0.041 260 / 0.3);
+  --btn-from: oklch(0.541 0.175 293);
+  --btn-to: oklch(0.496 0.174 303);
+  --btn-text: oklch(1 0 0);
+  --progress-track: oklch(0.541 0.175 293 / 0.14);
+  --status-online: oklch(0.432 0.1 166);
+  --status-away: oklch(0.473 0.137 46);
+  --glow-primary: 0 0 14px color-mix(in oklab, var(--btn-from) 35%, transparent);
+  --glow-neutral: 0 4px 12px oklch(0 0 0 / 0.08);
+}
+[data-identity="glass"] {
+  --card-medium-bg: var(--v2-surface);
+  --card-border: var(--v2-border);
+  --text-primary: var(--v2-foreground);
+  --progress-from: var(--btn-from);
+  --progress-to: var(--v2-accent);
+}
+/* Com uma cor de ação escolhida, o botão principal a segue: o degradê se afasta da cor do texto. */
+[data-identity="glass"].dark:not([data-accent-choice="identity"]) {
+  --btn-from: color-mix(in oklab, var(--v2-accent), white 14%);
+  --btn-to: var(--v2-accent);
+  --btn-text: var(--v2-on-accent);
+}
+[data-identity="glass"].light:not([data-accent-choice="identity"]) {
+  --btn-from: var(--v2-accent);
+  --btn-to: color-mix(in oklab, var(--v2-accent), black 14%);
+  --btn-text: var(--v2-on-accent);
+}
+/* Largura do texto igual em qualquer sistema: ver o eva.css. `isolation`: o fundo de luzes, em z-index -1,
+   fica sobre a cor do body. */
+[data-identity="glass"] body {
+  isolation: isolate;
+  text-rendering: geometricPrecision;
+}
+
+/* ---- fundo ---- */
+html[data-identity="glass"] main:has([aria-roledescription="carrossel"]) {
+  background: none;
+}
+/* Configurações e login ainda não têm peças: tudo sobre uma folha de vidro só. */
+html[data-identity="glass"] main:has(form) {
+  background: var(--v2-surface);
+}
+[data-identity="glass"] body:has([aria-roledescription="carrossel"][inert]) .gl-orb,
+[data-identity="glass"] body:has([role="alertdialog"], [role="dialog"], dialog[open]) .gl-orb {
+  animation-play-state: paused;
+}
+/* Com esta folha no lugar, o carrossel e as páginas aparecem (`eva-reveal` no globals.css). */
+[data-identity="glass"] main [aria-roledescription="carrossel"],
+html[data-identity="glass"] main:has(form) {
+  animation: none;
+}
+/* Nada se move atrás do modo noturno nem em painel fora de vista: os dois deixam a área `inert`. */
+[data-identity="glass"] [inert] :is(*, ::before, ::after) {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-identity="glass"] body :is(*, ::before, ::after) {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+/* Painéis que ainda não têm peças (etapas 2 e 3): uma folha de vidro atrás do conteúdo, porque as cores de ação
+   não passam no contraste direto sobre as luzes. Os cartões de dentro são só um véu, para o vidro não dobrar. */
+[data-identity="glass"]
+  [aria-roledescription="painel"]:not([aria-label$=": Hoje"], [aria-label$=": Produtividade"]) {
+  --v2-surface: var(--v2-control);
+  position: relative;
+  isolation: isolate;
+}
+[data-identity="glass"]
+  [aria-roledescription="painel"]:not(
+    [aria-label$=": Hoje"],
+    [aria-label$=": Produtividade"]
+  )::before {
+  position: absolute;
+  z-index: -1;
+  top: calc(var(--shell-inset-top) - 4px);
+  right: calc(var(--shell-inset-right) - 8px);
+  bottom: calc(var(--shell-inset-bottom) - 4px);
+  left: calc(var(--shell-inset-left) - 4px);
+  border: 1px solid var(--card-border);
+  border-top-color: var(--card-shine);
+  border-radius: 20px;
+  background: var(--card-medium-bg);
+  content: "";
+}
+
+/* ---- trilho e cabeçalho ---- */
+[data-identity="glass"] [data-testid="nav-rail"] {
+  border-top: 1px solid var(--card-border);
+  background: var(--card-medium-bg);
+}
+@media (width >= 600px) {
+  [data-identity="glass"] [data-testid="nav-rail"] {
+    border-top: 0;
+    border-right: 1px solid var(--card-border);
+  }
+}
+[data-identity="glass"] [data-panel] {
+  border-radius: var(--v2-radius-control);
+  outline-offset: -3px;
+}
+/* Item atual: o botão de ícone em degradê do kit. Os selos trocam para a cor do texto dele. */
+[data-identity="glass"] [data-panel][aria-current="true"] {
+  --v2-accent: var(--btn-text);
+  --v2-danger: var(--btn-text);
+  --v2-on-danger: var(--btn-to);
+  background: linear-gradient(135deg, var(--btn-from), var(--btn-to));
+  box-shadow: var(--glow-primary);
+}
+[data-identity="glass"] [data-testid="rail-current-bar"] {
+  display: none;
+}
+[data-identity="glass"] [data-testid="shell-brand"] {
+  font-family: var(--v2-font-display);
+}
+.glass-source {
+  display: flex;
+  align-items: center;
+  color: var(--v2-foreground);
+  font: 600 12px/16px var(--v2-font-display);
+  gap: 7px;
+  white-space: nowrap;
+}
+
+/* ---- Hoje ---- */
+.glass-time {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+}
+.glass-hero {
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  container-type: inline-size;
+}
+.glass-clock,
+.glass-dial-clock {
+  color: var(--v2-foreground);
+  font-family: var(--v2-font-display);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  white-space: nowrap;
+}
+.glass-clock {
+  display: block;
+  font-size: min(33cqw, 36cqh, 192px);
+}
+.glass-date {
+  margin-top: 6px;
+  color: var(--v2-muted);
+  font-size: 15px;
+  line-height: 20px;
+  text-align: center;
+}
+.glass-date::first-letter {
+  text-transform: uppercase;
+}
+.glass-clocks {
+  display: grid;
+  gap: 8px;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+}
+.glass-tile {
+  padding: 8px 14px;
+}
+.glass-tile-label {
+  overflow: hidden;
+  color: var(--v2-muted);
+  font-size: 12px;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.glass-tile-value {
+  font: 600 20px/24px var(--v2-font-display);
+  font-variant-numeric: tabular-nums;
+}
+.glass-clocks:is([data-count="3"], [data-count="4"]) .glass-tile {
+  padding-inline: 8px;
+}
+.glass-clocks:is([data-count="3"], [data-count="4"]) .glass-tile-value {
+  font-size: 17px;
+}
+.glass-weather {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+.glass-weather-now {
+  min-width: 0;
+  flex: 1;
+}
+.glass-weather-range {
+  flex: none;
+  color: var(--v2-muted);
+  font-size: 13px;
+  line-height: 18px;
+  text-align: right;
+}
+.glass-weather-range [data-tone="warn"] {
+  color: var(--status-away);
+}
+.glass-weather-range [data-tone="danger"] {
+  color: var(--v2-danger);
+}
+.glass-skeleton-icon {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: 11px;
+}
+/* Clima sem local ou indisponível: o texto e o erro também ficam sobre vidro. */
+.glass-time > div:not(.gl-card) {
+  height: auto;
+  min-height: 44px;
+  padding-inline: 14px;
+  border: 1px solid var(--card-border);
+  border-radius: var(--v2-radius-control);
+  background: var(--card-medium-bg);
+}
+.glass-block {
+  gap: 6px;
+}
+.glass-block-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.glass-block-loading {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+}
+.glass-event-alarm {
+  position: absolute;
+  z-index: 1;
+  inset: -1px;
+}
+
+/* ---- Produtividade ---- */
+.glass-prod {
+  display: grid;
+  width: 100%;
+  max-width: 56rem;
+  height: 100%;
+  max-height: 26rem;
+  min-height: 0;
+  margin-inline: auto;
+  grid-template-areas: "dial tabs" "dial body" "dial foot";
+  grid-template-columns: minmax(0, 1fr) clamp(18rem, 47%, 24rem);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 8px 12px;
+}
+.glass-prod-tabs {
+  z-index: 10;
+  grid-area: tabs;
+}
+.glass-prod-panel {
+  display: grid;
+  min-height: 0;
+  outline: none;
+  grid-column: 1 / -1;
+  grid-row: 1 / -1;
+  grid-template-columns: subgrid;
+  grid-template-rows: subgrid;
+}
+.glass-prod [data-testid="productivity-body"] {
+  padding-inline: 0;
+}
+.glass-prod [data-testid="productivity-body"] > [role="alert"],
+[data-identity="glass"] [data-testid="productivity-footer"] {
+  padding: 4px 14px;
+  border: 1px solid var(--card-border);
+  border-radius: var(--v2-radius-control);
+  background: var(--card-medium-bg);
+}
+.glass-prod [data-testid="productivity-footer"] {
+  width: fit-content;
+  justify-self: end;
+}
+.glass-dial {
+  min-height: 0;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  container-type: size;
+  grid-area: dial;
+}
+.glass-dial-ring {
+  --ring: min(100cqw, 100cqh, 360px);
+  --step-size: clamp(18px, calc(var(--ring) * 0.08), 26px);
+  position: relative;
+  width: var(--ring);
+  height: var(--ring);
+}
+.glass-dial-body {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--ring) * 0.02);
+  inset: 0;
+  text-align: center;
+}
+.glass-dial-clock {
+  font-size: calc(var(--ring) * 0.24);
+}
+.glass-dial-clock[data-long="true"] {
+  font-size: calc(var(--ring) * 0.2);
+}
+/* As marcas das sessões em cima do texto, para caber no círculo. */
+.glass-dial div:has(> .gl-stepper) {
+  flex-direction: column;
+  gap: 4px;
+}
+.glass-loader {
+  width: min(100%, 18rem);
+  align-items: center;
+  gap: 14px;
+}
+@media (orientation: portrait) {
+  .glass-prod {
+    max-height: 40rem;
+    grid-template-areas: "tabs" "dial" "body" "foot";
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    row-gap: 12px;
+  }
+}

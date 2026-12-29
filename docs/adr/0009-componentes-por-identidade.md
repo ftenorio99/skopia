@@ -1,6 +1,6 @@
 # ADR 0009: componentes de apresentação próprios na identidade Evangelion
 
-**Status:** aceito · **Data:** 2026-12-29 · **Origem:** issue #122, estendido pela #130 e pela #138
+**Status:** aceito · **Data:** 2026-12-29 · **Origem:** issue #122, estendido pela #130, pela #138 e pela #140
 
 ## Contexto
 Até aqui, uma identidade do Cabine v2 só trocava tokens e variantes de CSS: o `docs/design.md` proibia árvores de componentes por identidade e movimento sem ação do usuário. O usuário pediu uma identidade feita com os componentes do [Evangelion UI](https://www.ff.bio/ui/evangelion/docs/installation) (dígitos de 7 segmentos, placas de estado, medidor em células, alarmes), com os alarmes piscando e "todas as suas especificidades". Tokens não chegam lá: o kit é código React próprio, copiado para o projeto, sobre a biblioteca `@ui-sdk/react`.
@@ -47,3 +47,13 @@ A `cosmic` é a terceira identidade com componentes próprios, com as mesmas reg
 - **Bibliotecas:** `@left4code/svg-renderer`, que desenha as molduras no tamanho de cada peça, e `@zag-js/react`, `@zag-js/tabs` e `@zag-js/dialog`, em versão exata.
 - **Movimento:** as entradas do kit entram na exceção de "Nada se mexe sozinho", só na `cosmic`: tocam uma vez, quando o painel aparece. O `blinky` do kit apaga três vezes em 0,5 s e foi alongado para 1,4 s, para caber em 3 piscadas por segundo.
 - **Numerais:** a Orbitron não tem algarismos tabulares. Cada um vai numa célula de largura fixa (`CosmicDigits`), e o leitor de tela lê o texto inteiro.
+
+## Extensão: identidade Glass (#140, 2026-12-29)
+A `glass` é a quarta identidade com componentes próprios, com as mesmas regras e os mesmos limites:
+
+- **Kit:** [shadcn-glass-ui](https://github.com/Artyhoo/shadcn-glass-ui-library) (commit `32d7625`, de Artyhoo) em `src/components/glass-ui/`; as peças do skopia em `src/components/glass/`. Só os arquivos usados: o pacote do npm traria `recharts`, `framer-motion`, `cmdk` e outras dependências sem uso, e as folhas globais dele redefinem raios e desfoques do Tailwind. Nenhuma dependência nova: abas e diálogo usam o Radix que já está no projeto.
+- **Licença:** o arquivo `LICENSE` do repositório é Apache 2.0, e o README, o `package.json` e o npm dizem MIT. Vale a mais exigente, a Apache; o `LICENSE.txt` da pasta registra a divergência.
+- **Registro:** ganhou a peça opcional `SessionSteps`, as marcas das sessões do pomodoro.
+- **Fundo:** a peça `Page`, no layout raiz, desenha o fundo de luzes atrás de todas as telas. `--v2-canvas` e `--v2-atmosphere` continuam sendo as cores para quando a folha da identidade não chegou, e um teste próprio mede o texto sobre as luzes.
+- **Movimento:** as luzes entram na exceção de "Nada se mexe sozinho", só na `glass`. São degradês que só mudam de `transform`, sem `filter`. Se pesarem no iPhone 8, ficam paradas.
+- **Semântica:** o Segmented Control e o Stepper do kit se anunciam como abas sem painel. O primeiro virou um grupo de rádios, como na `eva`; o segundo, marcas decorativas ao lado do texto "N sessões", para a árvore de acessibilidade ser a das outras identidades.

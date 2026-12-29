@@ -1,0 +1,411 @@
+import { expect, test, type Locator, type Page } from "@playwright/test";
+
+import {
+  clearPreferences,
+  clearProductivity,
+  closeDb,
+  setPreferences,
+  setTimerRow,
+  type StoredPreferences,
+} from "./db";
+import { kairoEvent, kairoTask, resetKairo, setKairoState } from "./kairo";
+import { openMeteoForecast, resetOpenMeteo, setOpenMeteoState } from "./open-meteo";
+
+// Identidade Glass (#140): telas com os componentes do shadcn-glass-ui, fundo de luzes, movimento do kit e
+// código carregado só com ela ativa.
+
+test.use({ timezoneId: "America/Sao_Paulo" });
+
+const MIN = 60_000;
+const NOW = new Date("2026-01-15T10:30:20-03:00");
+const VIEWPORTS = [
+  { width: 667, height: 375 },
+  { width: 844, height: 390 },
+  { width: 390, height: 844 },
+  { width: 1280, height: 800 },
+];
+const BRASILIA = {
+  name: "Brasília",
+  latitude: -15.79,
+  longitude: -47.88,
+  timeZone: "America/Sao_Paulo",
+};
+const CLOCKS = [
+  { timeZone: "America/New_York", label: "N".repeat(30) },
+  { timeZone: "Europe/London", label: "L".repeat(30) },
+  { timeZone: "Asia/Tokyo", label: "Tóquio" },
+  { timeZone: "Australia/Sydney", label: "Sydney" },
+];
+const OVERDUE = kairoTask("t1", { title: "Pagar fatura", dueDate: "2026-01-14" });
+const DUE_TODAY = kairoTask("t2", { title: "Enviar relatório", dueDate: "2026-01-15" });
+const event = (startTime: string, title = "Reunião") =>
+  kairoEvent("e1", {
+    title,
+    startDate: "2026-01-15",
+    endDate: "2026-01-15",
+    startTime,
+    endTime: "12:30",
+  });
+
+test.beforeEach(async () => {
+  await clearPreferences();
+  await clearProductivity();
+  await resetKairo();
+  await setOpenMeteoState({ forecasts: { "-15.79": openMeteoForecast() } });
+});
+
+test.afterAll(async () => {
+  await clearPreferences();
+  await clearProductivity();
+  await resetKairo();
+  await resetOpenMeteo();
+  await closeDb();
+});
+
+const region = (page: Page, name: string) => page.getByRole("region", { name, exact: true });
+const source = (page: Page) => page.getByTestId("glass-source-status");
+const animationOf = (locator: Locator) =>
+  locator.evaluate((element) => getComputedStyle(element).animationName);
+
+async function openToday(page: Page, preferences: StoredPreferences = {}, now = NOW) {
+  await setPreferences({ identity: "glass", weatherLocation: BRASILIA, ...preferences });
+  await page.clock.install({ time: now });
+  await page.goto("/");
+  await expect(source(page)).not.toHaveAttribute("data-state", "loading");
+  await page.evaluate(() => document.fonts.ready);
+}
+
+async function openProductivity(page: Page) {
+  await setPreferences({ identity: "glass" });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ir para o painel Produtividade" }).click();
+  const panel = region(page, "Produtividade");
+  await expect(panel).toBeInViewport({ ratio: 1 });
+  await expect(panel.getByRole("tablist")).toBeVisible();
+  return panel;
+}
+
+// Texto e controles dentro do painel, que não rola, e nenhum texto abaixo de 10 px (CA6, CA10).
+async function expectFits(page: Page, panel: Locator) {
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+  ).toBeLessThanOrEqual(0);
+  const problems = await panel.evaluate((element) => {
+    const box = element.getBoundingClientRect();
+    return [...element.querySelectorAll("h3, p, time, button, span, li, [role=tab]")]
+      .filter((item) => !item.closest(".sr-only") && item.textContent?.trim())
+      .flatMap((item) => {
+        const rect = item.getBoundingClientRect();
+        if (rect.width === 0) return [];
+        const out =
+          rect.left < box.left - 1 ||
+          rect.right > box.right + 1 ||
+          rect.top < box.top - 1 ||
+          rect.bottom > box.bottom + 1;
+        const small = parseFloat(getComputedStyle(item).fontSize) < 10;
+        // Fora da moldura mais próxima.
+        const frame = item.closest(".gl-card")?.getBoundingClientRect();
+        const cut = frame && (rect.bottom > frame.bottom + 1 || rect.right > frame.right + 1);
+        return out || small || cut ? [`${item.textContent} ${out} ${small} ${cut}`] : [];
+      });
+  });
+  expect(problems).toEqual([]);
+}
+
+for (const viewport of VIEWPORTS) {
+  test(`cabe em ${viewport.width}×${viewport.height}, com alvos de 44 px (CA5, CA6, CA10)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await setKairoState({
+      events: [event("10:45", "Reunião de planejamento ".repeat(9).slice(0, 200))],
+      tasks: [OVERDUE, DUE_TODAY],
+    });
+    await openToday(page, {
+      clocks: CLOCKS,
+      pomodoroDurations: { focus: 180, shortBreak: 5, longBreak: 15 },
+    });
+    await expectFits(page, region(page, "Hoje"));
+
+    await page.getByRole("button", { name: "Ir para o painel Produtividade" }).click();
+    const panel = region(page, "Produtividade");
+    await expect(panel).toBeInViewport({ ratio: 1 });
+    await page.clock.runFor(1000);
+    for (const tab of ["Pomodoro", "Timer"]) {
+      await panel.getByRole("tab", { name: tab }).click();
+      const clock = panel.getByTestId("productivity-clock");
+      await expect(clock).toHaveText(tab === "Timer" ? "05:00" : "180:00");
+      expect(await clock.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+      await expectFits(page, panel);
+      for (const target of await panel.locator("button:visible, label:visible").all()) {
+        const box = await target.boundingBox();
+        expect(box!.width, await target.innerText()).toBeGreaterThanOrEqual(44);
+        expect(box!.height, await target.innerText()).toBeGreaterThanOrEqual(44);
+        // Rótulo inteiro dentro do botão.
+        expect(
+          await target.evaluate((el) => el.scrollWidth - el.clientWidth),
+          await target.innerText(),
+        ).toBeLessThanOrEqual(0);
+      }
+    }
+  });
+}
+
+test("Hoje: mesmos nomes, dados e avisos das outras identidades, nos componentes do kit (CA3, CA4)", async ({
+  page,
+}) => {
+  await setKairoState({ events: [event("10:45")], tasks: [OVERDUE, DUE_TODAY] });
+  await openToday(page, { clocks: CLOCKS.slice(2) });
+  const today = region(page, "Hoje");
+  await expect(today.getByTestId("today-clock-module").locator("time")).toHaveText("10:30");
+  await expect(today.getByTestId("glass-weather")).toContainText("Brasília");
+  await expect(today.getByRole("list", { name: "Relógios de outros fusos" })).toContainText(
+    "Tóquio22:30",
+  );
+  await expect(today.getByRole("region", { name: "Tarefas do dia" })).toContainText("2 tarefas");
+  await expect(today.getByRole("region", { name: "Próximo compromisso" })).toContainText("Reunião");
+  await expect(today.locator("[data-slot=card]")).toHaveCount(6);
+  await expect(source(page)).toHaveAttribute("aria-hidden", "true");
+  await expect(source(page)).toHaveText("Ao vivo");
+  await expect(page.getByTestId("glass-background")).toHaveAttribute("aria-hidden", "true");
+});
+
+test("nenhum cartão, trilho nem cabeçalho tem desfoque (CA9)", async ({ page }) => {
+  await openToday(page);
+  expect(
+    await page.evaluate(
+      () =>
+        [...document.querySelectorAll("*")].filter((element) => {
+          const { backdropFilter, filter } = getComputedStyle(element);
+          return backdropFilter !== "none" || filter !== "none";
+        }).length,
+    ),
+  ).toBe(0);
+});
+
+const running = (page: Page) =>
+  page.evaluate(
+    () => document.getAnimations().filter((item) => item.playState === "running").length,
+  );
+const orbs = (page: Page) => page.locator(".gl-orb");
+
+test("luzes flutuam atrás do carrossel, e os cartões entram uma vez por visita (CA7)", async ({
+  page,
+}) => {
+  await openToday(page);
+  await expect(orbs(page)).toHaveCount(4);
+  const orb = await orbs(page)
+    .first()
+    .evaluate((element) => {
+      const { animationName, animationDuration, animationPlayState } = getComputedStyle(element);
+      return [animationName, animationDuration, animationPlayState];
+    });
+  expect(orb).toEqual(["gl-orb-float", "8s", "running"]);
+  // O fundo fica atrás de tudo e não recebe toque.
+  expect(
+    await page.evaluate(() => document.elementFromPoint(400, 40)?.closest(".gl-bg") ?? null),
+  ).toBeNull();
+  const card = page.getByTestId("today-clock-module");
+  const entrance = await card.evaluate((element) => {
+    const { animationName, animationDuration, animationIterationCount } = getComputedStyle(element);
+    return [animationName, animationDuration, animationIterationCount];
+  });
+  expect(entrance).toEqual(["gl-fade-in", "0.5s", "1"]);
+  await page.getByRole("button", { name: "Ir para o painel Agenda" }).click();
+  await expect.poll(() => animationOf(card)).toBe("none");
+  await page.getByRole("button", { name: "Ir para o painel Hoje" }).click();
+  await expect.poll(() => animationOf(card)).toBe("gl-fade-in");
+});
+
+test("movimento reduzido: nada se move (CA8)", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await setKairoState({ tasks: [OVERDUE] });
+  await openToday(page);
+  await expect(page.getByTestId("glass-tag-overdue")).toBeVisible();
+  expect(await running(page)).toBe(0);
+  await page.getByRole("button", { name: "Ir para o painel Produtividade" }).click();
+  await expect(page.getByTestId("shell-brand")).toHaveText(/Produtividade$/);
+  expect(await running(page)).toBe(0);
+});
+
+test("modo noturno: nada se move atrás dele (CA8)", async ({ page }) => {
+  await setKairoState({ tasks: [OVERDUE] });
+  await openToday(
+    page,
+    { nightMode: { enabled: true, start: "22:00", end: "06:00" } },
+    new Date("2026-01-15T22:30:00-03:00"),
+  );
+  await expect(region(page, "Modo noturno").locator("time")).toHaveText("22:30");
+  expect(await running(page)).toBe(0);
+});
+
+test("falha da fonte: ponto e texto de erro no cabeçalho (CA3)", async ({ page }) => {
+  await setKairoState({ tasksStatus: 500 });
+  await openToday(page);
+  await expect(source(page)).toHaveAttribute("data-state", "error");
+  await expect(source(page)).toHaveText("Com erro");
+  await expect(source(page).locator("[data-tone=danger]")).toHaveCount(1);
+});
+
+test("compromisso começando: brilho na borda do cartão por 15 s, com o texto parado (CA7)", async ({
+  page,
+}) => {
+  await setKairoState({ events: [event("10:31")], tasks: [] });
+  await openToday(page);
+  const alarm = region(page, "Próximo compromisso").getByRole("alert");
+  await expect(alarm).toHaveCount(0);
+  await page.clock.runFor(41_000);
+  await expect(alarm).toContainText("Reunião");
+  await expect(alarm).toBeInViewport({ ratio: 1 });
+  expect(await animationOf(alarm)).toBe("none");
+  const glow = await alarm.evaluate((element) => {
+    const { animationName, animationDuration } = getComputedStyle(element, "::after");
+    return [animationName, animationDuration];
+  });
+  expect(glow).toEqual(["gl-pulse-glow", "2s"]);
+  await page.clock.runFor(15_000);
+  await expect(alarm).toHaveCount(0);
+});
+
+test("o relógio e o contador têm a mesma largura em 0000 e 1111 (CA5)", async ({ page }) => {
+  await openToday(page);
+  await page.getByRole("button", { name: "Ir para o painel Produtividade" }).click();
+  await expect(page.getByTestId("productivity-clock")).toBeVisible();
+  for (const selector of ["[data-testid=today-clock-module] time", ".glass-dial-clock"]) {
+    const widths = await page.locator(selector).evaluate((clock) => {
+      const probe = clock.cloneNode() as HTMLElement;
+      probe.style.position = "absolute";
+      clock.after(probe);
+      const measured = ["00:00", "11:11"].map((text) => {
+        probe.textContent = text;
+        return probe.getBoundingClientRect().width;
+      });
+      probe.remove();
+      return measured;
+    });
+    expect(widths[0]).toBeGreaterThan(80);
+    expect(widths[1]).toBeCloseTo(widths[0], 1);
+  }
+});
+
+test("Produtividade: abas pelas setas, fases em rádios, passos e contagem (CA3, CA4)", async ({
+  page,
+}) => {
+  const panel = await openProductivity(page);
+  await panel.getByRole("tab", { name: "Pomodoro" }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(panel.getByRole("tab", { name: "Timer" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(panel.getByRole("tab", { name: "Timer" })).toHaveAttribute("aria-selected", "true");
+  await expect(panel).toBeInViewport({ ratio: 1 });
+  await panel.getByRole("tab", { name: "Pomodoro" }).click();
+  await panel.getByRole("radio", { name: /Foco/ }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(panel.getByTestId("productivity-clock")).toHaveText("05:00");
+  await expect(panel.getByRole("radio", { name: /Pausa curta/ })).toBeChecked();
+  await expect(panel).toBeInViewport({ ratio: 1 });
+  await expect(panel.getByTestId("glass-stepper").locator("[data-status]")).toHaveCount(4);
+  await panel.getByRole("button", { name: "Iniciar", exact: true }).click();
+  await expect(panel.getByTestId("glass-ripple")).toHaveCount(1);
+  await expect(panel.getByRole("button", { name: "Pausar" })).toBeVisible();
+  await expect(panel.getByTestId("productivity-clock")).toHaveText(/^04:5\d$/);
+  await expect
+    .poll(async () => Number(await panel.getByTestId("glass-ring").getAttribute("data-fraction")))
+    .toBeLessThan(1);
+});
+
+for (const [close, where] of [
+  ["Reconhecer", "Hoje"],
+  ["Esc", "Produtividade"],
+  ["Abrir", "Hoje"],
+] as const) {
+  test(`conclusão no painel ${where}: foco preso, ${close} fecha (CA7, CA13)`, async ({ page }) => {
+    await setTimerRow({
+      kind: "pomodoro",
+      mode: "focus",
+      status: "running",
+      durationMs: 25 * MIN,
+      endsAt: new Date(Date.now() + 5000),
+      completedFocus: 1,
+    });
+    if (where === "Hoje") {
+      await setPreferences({ identity: "glass" });
+      await page.goto("/");
+      await page.getByRole("link", { name: "Configurações", exact: true }).focus();
+    } else {
+      await openProductivity(page);
+    }
+    const alarm = page.getByRole("alertdialog", { name: "Concluído" });
+    await expect(alarm).toBeVisible({ timeout: 15_000 });
+    await expect(alarm).toContainText("Pomodoro concluído");
+    await expect(alarm).toBeInViewport({ ratio: 1 });
+    await expect(alarm.getByRole("button", { name: "Reconhecer" })).toBeFocused();
+    // Uma camada só de desfoque, na caixa, e as luzes paradas atrás dela (CA8, CA9).
+    expect(
+      await page.evaluate(() =>
+        [...document.querySelectorAll("*")]
+          .filter((element) => getComputedStyle(element).backdropFilter !== "none")
+          .map((element) => element.getAttribute("role")),
+      ),
+    ).toEqual(["alertdialog"]);
+    await expect(orbs(page).first()).toHaveCSS("animation-play-state", "paused");
+    for (let i = 0; i < 3; i++) {
+      await page.keyboard.press("Tab");
+      expect(
+        await page.evaluate(() => document.activeElement?.closest("[role=alertdialog]") !== null),
+      ).toBe(true);
+    }
+    // Tocar fora e as setas não fecham nem trocam o painel.
+    await page.mouse.click(3, 3);
+    await page.keyboard.press("ArrowRight");
+    await expect(alarm).toBeVisible();
+    await expect(page.getByTestId("panel-header")).toContainText(where);
+
+    if (close === "Esc") await page.keyboard.press("Escape");
+    else await alarm.getByRole("button", { name: close }).click();
+    await expect(alarm).toHaveCount(0);
+    if (close === "Reconhecer") {
+      await expect(page.getByRole("link", { name: "Configurações", exact: true })).toBeFocused();
+    }
+    await expect(page.getByTestId("panel-header")).toContainText(
+      close === "Abrir" ? "Produtividade" : where,
+    );
+  });
+}
+
+test("o código e a folha do kit só são baixados com a Glass ativa (CA10)", async ({ page }) => {
+  const bodies: Promise<string>[] = [];
+  page.on("response", (response) => {
+    if (/\.(js|css)(\?|$)/.test(response.url())) bodies.push(response.text().catch(() => ""));
+  });
+  for (const [identity, expected] of [
+    ["cockpit", false],
+    ["scifi", false],
+    ["cosmic", false],
+    ["glass", true],
+  ] as const) {
+    bodies.length = 0;
+    await setPreferences({ identity });
+    await page.goto("/");
+    await page.waitForLoadState("networkidle");
+    const code = (await Promise.all(bodies)).join("\n");
+    for (const mark of [/gl-orb/, /glass-hero/, /glass-source-status/]) {
+      expect(mark.test(code), `${identity} ${mark}`).toBe(expected);
+    }
+  }
+});
+
+test("os painéis sem peças ficam sobre uma folha de vidro só (#140, desenho técnico)", async ({
+  page,
+}) => {
+  await openToday(page);
+  const sheet = (name: string) =>
+    page
+      .locator(`[aria-label$=" de 8: ${name}"]`)
+      .evaluate((element) => getComputedStyle(element, "::before").content);
+  expect(await sheet("Hoje")).toBe("none");
+  expect(await sheet("Produtividade")).toBe("none");
+  for (const name of ["Agenda", "Tarefas", "Clima", "Spotify", "Mapa Windy", "Atenção"]) {
+    expect(await sheet(name), name).toBe('""');
+  }
+});

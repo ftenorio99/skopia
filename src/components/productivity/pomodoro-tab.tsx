@@ -1,5 +1,6 @@
 "use client";
 
+import { useKit } from "@/components/cabine-v2/kit";
 import type { PomodoroDurations } from "@/lib/preferences/pomodoro-durations";
 import { unlockAudio } from "@/lib/productivity/alerts";
 import type { PomodoroAction, PomodoroMode, PomodoroView } from "@/lib/productivity/types";
@@ -94,6 +95,7 @@ export function PomodoroTab({
 }) {
   const status = view.status === "running" && expired ? "completed" : view.status;
   const filled = filledMarkers(view.completedFocus);
+  const kit = useKit();
 
   return (
     <>
@@ -110,15 +112,19 @@ export function PomodoroTab({
           <div className="flex flex-col items-center gap-1">
             {status === "paused" && <p className="text-xs text-v2-foreground">Pausado</p>}
             <div className="flex items-center gap-2">
-              <span aria-hidden="true" className="flex gap-1">
-                {[0, 1, 2, 3].map((index) => (
-                  <span
-                    key={index}
-                    data-filled={index < filled}
-                    className="size-2 rounded-full border-[1.5px] border-v2-accent data-[filled=true]:bg-v2-accent"
-                  />
-                ))}
-              </span>
+              {kit?.SessionSteps ? (
+                <kit.SessionSteps filled={filled} />
+              ) : (
+                <span aria-hidden="true" className="flex gap-1">
+                  {[0, 1, 2, 3].map((index) => (
+                    <span
+                      key={index}
+                      data-filled={index < filled}
+                      className="size-2 rounded-full border-[1.5px] border-v2-accent data-[filled=true]:bg-v2-accent"
+                    />
+                  ))}
+                </span>
+              )}
               <span className="font-mono text-xs text-v2-muted tabular-nums precision:tracking-[0.12em] precision:uppercase cockpit:tracking-[0.08em] cockpit:uppercase">
                 {sessionsLabel(view.completedFocus)}
               </span>

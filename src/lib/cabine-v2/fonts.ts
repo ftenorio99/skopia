@@ -142,6 +142,15 @@ export const cosmicDisplay = Orbitron({
   variable: "--font-v2-cosmic",
 });
 
+// Glass (#140): Geist 600, no display e nos rótulos, perto da fonte do sistema que o shadcn-glass-ui usa. OFL.
+export const glassDisplay = Geist({
+  subsets: ["latin"],
+  weight: "600",
+  display: "swap",
+  preload: false,
+  variable: "--font-v2-glass",
+});
+
 // Classes que declaram as variáveis de todas as identidades: aplicadas ao <html> no layout raiz.
 export const DISPLAY_FONT_VARIABLES = [
   precisionDisplay.variable,
@@ -156,4 +165,5 @@ export const DISPLAY_FONT_VARIABLES = [
   evaKanji.variable,
   scifiDisplay.variable,
   cosmicDisplay.variable,
+  glassDisplay.variable,
 ].join(" ");

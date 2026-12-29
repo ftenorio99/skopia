@@ -7,6 +7,7 @@ import { DEFAULT_POMODORO_DURATIONS } from "@/lib/preferences/pomodoro-durations
 import { DEFAULT_PRODUCTIVITY_ALERTS } from "@/lib/preferences/productivity-alerts";
 
 import { EvaTouch } from "@/components/eva/lazy";
+import { ScifiForms } from "@/components/scifi/lazy";
 
 import RootLayout, { metadata, viewport } from "./layout";
 import { PreferencesAlert } from "./preferences-alert";
@@ -114,6 +115,18 @@ test("som de toque só na Evangelion, ligado só com 'Visual e som' (#127, CA6)"
     productivityAlerts: { ...DEFAULT_PRODUCTIVITY_ALERTS, alertMode: "visual" },
   });
   expect((await touch())?.props.sound).toBe(false);
+});
+
+test("as folhas de formulário da Sci-Fi só entram com ela ativa (#136)", async () => {
+  const forms = async () => {
+    const { html } = await renderLayout();
+    const body = html.props.children as ReactElement<BodyProps>;
+    return body.props.children.some((child) => isValidElement(child) && child.type === ScifiForms);
+  };
+  preferences({ identity: "eva" });
+  expect(await forms()).toBe(false);
+  preferences({ identity: "scifi" });
+  expect(await forms()).toBe(true);
 });
 
 test("passa os campos inválidos ao alerta (CA8)", async () => {

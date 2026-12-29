@@ -3,6 +3,7 @@ import { Atkinson_Hyperlegible_Mono, Atkinson_Hyperlegible_Next } from "next/fon
 import type { ReactNode } from "react";
 
 import { EvaTouch } from "@/components/eva/lazy";
+import { ScifiForms } from "@/components/scifi/lazy";
 import { DISPLAY_FONT_VARIABLES } from "@/lib/cabine-v2/fonts";
 import { getCurrentPreferences } from "@/lib/preferences/current";
 
@@ -74,6 +75,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <PreferencesAlert invalid={invalid} />
         {children}
         {identity === "eva" && <EvaTouch sound={productivityAlerts.alertMode === "visual-sound"} />}
+        {identity === "scifi" && <ScifiForms />}
       </body>
     </html>
   );

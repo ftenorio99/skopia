@@ -2,6 +2,8 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 
+import { useIsEva } from "@/components/cabine-v2/identity-context";
+import { EvaTrackWave } from "@/components/eva/lazy";
 import { usePanelScope } from "@/components/runtime/panel-scope";
 import { formatTrackTime, livePosition, progressFraction } from "@/lib/spotify/progress";
 
@@ -31,6 +33,7 @@ export function SpotifyProgress({
   fetchedAt: number | undefined;
   playing: boolean;
 }) {
+  const eva = useIsEva();
   const scope = usePanelScope();
   const visible = useSyncExternalStore(subscribeVisibility, pageVisible, () => false);
   const ticking = playing && visible && (scope?.current ?? true) && !scope?.nightModeActive;
@@ -80,6 +83,7 @@ export function SpotifyProgress({
       data-ticking={ticking ? "true" : "false"}
       className="flex min-w-0 flex-col gap-1 [grid-area:progress]"
     >
+      {eva && <EvaTrackWave fraction={fraction} ticking={ticking} />}
       <div
         aria-hidden="true"
         data-testid="spotify-progress-track"

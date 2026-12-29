@@ -3,7 +3,9 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { useIsEva } from "@/components/cabine-v2/identity-context";
 import { PANEL_FRAME_CLASS } from "@/components/carousel/panel-frame";
+import { EvaForecastChart, EvaNumeral } from "@/components/eva/lazy";
 import { SourceStatus } from "@/components/runtime/source-status";
 import { useSource } from "@/components/runtime/use-source";
 import {
@@ -139,6 +141,8 @@ function UnconfiguredWeatherPanel() {
 
 // Módulo "agora": a condição atual é o destaque do painel (SPEC-67).
 function NowModule({ name, data }: { name: string; data: WeatherResponse }) {
+  const eva = useIsEva();
+  const temperature = formatTemp(data.current.temperature);
   return (
     <div
       role="group"
@@ -166,12 +170,13 @@ function NowModule({ name, data }: { name: string; data: WeatherResponse }) {
           data-testid="weather-temperature"
           className="font-v2-display text-[clamp(56px,min(11cqw,24cqh),112px)] leading-none whitespace-nowrap text-v2-foreground tabular-nums [font-weight:var(--v2-display-weight)] [letter-spacing:var(--v2-display-tracking)] portrait:text-[clamp(56px,20cqw,112px)]"
         >
-          {formatTemp(data.current.temperature)}
+          {eva ? <EvaNumeral text={temperature} /> : temperature}
         </span>
       </div>
       <p data-testid="weather-condition" className="truncate text-base text-v2-foreground">
         {CONDITION_LABELS[data.current.condition]}
       </p>
+      {eva && <EvaForecastChart days={data.days} />}
       <div className="flex gap-6">
         <p className="flex flex-col">
           <span className="text-xs text-v2-muted">mín.</span>

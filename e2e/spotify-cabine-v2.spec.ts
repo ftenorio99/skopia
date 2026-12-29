@@ -304,9 +304,10 @@ for (const identity of IDENTITIES) {
         expect(box.width, name).toBeGreaterThanOrEqual(min - 0.01);
         expect(box.height, name).toBeGreaterThanOrEqual(min - 0.01);
         // Circular: raio de pelo menos metade do lado (o `rounded-full` resolve num valor enorme).
-        expect(parseFloat(await style(control, "border-top-left-radius"))).toBeGreaterThanOrEqual(
-          box.width / 2 - 0.5,
-        );
+        // Na `eva` os botões são retos, como os do kit (#126).
+        const radius = parseFloat(await style(control, "border-top-left-radius"));
+        if (identity === "eva") expect(radius).toBe(0);
+        else expect(radius).toBeGreaterThanOrEqual(box.width / 2 - 0.5);
       }
       expect(await style(button(page, "Pausar"), "background-color")).toBe(accent);
 
@@ -363,7 +364,7 @@ for (const identity of IDENTITIES) {
           PALETTES[identity].dark["radius-card"],
         );
         expect(await style(previous, "background-color")).toBe(
-          await tokenColor(previous, "--v2-control"),
+          await tokenColor(previous, identity === "eva" ? "--v2-surface" : "--v2-control"),
         );
       }
     });

@@ -13,12 +13,12 @@ import {
 
 import "./panels.css";
 
-// Número de destaque em 7 segmentos, na altura da letra do elemento em volta. O "+" de "99+" não
-// existe no mostrador e é desenhado pelo CSS, para o texto não se repetir.
+// Número de destaque em 7 segmentos, na altura da letra do elemento em volta. O "+" de "99+" e o "°" não
+// existem no mostrador e são desenhados pelo CSS, para o texto não se repetir.
 export function EvaNumeral({ text }: { text: string }) {
-  const digits = text.replace(/\D/g, "");
+  const digits = text.replace(/[^\d-]/g, "");
   return (
-    <span className="eva-numeral" data-plus={text.endsWith("+") ? "" : undefined}>
+    <span className="eva-numeral" data-suffix={text.slice(digits.length) || undefined}>
       <span className="sr-only">{text}</span>
       <EvaSevenSeg text={digits} className="eva-seg" />
     </span>

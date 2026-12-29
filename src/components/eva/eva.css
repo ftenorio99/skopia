@@ -44,6 +44,12 @@
   --sy-num: var(--font-v2-eva), monospace;
 }
 
+/* Largura do texto igual em qualquer sistema: com o ajuste de fonte à grade de pixels (Linux), os
+   rótulos ficam até 10% mais largos e quebram linha onde no iPhone cabem. */
+[data-identity="eva"] body {
+  text-rendering: geometricPrecision;
+}
+
 /* Com esta folha no lugar, o carrossel aparece (`eva-reveal` no globals.css). */
 [data-identity="eva"] main [aria-roledescription="carrossel"] {
   animation: none;

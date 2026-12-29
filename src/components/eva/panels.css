@@ -6,14 +6,17 @@
   display: inline-flex;
   align-items: flex-end;
 }
+.eva-numeral .sr-only {
+  font-size: 16px;
+}
 .eva-numeral .eva-seg {
   width: auto;
   height: 0.86em;
   max-height: none;
 }
 
-.eva-numeral[data-plus]::after {
-  content: "+" / "";
+.eva-numeral[data-suffix]::after {
+  content: attr(data-suffix) / "";
   font:
     700 0.7em/1 var(--eva-telop),
     sans-serif;

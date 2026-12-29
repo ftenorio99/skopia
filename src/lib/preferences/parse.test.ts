@@ -24,17 +24,23 @@ describe("parsePreferences — identidade do Cabine v2 (SPEC-63)", () => {
     expect(result.invalid).toEqual([]);
   });
 
-  it.each(["precision", "ambient", "cockpit", "relay", "station", "groove", "dock"] as const)(
-    "usa a identidade %s salva (CA2; CA1 da SPEC-101)",
-    (identity) => {
-      const result = parsePreferences(
-        { theme: null, accent: null, panels: null, identity },
-        DEFAULT_PANELS,
-      );
-      expect(result.identity).toBe(identity);
-      expect(result.invalid).toEqual([]);
-    },
-  );
+  it.each([
+    "precision",
+    "ambient",
+    "cockpit",
+    "relay",
+    "station",
+    "groove",
+    "dock",
+    "eva",
+  ] as const)("usa a identidade %s salva (CA2; CA1 da SPEC-101)", (identity) => {
+    const result = parsePreferences(
+      { theme: null, accent: null, panels: null, identity },
+      DEFAULT_PANELS,
+    );
+    expect(result.identity).toBe(identity);
+    expect(result.invalid).toEqual([]);
+  });
 
   it.each(["neon", "", "Cockpit", " cockpit"])(
     "identidade desconhecida %j vale cockpit e entra em invalid (CA2)",

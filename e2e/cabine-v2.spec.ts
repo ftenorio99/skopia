@@ -17,6 +17,7 @@ const IDENTITIES = [
   "station",
   "groove",
   "dock",
+  "eva",
 ] as const;
 const THEMES = ["dark", "light"] as const;
 
@@ -223,8 +224,16 @@ const DISPLAY_FONTS = {
   station: { family: "Geist", weight: "200" },
   groove: { family: "Doto", weight: "600" },
   dock: { family: "JetBrains Mono", weight: "200" },
+  eva: { family: "Share Tech Mono", weight: "400" },
 } as const;
-const DISPLAY_FAMILIES = ["JetBrains Mono", "Geist", "Newsreader", "Geist Mono", "Doto"];
+const DISPLAY_FAMILIES = [
+  "JetBrains Mono",
+  "Geist",
+  "Newsreader",
+  "Geist Mono",
+  "Doto",
+  "Share Tech Mono",
+];
 
 test("o display de cada identidade usa a própria fonte e o peso da tabela, e o corpo usa Atkinson (CA14)", async ({
   page,
@@ -312,7 +321,7 @@ async function displayFontFiles(page: Page, path: string) {
   const files: Record<string, string[]> = {};
   for (const [, face] of css.matchAll(/@font-face\s*\{([^}]*)\}/g)) {
     const family = face.match(
-      /font-family:\s*"?(JetBrains Mono|Geist Mono|Geist|Newsreader|Doto)"?\s*[;}]/,
+      /font-family:\s*"?(JetBrains Mono|Geist Mono|Geist|Newsreader|Doto|Share Tech Mono)"?\s*[;}]/,
     )?.[1];
     if (!family) continue;
     const urls = [...face.matchAll(/url\(([^)]+)\)/g)].map((url) => url[1].split("/").at(-1)!);
@@ -356,9 +365,14 @@ test("o / baixa só a fonte display da identidade ativa, e o /login nenhuma (CA1
     const loaded = await fresh.evaluate(() =>
       [...document.fonts]
         .filter((face) =>
-          ["JetBrains Mono", "Geist", "Newsreader", "Geist Mono", "Doto"].includes(
-            face.family.replaceAll('"', ""),
-          ),
+          [
+            "JetBrains Mono",
+            "Geist",
+            "Newsreader",
+            "Geist Mono",
+            "Doto",
+            "Share Tech Mono",
+          ].includes(face.family.replaceAll('"', "")),
         )
         .filter((face) => face.status === "loaded")
         .map((face) => face.family.replaceAll('"', "")),
@@ -396,6 +410,7 @@ const HEADINGS = [
   "Estação · Escuro",
   "Groove · Escuro",
   "Focus Dock · Escuro",
+  "Evangelion · Escuro",
   "Precision Instrument · Claro",
   "Ambient Intelligence · Claro",
   "Personal Cockpit · Claro",
@@ -403,9 +418,10 @@ const HEADINGS = [
   "Estação · Claro",
   "Groove · Claro",
   "Focus Dock · Claro",
+  "Evangelion · Claro",
 ];
 
-test("a amostra mostra as catorze paletas com tipografia, tokens e estados, sem link na navegação (CA18)", async ({
+test("a amostra mostra as dezesseis paletas com tipografia, tokens e estados, sem link na navegação (CA18)", async ({
   page,
 }) => {
   await page.goto("/cabine-v2");

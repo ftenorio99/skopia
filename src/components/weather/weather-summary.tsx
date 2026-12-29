@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 
+import { useIsEva } from "@/components/cabine-v2/identity-context";
+import { EvaWeatherTile } from "@/components/eva/lazy";
 import { useSource } from "@/components/runtime/use-source";
 import { V2_GHOST_LINK_CLASS } from "@/lib/cabine-v2/classes";
 import type { WeatherLocation } from "@/lib/preferences/weather-location";
@@ -13,6 +15,7 @@ function ConfiguredWeatherSummary({ location }: { location: WeatherLocation }) {
   const source = getWeatherSource(location);
   const snapshot = useSource(source);
   const { data, error, state } = snapshot;
+  const eva = useIsEva();
 
   if (!data && error) {
     return (
@@ -25,6 +28,8 @@ function ConfiguredWeatherSummary({ location }: { location: WeatherLocation }) {
   if (!data) {
     return <div className="h-6" aria-hidden="true" />;
   }
+
+  if (eva) return <EvaWeatherTile location={location} data={data} state={state} />;
 
   return (
     <div className="flex h-6 min-w-0 items-center gap-2 whitespace-nowrap">

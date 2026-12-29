@@ -55,6 +55,8 @@ export const IDENTITIES = [
   { code: "groove", label: "Groove", description: "Monocromo, com sinal vermelho" },
   // Portada do design system do Focus Dock, o painel que o Skopia substitui (SPEC-103).
   { code: "dock", label: "Focus Dock", description: "Neutro e discreto" },
+  // Com os componentes do Evangelion UI (ff.bio, MIT) em src/components/evangelion/ (SPEC-122, ADR 0009).
+  { code: "eva", label: "Evangelion", description: "Console de comando" },
 ] as const;
 
 export type Identity = (typeof IDENTITIES)[number]["code"];

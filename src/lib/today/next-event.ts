@@ -145,3 +145,23 @@ export function minutesUntilNextStart(events: AgendaEvent[], now: Date): number 
   }
   return best;
 }
+
+const MINUTE_MS = 60_000;
+
+/**
+ * Compromisso com horário que começa neste minuto (SPEC-122, alarme da identidade Evangelion), com
+ * o instante do início. Com mais de um, vale o mesmo desempate do cartão: título e `id`.
+ */
+export function startingEvent(
+  events: AgendaEvent[],
+  now: Date,
+): { event: AgendaEvent; startsAt: number } | null {
+  const nowMin = nowMinutesInSaoPaulo(now);
+  const [event] = events
+    .filter(
+      (item) => isTimedEvent(item) && toWallMinutes(item.startDate, item.startTime!) === nowMin,
+    )
+    .sort((a, b) => a.title.localeCompare(b.title, "pt-BR") || compareText(a.id, b.id));
+  if (!event) return null;
+  return { event, startsAt: Math.floor(now.getTime() / MINUTE_MS) * MINUTE_MS };
+}

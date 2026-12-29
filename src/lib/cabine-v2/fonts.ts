@@ -1,4 +1,11 @@
-import { Doto, Geist, Geist_Mono, JetBrains_Mono } from "next/font/google";
+import {
+  Barlow_Condensed,
+  Doto,
+  Geist,
+  Geist_Mono,
+  JetBrains_Mono,
+  Share_Tech_Mono,
+} from "next/font/google";
 import localFont from "next/font/local";
 
 // Fontes display do Cabine v2 (SPEC-63, docs/design.md "Cabine v2"): uma por identidade. Desde a
@@ -80,6 +87,38 @@ export const dockDisplay = JetBrains_Mono({
   variable: "--font-v2-dock",
 });
 
+// Evangelion (SPEC-122): Share Tech Mono nas leituras (monoespaçada, logo tabular), Barlow Condensed
+// nos rótulos e a Shippori Mincho B1 nos kanjis decorativos, as três fontes livres que o EVA-UI usa.
+// A Shippori vai num subconjunto só com os kanjis das telas (src/components/eva/labels.ts):
+// a fonte inteira do next/font/google poria mais de cem blocos @font-face no CSS de todos.
+export const evaDisplay = Share_Tech_Mono({
+  subsets: ["latin"],
+  weight: "400",
+  display: "swap",
+  preload: false,
+  variable: "--font-v2-eva",
+});
+
+export const evaLabel = Barlow_Condensed({
+  subsets: ["latin"],
+  weight: "700",
+  display: "swap",
+  preload: false,
+  variable: "--font-eva-label",
+});
+
+const ShipporiMinchoEva = localFont({
+  src: "./fonts/shippori-mincho-b1-800-eva.woff2",
+  weight: "800",
+  style: "normal",
+  display: "swap",
+  preload: false,
+  adjustFontFallback: false,
+  variable: "--font-eva-kanji",
+});
+
+export const evaKanji = ShipporiMinchoEva;
+
 // Classes que declaram as variáveis de todas as identidades: aplicadas ao <html> no layout raiz.
 export const DISPLAY_FONT_VARIABLES = [
   precisionDisplay.variable,
@@ -89,4 +128,7 @@ export const DISPLAY_FONT_VARIABLES = [
   stationDisplay.variable,
   grooveDisplay.variable,
   dockDisplay.variable,
+  evaDisplay.variable,
+  evaLabel.variable,
+  evaKanji.variable,
 ].join(" ");

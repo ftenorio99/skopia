@@ -78,6 +78,19 @@ function scheduleTone(
   osc.stop(start + durationSec);
 }
 
+// O contexto de áudio compartilhado, se já puder tocar; `null` sem suporte ou antes do primeiro
+// toque. Usado também pelos sinais da identidade Evangelion (SPEC-122).
+export async function getRunningAudioContext(): Promise<AudioContext | null> {
+  const ctx = getOrCreateAudioContext();
+  if (!ctx) return null;
+  try {
+    if (ctx.state === "suspended") await ctx.resume();
+  } catch {
+    return null;
+  }
+  return ctx.state === "running" ? ctx : null;
+}
+
 // Chime suave de dois tons sem arquivo de áudio externo.
 export async function playAlertChime(): Promise<boolean> {
   const ctx = getOrCreateAudioContext();
@@ -156,13 +169,16 @@ export async function dispatchCompletionAlerts({
   kind,
   eventId,
   preferences,
+  playSound = playAlertChime,
 }: {
   kind: TimerKind;
   eventId: string;
   preferences: ProductivityAlertsConfig;
+  // Som da conclusão; a identidade Evangelion passa o próprio sinal (SPEC-122).
+  playSound?: () => Promise<boolean>;
 }): Promise<void> {
   if (preferences.alertMode === "visual-sound") {
-    await playAlertChime();
+    await playSound();
   } else if (preferences.alertMode === "visual-vibration") {
     triggerVibration();
   }

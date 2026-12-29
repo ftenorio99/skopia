@@ -8,15 +8,16 @@
    ancestral (em geral, o <html>). */
 @custom-variant precision (&:where([data-identity="precision"], [data-identity="precision"] *));
 @custom-variant ambient (&:where([data-identity="ambient"], [data-identity="ambient"] *));
-/* SPEC-101 e SPEC-103: Relay, Estação, Groove e Focus Dock herdam a expressão em cartões do Cockpit (borda, superfície,
+/* SPEC-101, SPEC-103 e SPEC-122: Relay, Estação, Groove, Focus Dock e Evangelion herdam a expressão em cartões do Cockpit (borda, superfície,
    raio do token), por isso `cockpit:` também vale nelas; o que muda entre as quatro vem dos
    tokens de cada uma. */
-@custom-variant cockpit (&:where([data-identity="cockpit"], [data-identity="cockpit"] *, [data-identity="relay"], [data-identity="relay"] *, [data-identity="station"], [data-identity="station"] *, [data-identity="groove"], [data-identity="groove"] *, [data-identity="dock"], [data-identity="dock"] *));
+@custom-variant cockpit (&:where([data-identity="cockpit"], [data-identity="cockpit"] *, [data-identity="relay"], [data-identity="relay"] *, [data-identity="station"], [data-identity="station"] *, [data-identity="groove"], [data-identity="groove"] *, [data-identity="dock"], [data-identity="dock"] *, [data-identity="eva"], [data-identity="eva"] *));
 /* SPEC-101: só o `relay:` muda forma de componente (teclas e visor); `station:` e `groove:`
    existem para ajustes pontuais e mudam o resto só por token. */
 @custom-variant relay (&:where([data-identity="relay"], [data-identity="relay"] *));
 @custom-variant station (&:where([data-identity="station"], [data-identity="station"] *));
 @custom-variant groove (&:where([data-identity="groove"], [data-identity="groove"] *));
+@custom-variant eva (&:where([data-identity="eva"], [data-identity="eva"] *));
 @custom-variant dock (&:where([data-identity="dock"], [data-identity="dock"] *));
 
 /* Tokens do design system "Cabine" (docs/design.md). Nenhum componente usa cor solta:
@@ -398,6 +399,53 @@
   --v2-focus: var(--v2-accent);
   --v2-font-display: var(--font-v2-dock, system-ui), system-ui, sans-serif;
 }
+/* Evangelion (SPEC-122): console de comando do EVA-UI (ff.bio, MIT). Escuro = tema Original do kit,
+   com o vermelhão clareado até 4,5:1; claro = criação nossa, papel quente com âmbar queimado.
+   `--eva-ok` (o verde NORMAL) só existe nesta identidade. */
+[data-identity="eva"].dark {
+  --v2-canvas: oklch(0.112 0.007 345);
+  --v2-surface: oklch(0.131 0.011 3);
+  --v2-surface-raised: oklch(0.153 0.016 12);
+  --v2-control: oklch(0.187 0.022 14);
+  --v2-border: oklch(0.413 0.082 60);
+  --v2-foreground: oklch(0.937 0.021 68);
+  --v2-muted: oklch(0.74 0.018 68);
+  --v2-accent: oklch(0.724 0.163 57);
+  --v2-on-accent: oklch(0.112 0.007 345);
+  --v2-danger: oklch(0.668 0.219 29);
+  --v2-on-danger: oklch(0.112 0.007 345);
+  --v2-atmosphere: oklch(0.145 0.013 9);
+  --v2-radius-card: 0px;
+  --v2-radius-control: 0px;
+  --v2-display-weight: 400;
+  --v2-display-tracking: 0;
+  --v2-focus: var(--v2-accent);
+  --v2-font-display: var(--font-v2-eva, ui-monospace), ui-monospace, monospace;
+  --eva-digit: oklch(0.724 0.163 57);
+  --eva-ok: oklch(0.824 0.156 157);
+}
+[data-identity="eva"].light {
+  --v2-canvas: oklch(0.937 0.018 80);
+  --v2-surface: oklch(0.96 0.015 81);
+  --v2-surface-raised: oklch(0.983 0.01 82);
+  --v2-control: oklch(0.886 0.027 80);
+  --v2-border: oklch(0.734 0.064 73);
+  --v2-foreground: oklch(0.182 0.02 36);
+  --v2-muted: oklch(0.44 0.025 53);
+  --v2-accent: oklch(0.484 0.124 52);
+  --v2-on-accent: oklch(0.983 0.01 82);
+  --v2-danger: oklch(0.489 0.19 29);
+  --v2-on-danger: oklch(0.983 0.01 82);
+  --v2-atmosphere: oklch(0.95 0.017 80);
+  --v2-radius-card: 0px;
+  --v2-radius-control: 0px;
+  --v2-display-weight: 400;
+  --v2-display-tracking: 0;
+  --v2-focus: var(--v2-accent);
+  --v2-font-display: var(--font-v2-eva, ui-monospace), ui-monospace, monospace;
+  --eva-digit: oklch(0.484 0.124 52);
+  --eva-ok: oklch(0.448 0.099 159);
+}
 /* Escada de baixo brilho do modo noturno por identidade (SPEC-72), igual nos dois temas: fundo
    preto e texto com um leve matiz da identidade, nunca mais claro que o #8f8f8f da SPEC-25
    (teto conferido no src/app/globals.test.ts, CA10).
@@ -461,6 +509,27 @@
   --v2-night-foreground: oklch(0.64 0 0);
   --v2-night-muted: oklch(0.575 0 0);
   --v2-backdrop: linear-gradient(180deg, var(--v2-atmosphere) 0%, var(--v2-canvas) 60%);
+}
+[data-identity="eva"] {
+  --v2-night-canvas: #000000;
+  --v2-night-foreground: oklch(0.64 0.03 57);
+  --v2-night-muted: oklch(0.575 0.026 57);
+  --v2-backdrop: repeating-linear-gradient(
+    0deg,
+    var(--v2-canvas) 0 3px,
+    var(--v2-atmosphere) 3px 4px
+  );
+}
+/* As peças da `eva` chegam num pedaço próprio, com o eva.css (src/components/eva/lazy.tsx). O
+   carrossel fica escondido até ele chegar, para o HTML do servidor não aparecer sem estilo, e
+   aparece de qualquer jeito em 3 s. O eva.css desliga esta animação. */
+[data-identity="eva"] [aria-roledescription="carrossel"] {
+  animation: eva-reveal 1ms 3s backwards;
+}
+@keyframes eva-reveal {
+  from {
+    visibility: hidden;
+  }
 }
 [data-identity].dark[data-accent-choice="green"] {
   --v2-accent: oklch(0.725 0.184 153.7);

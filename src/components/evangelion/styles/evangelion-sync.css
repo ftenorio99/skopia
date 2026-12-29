@@ -1,0 +1,158 @@
+/* Copiado do Evangelion UI (https://www.ff.bio/ui/evangelion), arquivo `styles/evangelion-sync.css`, licença MIT
+   (LICENSE.txt na pasta de cima). Mudanças do Skopia: só o Stat Tile e o Status Plate; as cores vêm dos tokens da identidade. */
+
+.eu-sync-part {
+  --sy-frame: var(--eu-accent, #f08724);
+  --sy-frame-soft: rgba(240, 135, 36, 0.34);
+  --sy-grid: rgba(240, 135, 36, 0.2);
+  --sy-ink: #f4e8dc;
+  --sy-muted: rgba(244, 232, 220, 0.58);
+  --sy-bg: #060405;
+  --sy-ref: #f4e8dc;
+  --sy-lock: #f3d76a;
+  --sy-drift: #f08724;
+  --sy-out: #e31c18;
+  --sy-out-ink: #3a0603;
+  --sy-mint: #5ee39b;
+  --sy-band: rgba(94, 227, 155, 0.1);
+  --sy-band-edge: rgba(94, 227, 155, 0.55);
+  --sy-label: var(--eva-telop), "Barlow Condensed", sans-serif;
+  --sy-num: var(--eva-display), "League Gothic", sans-serif;
+  --sy-mono: var(--eva-mono), monospace;
+  --sy-jp: var(--eva-mincho), serif;
+}
+
+.eu-sync-part {
+  font-family: var(--sy-label);
+}
+
+.eu-sync-plate {
+  display: inline-block;
+  padding: 5px 10px 4px;
+  border: 2px solid currentColor;
+  font: 700 15px/1 var(--sy-label);
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+
+.eu-sync-plate i {
+  margin-left: 6px;
+  font: 800 13px/1 var(--sy-jp);
+  font-style: normal;
+}
+
+.eu-sync-head .eu-sync-plate {
+  margin-left: auto;
+}
+
+.eu-sync-plate[data-tone="neutral"] {
+  color: var(--sy-muted);
+}
+
+.eu-sync-plate[data-tone="ok"] {
+  color: var(--sy-mint);
+}
+
+.eu-sync-plate[data-tone="warn"] {
+  color: var(--sy-drift);
+}
+
+.eu-sync-plate[data-tone="alert"] {
+  color: var(--sy-out-ink);
+  background: var(--sy-out);
+  border-color: var(--sy-out);
+}
+
+.eu-sync-ro {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 12px 9px;
+  min-width: 0;
+}
+
+.eu-sync-readouts > .eu-sync-ro + .eu-sync-ro {
+  border-left: 1px solid var(--sy-frame-soft);
+}
+
+.eu-sync-ro-k {
+  color: var(--sy-frame);
+  font: 700 12px/1 var(--sy-label);
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+
+.eu-sync-ro-k i {
+  margin-left: 5px;
+  font: 800 10px/1 var(--sy-jp);
+  font-style: normal;
+  color: var(--sy-muted);
+}
+
+.eu-sync-ro-v {
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+  color: var(--sy-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.eu-sync-ro-v b {
+  font: 400 40px/1 var(--sy-num);
+  letter-spacing: 0.01em;
+}
+
+.eu-sync-ro-v small {
+  font: 700 15px/1 var(--sy-label);
+  color: var(--sy-muted);
+}
+
+.eu-sync-ro-sub {
+  min-height: 1em;
+  color: var(--sy-muted);
+  font: 400 11px/1 var(--sy-mono);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.eu-sync-ro[data-tone="ok"] .eu-sync-ro-v {
+  color: var(--sy-mint);
+}
+
+.eu-sync-ro[data-tone="warn"] .eu-sync-ro-v {
+  color: var(--sy-drift);
+}
+
+.eu-sync-ro[data-tone="alert"] .eu-sync-ro-v {
+  color: var(--sy-out);
+}
+
+@media (max-width: 720px) {
+  .eu-sync-head {
+    flex-wrap: wrap;
+  }
+  .eu-sync-head .eu-sync-plate {
+    margin-left: 0;
+  }
+  .eu-sync-readouts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .eu-sync-readouts > .eu-sync-ro:nth-child(3) {
+    border-left: 0;
+  }
+  .eu-sync-readouts > .eu-sync-ro:nth-child(n + 3) {
+    border-top: 1px solid var(--sy-frame-soft);
+  }
+  .eu-sync-ro-v b {
+    font-size: 32px;
+  }
+  .eu-sync-ro-k {
+    white-space: normal;
+    line-height: 1.25;
+  }
+  .eu-sync-ro-k i {
+    margin-left: 0;
+    display: inline-block;
+  }
+}

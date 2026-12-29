@@ -1,0 +1,15 @@
+/* Copiado do Evangelion UI (https://www.ff.bio/ui/evangelion), arquivo `styles/evangelion-hex-field.css`, licença MIT
+   (LICENSE.txt na pasta de cima). Mudanças do Skopia: só a moldura e o canvas; quem usa o posiciona. */
+
+.eu-atf {
+  overflow: hidden;
+  user-select: none;
+  pointer-events: none;
+}
+.eu-atf-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}

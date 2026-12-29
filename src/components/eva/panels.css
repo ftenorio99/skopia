@@ -229,10 +229,11 @@
 /* O tronco desce da placa entre as duas colunas; cada chapa sai dele por um elo. */
 .eva-map-nodes {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* A coluna da direita tem o rótulo mais longo ("Specs para aprovar"). */
+  grid-template-columns: calc(47.5% - 5px) calc(52.5% - 5px);
   gap: 4px 10px;
   padding-top: 6px;
-  background: linear-gradient(var(--eu-accent) 0 0) center top / 3px calc(100% - 12px) no-repeat;
+  background: linear-gradient(var(--eu-accent) 0 0) 47.5% top / 3px calc(100% - 12px) no-repeat;
 }
 .eva-map-node {
   --node: var(--eu-border);

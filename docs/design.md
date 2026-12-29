@@ -777,7 +777,7 @@ Identidade feita com os componentes do [scificn/ui](https://www.scificn.dev/), p
 
 ## Cosmic (`cosmic`, #138)
 
-Identidade feita com os componentes do [Cosmic UI](https://cosmic-ui.com/docs/), copiados para `src/components/cosmic-ui/` (MIT; cada arquivo cita a origem e as mudanças). Decisão e limites no [ADR 0009](adr/0009-componentes-por-identidade.md). O kit só tem tema escuro: o claro ("papel de planta técnica") é do skopia, sem brilho. O laranja do kit não passava no contraste e foi clareado. A `cosmic` parte da expressão em cartões do `cockpit`. Nesta etapa, as peças estão no trilho, no cabeçalho, no Hoje e na Produtividade; as outras telas usam os componentes comuns com os tokens dela.
+Identidade feita com os componentes do [Cosmic UI](https://cosmic-ui.com/docs/), copiados para `src/components/cosmic-ui/` (MIT; cada arquivo cita a origem e as mudanças). Decisão e limites no [ADR 0009](adr/0009-componentes-por-identidade.md). O kit só tem tema escuro: o claro ("papel de planta técnica") é do skopia, sem brilho. O laranja do kit não passava no contraste e foi clareado. A `cosmic` parte da expressão em cartões do `cockpit`. As peças estão no trilho, no cabeçalho, no Hoje, na Produtividade, na Agenda, nas Tarefas e na Central de Atenção; as outras telas usam os componentes comuns com os tokens dela.
 
 | Onde | Componente |
 | --- | --- |
@@ -792,6 +792,10 @@ Identidade feita com os componentes do [Cosmic UI](https://cosmic-ui.com/docs/),
 | Título do painel | Glitch Text |
 | Item ativo do trilho | Frame com a moldura Bracket |
 | Cabeçalho | Signal Meter decorativo com o pior estado entre as fontes do painel: Ao vivo, Buscando, Sinal fraco, Sem sinal, Sem acesso ou Pausado |
+| Agenda | calendário e eventos com a moldura Bevel; dia marcado preenchido e hoje com contorno, com a quina cortada; dia com evento leva uma luz inclinada. O Date Picker do kit ficou fora: é um campo que abre um calendário flutuante |
+| Tarefas | Checkbox decorativo no botão de concluir e na concluída (`CosmicTaskCheck`); coluna e itens com a moldura Bevel |
+| Resumo "Precisa de você" | Radar Scan decorativo (`CosmicAttentionRadar`), com um alvo por categoria que tem itens: os críticos em laranja, mais perto do centro |
+| Botões, filtros, itens e etiquetas da Agenda, das Tarefas e da Central de Atenção | os elementos das outras identidades, com os desenhos Bevel e Slant por CSS em `src/components/cosmic/panels.css`, sem um SVG por item |
 
 - **Molduras:** Bevel, Slant e Bracket vêm da galeria do kit. A do HUD, as das abas e a da etiqueta não existem na galeria e foram desenhadas pelo skopia, sobre o mesmo Frame (`src/components/cosmic-ui/paths.ts`).
 
@@ -801,6 +805,8 @@ Identidade feita com os componentes do [Cosmic UI](https://cosmic-ui.com/docs/),
 | Medidor de sinal | barras respiram enquanto a fonte está ao vivo ou buscando | nas pausas abaixo |
 | Orbit Loader | gira enquanto a fonte busca | na resposta e nas pausas abaixo |
 | Tarefa atrasada | etiqueta pisca na chegada (`blinky`, 1,4 s) | uma vez |
+| Tarefa atrasada em Tarefas e item crítico na Central de Atenção | etiqueta pisca (`blinky`, 1,4 s) | uma vez a cada entrada no painel |
+| Radar da Central de Atenção | feixe dá uma volta a cada 4 s, e cada alvo acende quando ele passa | nas pausas abaixo |
 | Compromisso começando | Alert sobre o cartão, com entrada `glitch` e moldura pulsando | em 15 s |
 | Pomodoro ou timer concluído | Alert Dialog com entrada `crash-n-blink` e moldura pulsando, no lugar do aviso global | em "Reconhecer", "Abrir" ou Esc; sem toque, fica aceso sem pulsar depois de 30 s |
 
@@ -839,3 +845,4 @@ Identidade feita com os componentes do [Cosmic UI](https://cosmic-ui.com/docs/),
 - 2026-12-29: Sci-Fi no Clima, no Spotify e no Mapa Windy: Line Chart, barras em células e Terminal na espera do mapa (issue #134).
 - 2026-12-29: Sci-Fi em Configurações, no login e nos diálogos do Spotify (issue #136).
 - 2026-12-29: identidade Cosmic, com componentes do Cosmic UI no trilho, no cabeçalho, no Hoje e na Produtividade, e registro de peças no lugar dos desvios por identidade (issue #138, ADR 0009).
+- 2026-12-29: Cosmic na Agenda, nas Tarefas e na Central de Atenção: Checkbox, Radar Scan e calendário com as molduras do kit (issue #141).

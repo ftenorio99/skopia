@@ -38,6 +38,15 @@ const bevel = (cut: string, inset = "0"): Point[] => {
 
 export const BEVEL_BOX: Paths = [shape(1, bevel("12")), shape(2, bevel("13.66", "4"))];
 export const BEVEL: Paths = [shape(1, bevel("10")), shape(2, bevel("11.25", "3"))];
+// Caixa do `checkbox` do repositório, sem corte.
+export const BOX: Paths = [
+  shape(1, [
+    ["0", "0"],
+    ["100%", "0"],
+    ["100%", "100%"],
+    ["0", "100%"],
+  ]),
+];
 export const CHIP: Paths = [shape(1, bevel("5"))];
 
 export const SLANT: Paths = [

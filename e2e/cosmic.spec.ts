@@ -1,6 +1,13 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import {
+  ATTENTION_REPOS,
+  MAXIMUM_REPOS,
+  attentionPanel,
+  maximumAttention,
+  typicalAttention,
+} from "./attention";
+import {
   clearPreferences,
   clearProductivity,
   closeDb,
@@ -8,10 +15,11 @@ import {
   setTimerRow,
   type StoredPreferences,
 } from "./db";
+import { resetGitHub, setGitHubState } from "./github";
 import { kairoEvent, kairoTask, resetKairo, setKairoState } from "./kairo";
 import { openMeteoForecast, resetOpenMeteo, setOpenMeteoState } from "./open-meteo";
 
-// Identidade Cosmic (#138): trilho, cabeçalho, Hoje e Produtividade com os componentes do Cosmic UI,
+// Identidade Cosmic (#138, #141): painéis com os componentes do Cosmic UI,
 // movimento do kit e código carregado só com ela ativa.
 
 test.use({ timezoneId: "America/Sao_Paulo" });
@@ -437,4 +445,148 @@ test("o código e a folha do kit só são baixados com a Cosmic ativa (CA9)", as
       expect(mark.test(code), `${identity} ${mark}`).toBe(expected);
     }
   }
+});
+
+// Agenda, Tarefas e Central de Atenção (#141).
+
+const slide = (page: Page, name: string) => page.locator(`[aria-label$=" de 8: ${name}"]`);
+
+async function openPanel(
+  page: Page,
+  name: "Agenda" | "Tarefas" | "Atenção",
+  attentionRepos = ATTENTION_REPOS,
+) {
+  await setPreferences({ identity: "cosmic", attentionRepos, weatherLocation: BRASILIA });
+  await page.goto("/");
+  await page.getByRole("button", { name: `Ir para o painel ${name}` }).click();
+  await expect(slide(page, name)).toBeInViewport({ ratio: 1 });
+  await expect(meter(page)).not.toHaveAttribute("data-state", "loading");
+  await page.evaluate(() => document.fonts.ready);
+}
+
+for (const viewport of VIEWPORTS) {
+  test(`Agenda, Tarefas e Atenção cabem em ${viewport.width}×${viewport.height} (#141, CA4)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await setKairoState({
+      events: [1, 2, 3, 4].map((n) => ({
+        ...event(`1${n}:00`, "Reunião ".repeat(20)),
+        id: `e${n}`,
+        startDate: "2026-09-30",
+        endDate: "2026-09-30",
+      })),
+      tasks: [OVERDUE, DUE_TODAY, kairoTask("t3", { title: "Longa ".repeat(30) })],
+    });
+    // O máximo tem contagens de dois dígitos em cada categoria e "99+" no total.
+    await setGitHubState(maximumAttention());
+    // Setembro tem o nome de mês mais longo.
+    await page.clock.setFixedTime(new Date("2026-09-30T10:30:00-03:00"));
+    for (const name of ["Agenda", "Tarefas", "Atenção"] as const) {
+      await openPanel(page, name, MAXIMUM_REPOS);
+      const panel = slide(page, name);
+      await expectFits(page, panel);
+      // Rótulos fixos nunca saem com reticências nem vazam; os títulos de tarefa e de compromisso podem.
+      const cut = await panel.evaluate((element) =>
+        [
+          ...element.querySelectorAll(
+            "h3, [aria-pressed] *, .cosmic-attention p, .cosmic-attention-rows, [class*='inset-ring-']",
+          ),
+        ]
+          .filter((item) => item.scrollWidth > item.clientWidth + 1 && item.clientWidth > 0)
+          .map((item) => item.textContent),
+      );
+      expect(cut, name).toEqual([]);
+      for (const target of await panel.locator("button:visible, a:visible").all()) {
+        const box = await target.boundingBox();
+        expect(box!.width, await target.innerText()).toBeGreaterThanOrEqual(44);
+        expect(box!.height, await target.innerText()).toBeGreaterThanOrEqual(44);
+      }
+    }
+    await resetGitHub();
+  });
+}
+
+test("Tarefas: checkbox vazio, marcado no Confirmar e na concluída; o atraso pisca uma vez (#141, CA1, CA2, CA5)", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(NOW);
+  await setKairoState({ tasks: [OVERDUE, DUE_TODAY] });
+  await openPanel(page, "Tarefas");
+  const tasks = slide(page, "Tarefas");
+  await expect(tasks.getByTestId("tasks-pending-count")).toHaveText("2");
+  const item = (title: string) => tasks.getByRole("listitem").filter({ hasText: title });
+  const late = item("Pagar fatura").getByText("Atrasada", { exact: true });
+  const blink = await late.evaluate((element) => {
+    const { animationName, animationDuration, animationIterationCount } = getComputedStyle(element);
+    return [animationName, animationDuration, animationIterationCount];
+  });
+  // Três apagões em 1,4 s: menos de 3 por segundo.
+  expect(blink).toEqual(["cosmic-blinky", "1.4s", "1"]);
+  expect(await animationOf(item("Enviar relatório").getByText("Hoje", { exact: true }))).toBe(
+    "none",
+  );
+
+  const check = item("Enviar relatório").getByTestId("cosmic-check");
+  await expect(check).toHaveAttribute("aria-hidden", "true");
+  await expect(check).toHaveAttribute("data-state", "unchecked");
+  await item("Enviar relatório").getByRole("button", { name: "Concluir" }).click();
+  await expect(check).toHaveAttribute("data-state", "checked");
+  await item("Enviar relatório").getByRole("button", { name: "Confirmar" }).click();
+  await expect(tasks.getByTestId("tasks-pending-count")).toHaveText("1");
+  await tasks.getByRole("button", { name: /^Concluídas/ }).click();
+  await expect(check).toHaveAttribute("data-state", "checked");
+  await tasks.getByRole("button", { name: /^Próximas/ }).click();
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  expect(await animationOf(late)).toBe("none");
+});
+
+test("Atenção: o radar tem um alvo por categoria com itens e só gira à vista (#141, CA1, CA2, CA5)", async ({
+  page,
+}) => {
+  await setGitHubState(typicalAttention());
+  await openPanel(page, "Atenção");
+  const attention = attentionPanel(page);
+  const summary = attention.getByRole("group", { name: "Precisa de você" });
+  await expect(summary.getByTestId("attention-total")).toHaveText("7");
+  await expect(summary.locator('[data-testid^="attention-count-"]')).toHaveCount(6);
+  const radar = summary.locator('[data-slot="radar-scan"]');
+  await expect(radar).toHaveAttribute("aria-hidden", "true");
+  await expect(radar.locator("[data-target]")).toHaveCount(6);
+  await expect(radar.locator('[data-tone="danger"]')).toHaveCount(3);
+  const beam = radar.locator(".cx-radar-beam");
+  expect(await animationOf(beam)).toBe("cx-radar-sweep");
+  expect(await beam.evaluate((element) => getComputedStyle(element).animationDuration)).toBe("4s");
+  const list = attention.getByTestId("attention-list");
+  expect(await animationOf(list.getByText("Escalonada", { exact: true }))).toBe("cosmic-blinky");
+  expect(await animationOf(list.getByText("Spec para aprovar", { exact: true }))).toBe("none");
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  expect(await animationOf(beam)).toBe("none");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.getByRole("button", { name: "Ir para o painel Hoje" }).click();
+  await expect(slide(page, "Hoje")).toBeInViewport({ ratio: 1 });
+  expect(await animationOf(page.locator(".cx-radar-beam"))).toBe("none");
+  await resetGitHub();
+});
+
+test("Agenda: dia marcado e hoje com desenhos diferentes, e o texto de sempre (#141, CA1, CA2)", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(NOW);
+  await setKairoState({ events: [event("10:45")] });
+  await openPanel(page, "Agenda");
+  const agenda = slide(page, "Agenda");
+  await expect(agenda.getByTestId("agenda-day-number")).toHaveText("15");
+  await agenda.getByRole("button", { name: "20 de Janeiro 2026" }).click();
+  await expect(agenda.getByTestId("agenda-day-number")).toHaveText("20");
+  const fill = (date: string) =>
+    agenda
+      .locator(`[data-date="${date}"]`)
+      .evaluate((element) => getComputedStyle(element, "::after").backgroundColor);
+  await expect(agenda.locator('[data-date="2026-01-20"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(agenda.locator('[aria-current="date"]')).toHaveAttribute("data-date", "2026-01-15");
+  const fills = [await fill("2026-01-20"), await fill("2026-01-15"), await fill("2026-01-16")];
+  expect(new Set(fills).size).toBe(3);
 });

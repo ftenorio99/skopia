@@ -777,7 +777,7 @@ Identidade feita com os componentes do [scificn/ui](https://www.scificn.dev/), p
 
 ## Cosmic (`cosmic`, #138)
 
-Identidade feita com os componentes do [Cosmic UI](https://cosmic-ui.com/docs/), copiados para `src/components/cosmic-ui/` (MIT; cada arquivo cita a origem e as mudanças). Decisão e limites no [ADR 0009](adr/0009-componentes-por-identidade.md). O kit só tem tema escuro: o claro ("papel de planta técnica") é do skopia, sem brilho. O laranja do kit não passava no contraste e foi clareado. A `cosmic` parte da expressão em cartões do `cockpit`. As peças estão no trilho, no cabeçalho, no Hoje, na Produtividade, na Agenda, nas Tarefas, na Central de Atenção, no Clima, no Spotify e no Mapa Windy; as outras telas usam os componentes comuns com os tokens dela.
+Identidade feita com os componentes do [Cosmic UI](https://cosmic-ui.com/docs/), copiados para `src/components/cosmic-ui/` (MIT; cada arquivo cita a origem e as mudanças). Decisão e limites no [ADR 0009](adr/0009-componentes-por-identidade.md). O kit só tem tema escuro: o claro ("papel de planta técnica") é do skopia, sem brilho. O laranja do kit não passava no contraste e foi clareado. A `cosmic` parte da expressão em cartões do `cockpit`.
 
 | Onde | Componente |
 | --- | --- |
@@ -799,6 +799,8 @@ Identidade feita com os componentes do [Cosmic UI](https://cosmic-ui.com/docs/),
 | Spotify | botões com a quina cortada; progresso e volume em segmentos inclinados; etiqueta acesa só em "Tocando"; a capa fica inteira, com a mira do Bracket em volta |
 | Espera do Mapa Windy | Terminal Typewriter (`CosmicWindyTerminal`), decorativo, que sai quando o mapa chega e avisa em vermelho se ele demorar |
 | Cartões e botões do Clima, do Spotify e do Mapa Windy | os elementos das outras identidades, com o desenho em `src/components/cosmic/panels-media.css` |
+| Configurações | um Card por seção; Radio Group, Checkbox, Switch (no desenho Slant), Input, Textarea e Button do kit, por CSS sobre os controles nativos (`src/components/cosmic/forms.css`) |
+| Login e diálogos de playlists e dispositivos | Dialog com a moldura Bevel, com a linha na cor de erro quando algo falha; os diálogos abrem sem movimento, como nas outras identidades |
 | Botões, filtros, itens e etiquetas da Agenda, das Tarefas e da Central de Atenção | os elementos das outras identidades, com os desenhos Bevel e Slant por CSS em `src/components/cosmic/panels.css`, sem um SVG por item |
 
 - **Molduras:** Bevel, Slant e Bracket vêm da galeria do kit. A do HUD, as das abas e a da etiqueta não existem na galeria e foram desenhadas pelo skopia, sobre o mesmo Frame (`src/components/cosmic-ui/paths.ts`).
@@ -852,3 +854,4 @@ Identidade feita com os componentes do [Cosmic UI](https://cosmic-ui.com/docs/),
 - 2026-12-29: identidade Cosmic, com componentes do Cosmic UI no trilho, no cabeçalho, no Hoje e na Produtividade, e registro de peças no lugar dos desvios por identidade (issue #138, ADR 0009).
 - 2026-12-29: Cosmic na Agenda, nas Tarefas e na Central de Atenção: Checkbox, Radar Scan e calendário com as molduras do kit (issue #141).
 - 2026-12-29: Cosmic no Clima, no Spotify e no Mapa Windy: gráfico da previsão, barras em segmentos inclinados e Terminal Typewriter na espera do mapa (issue #143).
+- 2026-12-29: Cosmic em Configurações, no login e nos diálogos do Spotify (issue #145).

@@ -1,5 +1,5 @@
 /* Molduras de todos os painéis da identidade Cosmic, e o resto do desenho da Agenda, das Tarefas e da Central
-   de Atenção (#141); Clima, Spotify e Mapa Windy continuam em panels-media.css (#143). Os elementos são os
+   de Atenção (#141); Clima, Spotify e Mapa Windy continuam em panels-media.css (#143), e Configurações, login e diálogos, em forms.css. Os elementos são os
    mesmos das outras identidades, achados pelos `data-testid` das telas; só o checkbox e o radar são peças
    próprias (panels.tsx). As molduras repetem os desenhos Bevel e Slant do kit por CSS: um SVG por item e por
    dia do calendário pesaria no iPhone 8. */
@@ -25,12 +25,17 @@
     [data-testid="spotify-state"],
     [data-testid="spotify-controls"] button,
     [data-testid="windy-frame"],
+    main form > fieldset,
+    main:has(form) section,
+    main form[action="/login"],
+    dialog,
     [data-testid$="-list"] li [class*="inset-ring-v2-"],
     [data-testid$="-side"] > a,
     [data-testid="agenda-month-bar"] button,
     [data-testid="spotify-notices"] :is(a, button),
     [data-testid="spotify-volume"] button,
     [data-testid="windy-bar"] :is(a, button),
+    :is(main:has(form), dialog) :is(button, a[class~="min-h-11"]),
     [data-testid$="-empty"] :is(a, button),
     [data-testid="agenda-day"] button,
     [data-testid="tasks-list"] button,
@@ -126,6 +131,7 @@
     [data-testid="spotify-notices"] :is(a, button),
     [data-testid="spotify-volume"] button,
     [data-testid="windy-bar"] :is(a, button),
+    :is(main:has(form), dialog) :is(button, a[class~="min-h-11"]),
     [data-testid$="-empty"] :is(a, button),
     [data-testid="agenda-day"] button,
     [data-testid="tasks-list"] button,
@@ -160,6 +166,7 @@
       [data-testid="spotify-notices"] :is(a, button),
       [data-testid="spotify-volume"] button,
       [data-testid="windy-bar"] :is(a, button),
+      :is(main:has(form), dialog) :is(button, a[class~="min-h-11"]),
       [data-testid$="-empty"] :is(a, button),
       [data-testid="agenda-month-bar"] button,
       [data-testid="agenda-day"] button,

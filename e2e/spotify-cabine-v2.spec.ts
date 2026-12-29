@@ -173,7 +173,7 @@ async function tokenColor(locator: Locator, token: string) {
 const style = (locator: Locator, property: string) =>
   locator.evaluate((element, name) => getComputedStyle(element).getPropertyValue(name), property);
 
-// Na `cosmic` o preenchimento do botão é o `::after`, que tem a quina cortada (#143).
+// Na `cosmic` o preenchimento de botões e diálogos é o `::after`, que tem a quina cortada (#143, #145).
 const fillOf = (locator: Locator, identity: string) =>
   locator.evaluate(
     (element, pseudo) => getComputedStyle(element, pseudo).backgroundColor,
@@ -443,8 +443,8 @@ for (const identity of IDENTITIES) {
           await expect(
             dialog.getByRole("button", { name: /^(Tocar|Transferir)/ }).first(),
           ).toBeVisible();
-          expect(await style(dialog, "background-color")).toBe(
-            await tokenColor(dialog, "--v2-canvas"),
+          expect(await fillOf(dialog, identity)).toBe(
+            await tokenColor(dialog, identity === "cosmic" ? "--v2-surface" : "--v2-canvas"),
           );
           const box = await boxOf(dialog, "diálogo");
           expect(box.x).toBeGreaterThanOrEqual(0);

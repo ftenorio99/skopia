@@ -1,6 +1,6 @@
 /* Identidade Sci-Fi (#130, ADR 0009): ponte entre os tokens --v2-* do Skopia e as variáveis --sf-*
    das peças do scificn/ui, os efeitos do globals.css dele e o arranjo das telas. Só é baixado com a
-   identidade ativa (src/components/scifi/lazy.tsx). */
+   identidade ativa (src/components/cabine-v2/kit.tsx). */
 [data-identity="scifi"] {
   --sf-surface: var(--v2-surface);
   --sf-surface-raised: var(--v2-surface-raised);

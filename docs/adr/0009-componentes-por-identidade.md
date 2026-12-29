@@ -10,7 +10,7 @@ Até aqui, uma identidade do Cabine v2 só trocava tokens e variantes de CSS: o 
 - Os pontos de troca perguntam `useIsEva()` (`src/components/cabine-v2/identity-context.tsx`), alimentado pela identidade que o servidor resolveu. O que é só visual (trilho, cabeçalho) continua por CSS.
 - O código do kit fica em `src/components/evangelion/`, só os arquivos usados, cada um com a origem, a licença e as mudanças no topo e o texto da MIT em `LICENSE.txt`. As peças do skopia que o usam ficam em `src/components/eva/`.
 - As variáveis `--eu-*` do kit apontam para as `--v2-*` (`src/components/eva/eva.css`): tema, cor de ação e testes de contraste valem também nesses componentes.
-- O kit, o CSS dele e o `@ui-sdk` só são baixados com a `eva` ativa, por um único `import()` em `src/components/eva/lazy.tsx`.
+- O kit, o CSS dele e o `@ui-sdk` só são baixados com a `eva` ativa, por um único `import()` em `src/components/cabine-v2/kit.tsx`.
 - `@ui-sdk/react` e `@ui-sdk/core` ficam na versão exata que o kit usa, `0.1.0-beta.24`.
 - A regra "Nada se mexe sozinho" ganha uma exceção, também só na `eva`: os alarmes e o Hex Field. Limites: no máximo 3 piscadas por segundo; tudo para no modo noturno, com a página oculta e em painel fora de vista; com "Reduzir movimento", os alarmes ficam acesos sem piscar; som só com a preferência "Visual e som".
 

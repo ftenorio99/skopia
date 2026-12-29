@@ -3,11 +3,9 @@
 import Link from "next/link";
 
 import { describeAgendaFailure } from "@/components/agenda/agenda-panel";
-import { useIsEva, useIsScifi } from "@/components/cabine-v2/identity-context";
+import { useKit } from "@/components/cabine-v2/kit";
 import { SourceStatus } from "@/components/runtime/source-status";
 import { useSource } from "@/components/runtime/use-source";
-import { EvaEventAlarm } from "@/components/eva/lazy";
-import { ScifiBadge, ScifiCard, ScifiEventAlarm, ScifiSkeleton } from "@/components/scifi/lazy";
 import { currentMonthInSaoPaulo, formatEventTime } from "@/lib/agenda/calendar";
 import { getAgendaSource } from "@/lib/agenda/source";
 import {
@@ -22,8 +20,7 @@ export function NextEventCard({ now }: { now: Date | null }) {
   const month = currentMonthInSaoPaulo(now ?? new Date());
   const { refresh, ...snapshot } = useSource(getAgendaSource(month));
   const { data, error } = snapshot;
-  const eva = useIsEva();
-  const scifi = useIsScifi();
+  const kit = useKit();
 
   const failure = error ? describeAgendaFailure(error) : null;
   const result = now && data ? nextEvent(data.events, now) : null;
@@ -48,24 +45,14 @@ export function NextEventCard({ now }: { now: Date | null }) {
                 result.status === "all-day" ? { ...result.event, allDay: true } : result.event,
               )}
             </span>
-            {statusText && scifi && (
-              <ScifiBadge
-                variant={result.status === "ongoing" ? "ACTIVE" : "OFFLINE"}
-                symbol={false}
-              >
-                {statusText}
-              </ScifiBadge>
+            {statusText && kit && (
+              <kit.Tag tone={result.status === "ongoing" ? "active" : "idle"}>{statusText}</kit.Tag>
             )}
-            {statusText && !scifi && (
+            {statusText && !kit && (
               <span
                 className={
-                  eva
-                    ? "eu-badge"
-                    : result.status === "ongoing"
-                      ? "font-medium text-v2-accent"
-                      : "text-v2-muted"
+                  result.status === "ongoing" ? "font-medium text-v2-accent" : "text-v2-muted"
                 }
-                data-variant={eva && result.status === "ongoing" ? "mint" : undefined}
               >
                 {statusText}
               </span>
@@ -103,26 +90,25 @@ export function NextEventCard({ now }: { now: Date | null }) {
     </>
   );
 
-  if (scifi) {
+  if (kit) {
     return (
-      <ScifiCard
+      <kit.Card
         title="Próximo compromisso"
-        alarm={<ScifiEventAlarm events={data?.events} now={now} />}
+        loading={!data && !error}
+        alarm={<kit.EventAlarm events={data?.events} now={now} />}
       >
-        {!data && !error && <ScifiSkeleton className="h-10" />}
         {body}
-      </ScifiCard>
+      </kit.Card>
     );
   }
 
   return (
-    <section aria-label="Próximo compromisso" className={eva ? "eva-card" : TODAY_CARD_CLASS}>
-      <div className={eva ? "eva-card-head" : TODAY_CARD_HEADER_CLASS}>
-        <h3 className={eva ? "eva-card-title" : TODAY_CARD_TITLE_CLASS}>Próximo compromisso</h3>
+    <section aria-label="Próximo compromisso" className={TODAY_CARD_CLASS}>
+      <div className={TODAY_CARD_HEADER_CLASS}>
+        <h3 className={TODAY_CARD_TITLE_CLASS}>Próximo compromisso</h3>
       </div>
 
       {body}
-      {eva && <EvaEventAlarm events={data?.events} now={now} />}
     </section>
   );
 }

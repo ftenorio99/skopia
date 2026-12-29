@@ -2,10 +2,9 @@
 
 import Link from "next/link";
 
-import { useIsEva, useIsScifi } from "@/components/cabine-v2/identity-context";
+import { useKit } from "@/components/cabine-v2/kit";
 import { SourceStatus } from "@/components/runtime/source-status";
 import { useSource } from "@/components/runtime/use-source";
-import { ScifiBadge, ScifiCard, ScifiSkeleton } from "@/components/scifi/lazy";
 import { describeTasksFailure } from "@/components/tasks/tasks-panel";
 import {
   TODAY_CARD_CLASS,
@@ -20,8 +19,7 @@ import { dayTasks } from "@/lib/today/day-tasks";
 export function DayTasksCard({ now }: { now: Date | null }) {
   const { refresh, ...snapshot } = useSource(tasksSource);
   const { data, error } = snapshot;
-  const eva = useIsEva();
-  const scifi = useIsScifi();
+  const kit = useKit();
 
   const failure = error ? describeTasksFailure(error) : null;
   const today = now ? todayInSaoPaulo(now) : null;
@@ -50,21 +48,12 @@ export function DayTasksCard({ now }: { now: Date | null }) {
               {first.title}
             </p>
             <p className="min-h-4 truncate text-xs text-v2-muted">
-              {scifi && detail.mark === "Atrasada" && (
-                <ScifiBadge variant="CRITICAL" pulse>
-                  {detail.mark}
-                </ScifiBadge>
-              )}
-              {detail.mark && !(scifi && detail.mark === "Atrasada") && (
-                <span
-                  className={
-                    eva && detail.mark === "Atrasada"
-                      ? "eva-overdue eva-blink"
-                      : "font-semibold text-v2-foreground"
-                  }
-                >
-                  {detail.mark}
-                </span>
+              {kit && detail.mark === "Atrasada" ? (
+                <kit.Tag tone="overdue">{detail.mark}</kit.Tag>
+              ) : (
+                detail.mark && (
+                  <span className="font-semibold text-v2-foreground">{detail.mark}</span>
+                )
               )}
               {detail.rest}
             </p>
@@ -106,31 +95,20 @@ export function DayTasksCard({ now }: { now: Date | null }) {
     </>
   );
 
-  if (scifi) {
+  if (kit) {
     return (
-      <ScifiCard
-        title="Tarefas do dia"
-        extra={count && <ScifiBadge symbol={false}>{count}</ScifiBadge>}
-        cursor
-      >
-        {!data && !error && <ScifiSkeleton className="h-10" />}
+      <kit.Card title="Tarefas do dia" count={count} loading={!data && !error} cursor>
         {body}
-      </ScifiCard>
+      </kit.Card>
     );
   }
 
   return (
-    <section aria-label="Tarefas do dia" className={eva ? "eva-card" : TODAY_CARD_CLASS}>
-      <div className={eva ? "eva-card-head" : TODAY_CARD_HEADER_CLASS}>
-        <h3 className={eva ? "eva-card-title" : TODAY_CARD_TITLE_CLASS}>Tarefas do dia</h3>
+    <section aria-label="Tarefas do dia" className={TODAY_CARD_CLASS}>
+      <div className={TODAY_CARD_HEADER_CLASS}>
+        <h3 className={TODAY_CARD_TITLE_CLASS}>Tarefas do dia</h3>
         {count && (
-          <span
-            className={
-              eva
-                ? "eu-badge"
-                : "text-xs text-v2-muted tabular-nums precision:font-semibold precision:text-v2-accent"
-            }
-          >
+          <span className="text-xs text-v2-muted tabular-nums precision:font-semibold precision:text-v2-accent">
             {count}
           </span>
         )}

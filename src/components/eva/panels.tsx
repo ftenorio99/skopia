@@ -25,10 +25,17 @@ export function EvaNumeral({ text }: { text: string }) {
   );
 }
 
+const CONNECTOR_STATE = {
+  idle: "severed",
+  armed: "contact",
+  pending: "seated",
+  done: "seated",
+} as const satisfies Record<string, ConnectorState>;
+
 // Conector de uma tarefa (#124): solto enquanto ela está aberta, encostando no "Confirmar" e
 // encaixado ao concluir.
-export function EvaTaskConnector({ state }: { state: ConnectorState }) {
-  return <EvaConnector state={state} className="eva-connector" />;
+export function EvaTaskConnector({ phase }: { phase: keyof typeof CONNECTOR_STATE }) {
+  return <EvaConnector state={CONNECTOR_STATE[phase]} className="eva-connector" />;
 }
 
 // Resumo da Central de Atenção como um mapa do sistema (#124): a placa central tem o total e cada

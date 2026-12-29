@@ -2,7 +2,9 @@
 
 import type { ReactNode } from "react";
 
+import { Badge } from "@/components/scificn/badge";
 import { Panel, PanelContent, PanelHeader, PanelTitle } from "@/components/scificn/panel";
+import { Skeleton } from "@/components/scificn/skeleton";
 import { StatCard } from "@/components/scificn/stat-card";
 import { WeatherIcon } from "@/components/weather/weather-icon";
 import {
@@ -102,13 +104,15 @@ export function ScifiWeatherTile({
 // Cartão do Hoje no Panel do kit. `cursor` põe o cursor do terminal no fim do conteúdo.
 export function ScifiCard({
   title,
-  extra,
+  count,
+  loading = false,
   cursor = false,
   alarm,
   children,
 }: {
   title: string;
-  extra?: ReactNode;
+  count?: string | null;
+  loading?: boolean;
   cursor?: boolean;
   alarm?: ReactNode;
   children: ReactNode;
@@ -117,9 +121,10 @@ export function ScifiCard({
     <Panel as="section" aria-label={title} className="min-w-0">
       <PanelHeader>
         <PanelTitle>{title}</PanelTitle>
-        {extra}
+        {count && <Badge symbol={false}>{count}</Badge>}
       </PanelHeader>
       <PanelContent className="flex flex-col gap-1.5">
+        {loading && <Skeleton className="h-10" />}
         {children}
         {cursor && (
           <p aria-hidden="true" data-testid="scifi-cursor" className="scifi-cursor">
@@ -130,5 +135,26 @@ export function ScifiCard({
       </PanelContent>
       {alarm}
     </Panel>
+  );
+}
+
+export function ScifiTag({
+  tone,
+  children,
+}: {
+  tone: "active" | "idle" | "overdue";
+  children: ReactNode;
+}) {
+  if (tone === "overdue") {
+    return (
+      <Badge variant="CRITICAL" pulse>
+        {children}
+      </Badge>
+    );
+  }
+  return (
+    <Badge variant={tone === "active" ? "ACTIVE" : "OFFLINE"} symbol={false}>
+      {children}
+    </Badge>
   );
 }

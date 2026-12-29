@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { useKit } from "@/components/cabine-v2/kit";
 import { useRefreshRuntime } from "@/components/runtime/refresh-runtime-provider";
 import type { ProductivityAlertsConfig } from "@/lib/preferences/productivity-alerts";
 import {
@@ -21,9 +22,6 @@ import {
   type TimerKind,
 } from "@/lib/productivity/types";
 import { UnauthorizedError } from "@/lib/runtime/fetch-json";
-
-import { EvaCompletionAlarm, playEvaSfx } from "@/components/eva/lazy";
-import { ScifiCompletionAlarm } from "@/components/scifi/lazy";
 
 import { ProductivityGlobalNotice } from "./productivity-global-notice";
 
@@ -58,7 +56,6 @@ export function ProductivityAlertObserver({
   nightModeActive,
   initialProductivity,
   onOpenProductivity,
-  takeover = null,
 }: {
   userId: string;
   alertsConfig: ProductivityAlertsConfig;
@@ -66,11 +63,11 @@ export function ProductivityAlertObserver({
   nightModeActive: boolean;
   initialProductivity?: ProductivityResponse;
   onOpenProductivity?: () => void;
-  // Na Evangelion (SPEC-122) e na Sci-Fi (#130), o aviso é o alarme do kit, que cobre a tela também
-  // com o painel Produtividade à vista.
-  takeover?: "eva" | "scifi" | null;
 }) {
   const runtime = useRefreshRuntime();
+  // Nas identidades com componentes próprios, o aviso é o alarme do kit, que cobre a tela também com o
+  // painel Produtividade à vista.
+  const kit = useKit();
   const [noticeKinds, setNoticeKinds] = useState<TimerKind[]>([]);
 
   const trackedRunningRef = useRef<Record<TimerKind, string | null>>({
@@ -86,13 +83,13 @@ export function ProductivityAlertObserver({
   const isProductivityActiveRef = useRef(isProductivityActive);
   const nightModeActiveRef = useRef(nightModeActive);
   const alertsConfigRef = useRef(alertsConfig);
-  const takeoverRef = useRef(takeover);
+  const kitRef = useRef(kit);
   useEffect(() => {
-    takeoverRef.current = takeover;
-  }, [takeover]);
+    kitRef.current = kit;
+  }, [kit]);
   useEffect(() => {
     isProductivityActiveRef.current = isProductivityActive;
-    if (isProductivityActive && !takeoverRef.current) {
+    if (isProductivityActive && !kitRef.current) {
       queueMicrotask(() => setNoticeKinds([]));
     }
   }, [isProductivityActive]);
@@ -167,10 +164,7 @@ export function ProductivityAlertObserver({
       }
 
       if (completedToEmit.length > 0) {
-        if (
-          (takeoverRef.current || !isProductivityActiveRef.current) &&
-          !nightModeActiveRef.current
-        ) {
+        if ((kitRef.current || !isProductivityActiveRef.current) && !nightModeActiveRef.current) {
           setNoticeKinds((current) => {
             const next = [...current];
             for (const item of completedToEmit) {
@@ -186,7 +180,7 @@ export function ProductivityAlertObserver({
               kind: item.kind,
               eventId: item.eventId,
               preferences: alertsConfigRef.current,
-              playSound: takeoverRef.current === "eva" ? () => playEvaSfx("alert") : undefined,
+              playSound: kitRef.current?.playAlert,
             });
           });
         }
@@ -348,10 +342,9 @@ export function ProductivityAlertObserver({
 
   if (nightModeActive) return null;
 
-  if (takeover) {
-    const Alarm = takeover === "eva" ? EvaCompletionAlarm : ScifiCompletionAlarm;
+  if (kit) {
     return noticeKinds.length > 0 ? (
-      <Alarm
+      <kit.CompletionAlarm
         kinds={noticeKinds}
         sound={alertsConfig.alertMode === "visual-sound"}
         onOpenPanel={isProductivityActive ? undefined : onOpenProductivity}

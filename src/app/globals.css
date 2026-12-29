@@ -574,7 +574,7 @@
   --v2-night-muted: oklch(0.575 0.05 145);
   --v2-backdrop: radial-gradient(ellipse at 50% 0%, var(--v2-atmosphere) 0%, var(--v2-canvas) 70%);
 }
-/* As peças da `eva` e da `scifi` chegam num pedaço próprio, com a folha de cada uma (lazy.tsx). O
+/* As peças da `eva` e da `scifi` chegam num pedaço próprio, com a folha de cada uma (kit.tsx). O
    carrossel fica escondido até ele chegar, para o HTML do servidor não aparecer sem estilo, e
    aparece de qualquer jeito em 3 s. A folha desliga esta animação. */
 :is([data-identity="eva"], [data-identity="scifi"]) [aria-roledescription="carrossel"] {

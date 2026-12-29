@@ -21,8 +21,8 @@ import "./panels.css";
 
 // Checkbox do kit numa tarefa (#132): vazio enquanto ela está aberta, marcado no "Confirmar" e na
 // concluída.
-export function ScifiTaskCheck({ checked }: { checked: boolean }) {
-  return <CheckboxMark checked={checked} data-testid="scifi-check" />;
+export function ScifiTaskCheck({ phase }: { phase: "idle" | "armed" | "pending" | "done" }) {
+  return <CheckboxMark checked={phase !== "idle"} data-testid="scifi-check" />;
 }
 
 const STATUS_OF: Record<AttentionTone, SystemStatus> = {

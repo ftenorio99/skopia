@@ -3,9 +3,8 @@
 import Link from "next/link";
 import { useState } from "react";
 
-import { useIsEva } from "@/components/cabine-v2/identity-context";
+import { useKit } from "@/components/cabine-v2/kit";
 import { PANEL_FRAME_CLASS } from "@/components/carousel/panel-frame";
-import { EvaNumeral } from "@/components/eva/lazy";
 import { SourceStatus } from "@/components/runtime/source-status";
 import { useSource } from "@/components/runtime/use-source";
 import {
@@ -109,7 +108,7 @@ function dayCellClass(isSelected: boolean, isToday: boolean): string {
 // esquerda e a coluna do dia à direita (barra do mês, destaque da data, lista e estado); em
 // retrato, tudo empilhado. Nada rola, e a expressão da identidade vem só do CSS.
 export function AgendaPanel() {
-  const eva = useIsEva();
+  const kit = useKit();
   const now = new Date();
   const today = todayInSaoPaulo(now);
   const currentMonth = currentMonthInSaoPaulo(now);
@@ -269,7 +268,7 @@ export function AgendaPanel() {
                 data-testid="agenda-day-number"
                 className="block font-v2-display text-[clamp(40px,min(7cqw,14cqh),96px)] leading-none text-v2-foreground tabular-nums [font-weight:var(--v2-display-weight)] [letter-spacing:var(--v2-display-tracking)] precision:text-v2-accent portrait:text-[clamp(40px,14cqw,96px)]"
               >
-                {eva ? <EvaNumeral text={dayNumber} /> : dayNumber}
+                {kit?.Numeral ? <kit.Numeral text={dayNumber} /> : dayNumber}
               </span>
             </span>
             <div className="flex min-w-0 flex-1 flex-col">

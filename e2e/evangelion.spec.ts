@@ -1,6 +1,13 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import {
+  ATTENTION_REPOS,
+  MAXIMUM_REPOS,
+  attentionPanel,
+  maximumAttention,
+  typicalAttention,
+} from "./attention";
+import {
   clearPreferences,
   clearProductivity,
   closeDb,
@@ -8,6 +15,7 @@ import {
   setTimerRow,
   type StoredPreferences,
 } from "./db";
+import { resetGitHub, setGitHubState } from "./github";
 import { kairoEvent, kairoTask, resetKairo, setKairoState } from "./kairo";
 import { openMeteoForecast, resetOpenMeteo, setOpenMeteoState } from "./open-meteo";
 
@@ -308,6 +316,129 @@ for (const [close, where] of [
     );
   });
 }
+
+// Agenda, Tarefas e Central de Atenção (#124).
+
+const slide = (page: Page, name: string) => page.locator(`[aria-label$=" de 8: ${name}"]`);
+
+async function openPanel(
+  page: Page,
+  name: "Agenda" | "Tarefas" | "Atenção",
+  attentionRepos = ATTENTION_REPOS,
+) {
+  await setPreferences({ identity: "eva", attentionRepos });
+  await page.goto("/");
+  await page.getByRole("button", { name: `Ir para o painel ${name}` }).click();
+  await expect(slide(page, name)).toBeInViewport({ ratio: 1 });
+  await expect(plate(page)).not.toHaveAttribute("data-state", "loading");
+  await page.evaluate(() => document.fonts.ready);
+}
+
+// Rótulos fixos nunca saem com reticências; os títulos de tarefa e de compromisso podem.
+const truncated = (panel: Locator) =>
+  panel.evaluate((element) =>
+    [...element.querySelectorAll("h3, [aria-pressed] *, .eva-map-label, .eva-map-core > *")]
+      .filter((item) => item.scrollWidth > item.clientWidth + 1 && item.clientWidth > 0)
+      .map((item) => item.textContent),
+  );
+
+for (const viewport of VIEWPORTS) {
+  test(`Agenda, Tarefas e Atenção cabem em ${viewport.width}×${viewport.height} (#124, CA4)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await setKairoState({
+      events: [1, 2, 3, 4].map((n) => ({
+        ...event(`1${n}:00`, "Reunião ".repeat(20)),
+        id: `e${n}`,
+      })),
+      tasks: [OVERDUE, DUE_TODAY, kairoTask("t3", { title: "Longa ".repeat(30) })],
+    });
+    // O máximo tem contagens de dois dígitos em cada categoria e "99+" no total.
+    await setGitHubState(maximumAttention());
+    // Setembro tem o nome de mês mais longo.
+    await page.clock.setFixedTime(new Date("2026-09-30T10:30:00-03:00"));
+    for (const name of ["Agenda", "Tarefas", "Atenção"] as const) {
+      await openPanel(page, name, MAXIMUM_REPOS);
+      const panel = slide(page, name);
+      await expectFits(page, panel);
+      expect(await truncated(panel), name).toEqual([]);
+      for (const target of await panel.locator("button:visible, a:visible").all()) {
+        const box = await target.boundingBox();
+        expect(box!.width, await target.innerText()).toBeGreaterThanOrEqual(44);
+        expect(box!.height, await target.innerText()).toBeGreaterThanOrEqual(44);
+      }
+    }
+    await resetGitHub();
+  });
+}
+
+test("Agenda: dia em 7 segmentos, com o texto de sempre (#124, CA1, CA2)", async ({ page }) => {
+  await page.clock.setFixedTime(NOW);
+  await setKairoState({ events: [event("10:45")] });
+  await openPanel(page, "Agenda");
+  const agenda = slide(page, "Agenda");
+  await expect(agenda.getByTestId("agenda-day-number").getByTestId("seven-seg")).toBeVisible();
+  await expect(agenda.getByTestId("agenda-day-number")).toHaveText("15");
+  await agenda.locator('[data-date="2026-01-20"]').click();
+  await expect(agenda.getByTestId("agenda-day-number")).toHaveText("20");
+});
+
+test("Tarefas: conector solto, encostando e encaixado; só o atraso pisca (#124, CA1, CA2, CA5)", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(NOW);
+  await setKairoState({ tasks: [OVERDUE, DUE_TODAY] });
+  await openPanel(page, "Tarefas");
+  const tasks = slide(page, "Tarefas");
+  await expect(tasks.getByTestId("tasks-pending-count")).toHaveText("2");
+  await expect(tasks.getByTestId("tasks-pending-count").getByTestId("seven-seg")).toBeVisible();
+
+  const item = (title: string) => tasks.getByRole("listitem").filter({ hasText: title });
+  const late = item("Pagar fatura").getByText("Atrasada", { exact: true });
+  expect(await animationOf(late)).toBe("eva-blink");
+  expect(await late.evaluate((element) => getComputedStyle(element).animationDuration)).toBe("1s");
+  expect(await animationOf(item("Enviar relatório").getByText("Hoje", { exact: true }))).toBe(
+    "none",
+  );
+
+  const connector = item("Enviar relatório").getByTestId("eva-connector");
+  await expect(connector).toHaveAttribute("aria-hidden", "true");
+  await expect(connector).toHaveAttribute("data-state", "severed");
+  await item("Enviar relatório").getByRole("button").click();
+  await expect(connector).toHaveAttribute("data-state", "contact");
+  await item("Enviar relatório").getByRole("button").click();
+  await expect(tasks.getByTestId("tasks-pending-count")).toHaveText("1");
+  await tasks.getByRole("button", { name: /^Concluídas/ }).click();
+  await expect(connector).toHaveAttribute("data-state", "seated");
+  await tasks.getByRole("button", { name: /^Próximas/ }).click();
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  expect(await animationOf(late)).toBe("none");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  // Fora de vista, o painel fica parado.
+  await page.getByRole("button", { name: "Ir para o painel Hoje" }).click();
+  await expect(slide(page, "Hoje")).toBeInViewport({ ratio: 1 });
+  expect(
+    await animationOf(page.getByTestId("tasks-list").getByText("Atrasada", { exact: true })),
+  ).toBe("none");
+});
+
+test("Atenção: mapa com uma chapa por categoria e elo rompido no crítico (#124, CA1, CA2, CA5)", async ({
+  page,
+}) => {
+  await setGitHubState(typicalAttention());
+  await openPanel(page, "Atenção");
+  const attention = attentionPanel(page);
+  await expect(attention.getByRole("group", { name: "Precisa de você" })).toBeVisible();
+  await expect(attention.getByTestId("attention-total")).toHaveText("7");
+  await expect(attention.locator(".eva-map-node")).toHaveCount(6);
+  await expect(attention.locator('.eva-map-node[data-tone="danger"]')).toHaveCount(3);
+  const list = attention.getByTestId("attention-list");
+  expect(await animationOf(list.getByText("Escalonada", { exact: true }))).toBe("eva-blink");
+  expect(await animationOf(list.getByText("Spec para aprovar", { exact: true }))).toBe("none");
+  await resetGitHub();
+});
 
 // CA8: o kit e o @ui-sdk ficam num pedaço próprio, baixado só com a identidade ativa.
 test("o código do kit só é baixado na identidade Evangelion (CA8)", async ({ page }) => {

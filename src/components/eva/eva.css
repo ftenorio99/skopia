@@ -69,7 +69,7 @@
   }
 }
 /* Nada se move atrás do modo noturno nem em painel fora de vista: os dois deixam a área `inert`. */
-[data-identity="eva"] [inert] :is(.eva-blink, .eu-af *, [data-kind="overdue"]) {
+[data-identity="eva"] [inert] * {
   animation: none !important;
 }
 @media (prefers-reduced-motion: reduce) {

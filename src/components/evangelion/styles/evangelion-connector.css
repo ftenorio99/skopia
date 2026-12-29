@@ -1,0 +1,75 @@
+/* Copiado do Evangelion UI (https://www.ff.bio/ui/evangelion), arquivo `styles/evangelion-connectors.css`, licença MIT
+   (LICENSE.txt na pasta de cima). Mudanças do Skopia: só a variante `coupling` de um conector; medidas em `em` no lugar de `cqw`,
+   cores por `--cb-*` e estado `contact`. */
+.eu-cb-bar {
+  --cb-fill: var(--cb-off);
+  --cb-gap: 0.2em;
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+  width: 2.4em;
+  height: 0.8em;
+  margin: 0.2em var(--cb-gap);
+  transform: skewY(-17.8deg);
+}
+.eu-cb-half {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--cb-fill);
+  transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.eu-cb-half[data-side="plug"] {
+  left: 0;
+  width: 51%;
+  transform: translateX(calc(var(--cb-gap) * -1));
+}
+.eu-cb-half[data-side="socket"] {
+  right: 0;
+  width: 47%;
+  z-index: 1;
+  transform: translateX(var(--cb-gap));
+}
+/* the plug's pin: hidden inside the socket once seated */
+.eu-cb-half[data-side="plug"]::after {
+  content: "";
+  position: absolute;
+  left: 100%;
+  top: 34%;
+  width: 0.24em;
+  height: 32%;
+  background: var(--cb-fill);
+}
+.eu-cb-tab {
+  position: absolute;
+  left: 0;
+  top: -0.24em;
+  width: 0.45em;
+  height: 0.3em;
+  background: var(--cb-tab);
+}
+.eu-cb-bar[data-state="contact"] {
+  --cb-gap: 0.08em;
+}
+.eu-cb-bar[data-state="seated"] {
+  --cb-fill: var(--cb-on);
+}
+.eu-cb-bar[data-state="seated"] .eu-cb-half {
+  transform: none;
+  transition: transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.eu-cb-latch {
+  position: absolute;
+  left: 50%;
+  top: -18%;
+  z-index: 2;
+  width: 0.12em;
+  height: 136%;
+  background: #fff;
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .eu-cb-half {
+    transition: none !important;
+  }
+}

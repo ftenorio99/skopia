@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useState } from "react";
 import type { ReactNode } from "react";
 
+import { useIsEva } from "@/components/cabine-v2/identity-context";
 import { PANEL_FRAME_CLASS } from "@/components/carousel/panel-frame";
+import { EvaNumeral } from "@/components/eva/lazy";
 import { SourceStatus } from "@/components/runtime/source-status";
 import { useSource } from "@/components/runtime/use-source";
 import {
@@ -128,6 +130,7 @@ function plural(count: number, singular: string, pluralForm: string) {
 // Resumo das pendências (SPEC-70): o total de abertas na fonte display e a divisão por prazo,
 // que soma os filtros. A urgência vem da palavra; a cor e o traço só reforçam.
 function TasksSummaryBlock({ summary }: { summary: TasksSummary | null }) {
+  const eva = useIsEva();
   const word = "text-xs text-v2-muted precision:font-mono precision:uppercase";
   const rows = summary
     ? [
@@ -168,7 +171,7 @@ function TasksSummaryBlock({ summary }: { summary: TasksSummary | null }) {
                 data-testid="tasks-pending-count"
                 className="font-v2-display text-[clamp(40px,min(7cqw,14cqh),80px)] leading-none text-v2-foreground tabular-nums [font-weight:var(--v2-display-weight)] [letter-spacing:var(--v2-display-tracking)] precision:text-v2-accent portrait:text-[clamp(40px,12cqw,80px)]"
               >
-                {summary.pending}
+                {eva ? <EvaNumeral text={`${summary.pending}`} /> : summary.pending}
               </span>{" "}
               <span className={`font-semibold precision:tracking-[0.12em] ${word}`}>
                 {plural(summary.pending, "pendente", "pendentes")}

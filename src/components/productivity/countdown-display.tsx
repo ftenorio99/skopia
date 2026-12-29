@@ -2,8 +2,9 @@
 
 import type { ReactNode } from "react";
 
-import { useIsEva } from "@/components/cabine-v2/identity-context";
+import { useIsEva, useIsScifi } from "@/components/cabine-v2/identity-context";
 import { EvaDial } from "@/components/eva/lazy";
+import { ScifiDial } from "@/components/scifi/lazy";
 import { PRODUCTIVITY_DIAL_CLASS } from "@/lib/cabine-v2/classes";
 import type { CountdownView } from "@/lib/productivity/types";
 import { endsAtMs, formatClock, remainingFraction, stoppedSeconds } from "@/lib/productivity/view";
@@ -34,9 +35,11 @@ export function CountdownDial({
   const seconds = expired ? 0 : (live ?? stoppedSeconds(view));
   const text = formatClock(seconds);
   const eva = useIsEva();
-  if (eva) {
+  const scifi = useIsScifi();
+  if (eva || scifi) {
+    const Dial = eva ? EvaDial : ScifiDial;
     return (
-      <EvaDial
+      <Dial
         text={text}
         fraction={remainingFraction(seconds, view.durationMs)}
         label={label}

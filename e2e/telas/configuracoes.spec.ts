@@ -22,10 +22,10 @@ const TYPICAL: StoredPreferences = {
   attentionRepos: ["ftenorio99/skopia", "ftenorio99/kairo", "ftenorio99/fabrica"],
 };
 
-// Espera as oito miniaturas com a fonte display carregada antes da captura.
+// Espera as nove miniaturas com a fonte display carregada antes da captura.
 async function expectSelector(page: Page, identity: string) {
   await expect(page.locator(`input[name="identity"][value="${identity}"]`)).toBeChecked();
-  await expect(page.getByTestId("identity-thumbnail")).toHaveCount(8);
+  await expect(page.getByTestId("identity-thumbnail")).toHaveCount(9);
   await page.evaluate(() => document.fonts.ready);
 }
 
@@ -289,9 +289,9 @@ test("configuracoes central erro-validacao", async ({ page }, testInfo) => {
   });
 });
 
-// SPEC-101, SPEC-103 e SPEC-122: o seletor com as oito identidades, marcada cada uma das novas, nos dois
+// SPEC-101, SPEC-103, SPEC-122 e #130: o seletor com as nove identidades, marcada cada uma das novas, nos dois
 // temas, em 667 × 375 (o iPhone 8 deitado) no computador.
-for (const identity of ["relay", "station", "groove", "dock", "eva"] as const) {
+for (const identity of ["relay", "station", "groove", "dock", "eva", "scifi"] as const) {
   for (const theme of ["dark", "light"] as const) {
     test(`configuracoes ${identity}-${theme}`, async ({ page }, testInfo) => {
       if (testInfo.project.name === "computador") {

@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 
-import { useIsEva } from "@/components/cabine-v2/identity-context";
+import { useIsEva, useIsScifi } from "@/components/cabine-v2/identity-context";
 import { SourceStatus } from "@/components/runtime/source-status";
 import { useSource } from "@/components/runtime/use-source";
+import { ScifiBadge, ScifiCard, ScifiSkeleton } from "@/components/scifi/lazy";
 import { describeTasksFailure } from "@/components/tasks/tasks-panel";
 import {
   TODAY_CARD_CLASS,
@@ -20,6 +21,7 @@ export function DayTasksCard({ now }: { now: Date | null }) {
   const { refresh, ...snapshot } = useSource(tasksSource);
   const { data, error } = snapshot;
   const eva = useIsEva();
+  const scifi = useIsScifi();
 
   const failure = error ? describeTasksFailure(error) : null;
   const today = now ? todayInSaoPaulo(now) : null;
@@ -28,23 +30,15 @@ export function DayTasksCard({ now }: { now: Date | null }) {
   const remaining = tasks && tasks.length > 1 ? tasks.length - 1 : 0;
   const detail = first && today ? taskDetailParts(first, today) : null;
 
-  return (
-    <section aria-label="Tarefas do dia" className={eva ? "eva-card" : TODAY_CARD_CLASS}>
-      <div className={eva ? "eva-card-head" : TODAY_CARD_HEADER_CLASS}>
-        <h3 className={eva ? "eva-card-title" : TODAY_CARD_TITLE_CLASS}>Tarefas do dia</h3>
-        {tasks && tasks.length > 0 && (
-          <span
-            className={
-              eva
-                ? "eu-badge"
-                : "text-xs text-v2-muted tabular-nums precision:font-semibold precision:text-v2-accent"
-            }
-          >
-            {tasks.length === 1 ? "1 tarefa" : `${tasks.length} tarefas`}
-          </span>
-        )}
-      </div>
+  const count =
+    tasks && tasks.length > 0
+      ? tasks.length === 1
+        ? "1 tarefa"
+        : `${tasks.length} tarefas`
+      : null;
 
+  const body = (
+    <>
       {tasks && tasks.length === 0 && (
         <p className="text-sm text-v2-muted">Nenhuma tarefa para hoje.</p>
       )}
@@ -56,7 +50,12 @@ export function DayTasksCard({ now }: { now: Date | null }) {
               {first.title}
             </p>
             <p className="min-h-4 truncate text-xs text-v2-muted">
-              {detail.mark && (
+              {scifi && detail.mark === "Atrasada" && (
+                <ScifiBadge variant="CRITICAL" pulse>
+                  {detail.mark}
+                </ScifiBadge>
+              )}
+              {detail.mark && !(scifi && detail.mark === "Atrasada") && (
                 <span
                   className={
                     eva && detail.mark === "Atrasada"
@@ -104,6 +103,40 @@ export function DayTasksCard({ now }: { now: Date | null }) {
           </div>
         )}
       </div>
+    </>
+  );
+
+  if (scifi) {
+    return (
+      <ScifiCard
+        title="Tarefas do dia"
+        extra={count && <ScifiBadge symbol={false}>{count}</ScifiBadge>}
+        cursor
+      >
+        {!data && !error && <ScifiSkeleton className="h-10" />}
+        {body}
+      </ScifiCard>
+    );
+  }
+
+  return (
+    <section aria-label="Tarefas do dia" className={eva ? "eva-card" : TODAY_CARD_CLASS}>
+      <div className={eva ? "eva-card-head" : TODAY_CARD_HEADER_CLASS}>
+        <h3 className={eva ? "eva-card-title" : TODAY_CARD_TITLE_CLASS}>Tarefas do dia</h3>
+        {count && (
+          <span
+            className={
+              eva
+                ? "eu-badge"
+                : "text-xs text-v2-muted tabular-nums precision:font-semibold precision:text-v2-accent"
+            }
+          >
+            {count}
+          </span>
+        )}
+      </div>
+
+      {body}
     </section>
   );
 }

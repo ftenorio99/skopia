@@ -44,7 +44,7 @@ O skopia é um instrumento de mesa: um celular deitado em paisagem, lido de rela
 - **Escada de luminância:** a hierarquia entre superfícies vem só do brilho (fundo, cartão, controle, fio), nunca de sombra.
 - **Um sinal só:** a cor de destaque (`--accent`) marca só estado ativo e foco, nunca decoração. Uma tela usa um destaque por vez.
 - **Poucos controles, grandes:** até dois toques por ação, alvos de toque com pelo menos 44 px.
-- **Nada se mexe sozinho:** sem animação que não responda a uma ação do usuário. Exceção: a identidade `eva` ([ADR 0009](adr/0009-componentes-por-identidade.md)).
+- **Nada se mexe sozinho:** sem animação que não responda a uma ação do usuário. Exceção: as identidades `eva` e `scifi` ([ADR 0009](adr/0009-componentes-por-identidade.md)).
 
 ## Cores
 
@@ -198,11 +198,12 @@ Contrato visual do Cabine v2 (PRD, F17 e F12; SPEC-63; ADR 0008). Ele convive co
 | Groove (#101) | `groove` | monocromo, gráfica | off-white e preto, numeral em matriz de pontos, fundo de sulcos de vinil, sinal vermelho |
 | Focus Dock (#103) | `dock` | neutra, discreta | o design system do Focus Dock: escada neutra de luminância (tema Cockpit) no escuro, papel quente (Paper Light) no claro, números em mono extralight, verde de sinal |
 | Evangelion (#122) | `eva` | console de comando | componentes do Evangelion UI: dígitos de 7 segmentos, placas de estado, medidor em células, alarmes que piscam, âmbar sobre preto ou papel |
+| Sci-Fi (#130) | `scifi` | terminal de nave | componentes do scificn/ui: painéis com cantos chanfrados, linhas de varredura, etiquetas de estado, barra em caracteres, verde fosforescente sobre preto ou papel de impressora |
 
 - As três da #101 são recriadas a partir dos design systems Relay, Frame 2 e Frame 3 do Pencil, só com tokens e CSS próprios (nenhuma imagem, logo ou ilustração dos arquivos). Elas herdam a expressão em cartões do `cockpit` (a variante `cockpit:` vale nas quatro), e o que muda vem dos tokens. Só o Relay muda forma de componente, pela variante `relay:` (`relay-visor`, `relay-key`, `relay-key-pressed` em `src/app/globals.css`).
 - A `dock` (#103) é portada do `DESIGN.md` e do `app/globals.css` do Focus Dock (`smart-desk-dock-ui`, commit `460dd40`), o painel que o skopia substitui: escuro = tema Cockpit (`0.07` / `0.13` / `0.2`), claro = Paper Light, raios de 16 e 14 px, fundo quase liso. O texto secundário (`0.55` no original), a borda e o vermelho foram clareados para passar no contraste da Cabine, e as superfícies claras ficam acima do papel (no original, abaixo) para as cores de ação passarem 4,5:1. Também herda a expressão em cartões do `cockpit`. Blue Hour, Warm Desk, as cores ciano e magenta e a Inter do Focus Dock ficaram de fora.
 
-- Uma identidade muda só a apresentação: nunca permissões, regras, dados, integrações nem o significado dos estados. A marca, a ordem de navegação, os controles essenciais e os nomes acessíveis são os mesmos em todas, sem árvores de componentes por identidade. Exceção: a `eva` troca componentes de apresentação, nunca regras ou dados (ADR 0009, subseção "Evangelion").
+- Uma identidade muda só a apresentação: nunca permissões, regras, dados, integrações nem o significado dos estados. A marca, a ordem de navegação, os controles essenciais e os nomes acessíveis são os mesmos em todas, sem árvores de componentes por identidade. Exceção: a `eva` e a `scifi` trocam componentes de apresentação, nunca regras ou dados (ADR 0009, seções "Evangelion" e "Sci-Fi").
 - A identidade vem do servidor (`user_preferences.identity`). Nula, vale `cockpit`; valor desconhecido também vale `cockpit` e entra no alerta de preferência inválida como "Identidade visual".
 - O tema claro/escuro continua independente da identidade: são seis paletas.
 - Trocar de identidade não reinicia sessão, timer nem reprodução.
@@ -319,6 +320,7 @@ O contraste mínimo é o da cor sobre o canvas ou o cartão. No escuro, o pior c
 | `groove` | Doto | `next/font/google` | OFL (metadados da Google Fonts) | 600 | `latin` | — |
 | `dock` | JetBrains Mono | `next/font/google`, variável própria (`--font-v2-dock`) | OFL (metadados da Google Fonts) | 200 | `latin` | — |
 | `eva` | Share Tech Mono | `next/font/google`, variável própria (`--font-v2-eva`) | OFL (metadados da Google Fonts) | 400 | `latin` | — |
+| `scifi` | IBM Plex Mono | `next/font/google`, variável própria (`--font-v2-scifi`) | OFL (metadados da Google Fonts) | 500 e 700 | `latin` | — |
 
 - **Glifos PT-BR:** o subconjunto `latin` cobre U+0000–00FF (á, ã, â, à, ç, é, ê, í, ó, õ, ô, ú, ü) nas três fontes.
 - **Carga:** `src/lib/cabine-v2/fonts.ts`, importado pelo layout raiz desde a #65 (o painel Hoje é a primeira tela de `/` com o display), que aplica as três variáveis ao `<html>`. As três têm `preload: false`: cada bloco `[data-identity]` só cita a própria família, e o navegador só baixa uma fonte quando renderiza texto com ela. Assim, o `/` baixa só a fonte da identidade ativa (que o relógio do modo noturno reaproveita desde a #72), o `/login` não baixa nenhuma, e `/settings` e `/cabine-v2` baixam as três (miniaturas e amostra). Conferido por e2e em `e2e/cabine-v2.spec.ts` (CA16 da SPEC-65). Os tamanhos acima são do arquivo `latin`; o navegador baixa os outros subconjuntos só se a página usar aqueles caracteres.
@@ -731,6 +733,33 @@ Identidade feita com os componentes do [Evangelion UI](https://www.ff.bio/ui/eva
 - **Fontes extras:** Barlow Condensed 700 nos rótulos (`--font-eva-label`) e Shippori Mincho B1 800 nos kanji (`--font-eva-kanji`), auto-hospedada em `src/lib/cabine-v2/fonts/` só com os caracteres de `src/components/eva/labels.ts` (12,8 KB). Caractere novo exige gerar o arquivo de novo. O texto corrido continua em Atkinson Hyperlegible.
 - **Som:** os sinais sintetizados do kit, só com "Visual e som": um por alarme e um curto por toque em botão, link ou opção (`EvaTouch`, no layout raiz). O login é sempre mudo.
 
+## Sci-Fi (`scifi`, #130)
+
+Identidade feita com os componentes do [scificn/ui](https://www.scificn.dev/), paleta Sci-Fi, copiados para `src/components/scificn/`. O repositório do kit não tem licença formal; o site autoriza copiar e modificar, e cada arquivo cita a origem (`LICENSE.txt` na pasta). Decisão e limites no [ADR 0009](adr/0009-componentes-por-identidade.md). As paletas Star Wars e Alien ficaram fora. O kit só tem temas escuros: o claro ("papel de impressora") é do skopia, sem brilho. A `scifi` herda a expressão em cartões do `cockpit` nas telas que ainda não têm peças próprias.
+
+| Onde | Componente |
+| --- | --- |
+| Relógio do Hoje e contador da Produtividade | Panel de canto grande com linhas de varredura |
+| Clima e outros fusos no Hoje | Stat Card |
+| Próximo compromisso e Tarefas do dia | Panel com cabeçalho; Badge em "em 15 min", na contagem e em "Atrasada"; Skeleton na carga |
+| Tempo que falta na Produtividade | Progress em caracteres, 20 células, decorativo |
+| Abas, opções e controles da Produtividade | Tabs e Button (EXEC no principal, ABORT em "Reiniciar"), com alvos de 44 px; Spinner na carga |
+| Cabeçalho | Badge decorativo com o pior estado entre as fontes do painel: Ativo, Buscando, Aviso, Crítico ou Inativo |
+
+| Movimento | Efeito | Para |
+| --- | --- | --- |
+| Relógio do Hoje | tremula uma vez a cada 8 s | nas pausas abaixo |
+| Cursor no fim de Tarefas do dia | pisca 1 vez por segundo | nas pausas abaixo |
+| Pomodoro ou timer concluído | Dialog com tremor de 300 ms e borda pulsando, no lugar do aviso global | em "Reconhecer", "Abrir" ou Esc; sem toque, fica aceso sem pulsar depois de 30 s |
+| Compromisso começando | Alert dentro do cartão, pulsando | em 15 s |
+| Tarefa atrasada | etiqueta "Atrasada" no Hoje e selo do trilho pulsando | quando não há mais atraso |
+| Fonte com erro ou sem acesso | etiqueta "Crítico" pulsando no cabeçalho | quando a fonte volta |
+
+- **Ritmo:** pulsos de 2 s. Nenhum efeito passa de 3 piscadas por segundo. No kit o pulso apaga o elemento; aqui só a borda pulsa, e o texto fica legível o tempo todo.
+- **Pausas:** modo noturno, página oculta, painel fora de vista e "Reduzir movimento".
+- **Linhas de varredura:** preto a 12% no escuro e 5% no claro (`--scifi-scan`). O relógio passa 4,5:1 debaixo delas com qualquer cor de ação (`src/components/scifi/scifi.test.tsx`).
+- **Som:** o kit não tem sons; a conclusão usa o som de sempre.
+
 ## Histórico
 
 - 2026-11-24: primeira versão (issue #6).
@@ -757,3 +786,4 @@ Identidade feita com os componentes do [Evangelion UI](https://www.ff.bio/ui/eva
 - 2026-12-29: Evangelion na Agenda, nas Tarefas e na Central de Atenção: número em 7 segmentos, conectores e mapa por categoria (issue #124).
 - 2026-12-29: Evangelion no Clima, no Spotify e no Mapa Windy: gráfico da previsão, onda da faixa e curvas de nível na espera do mapa (issue #126).
 - 2026-12-29: Evangelion em Configurações, no login e nos diálogos do Spotify, com som de toque (issue #127).
+- 2026-12-29: identidade Sci-Fi, com componentes do scificn/ui no trilho, no cabeçalho, no Hoje e na Produtividade (issue #130, ADR 0009).

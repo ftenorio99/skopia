@@ -23,6 +23,7 @@ import {
 import { UnauthorizedError } from "@/lib/runtime/fetch-json";
 
 import { EvaCompletionAlarm, playEvaSfx } from "@/components/eva/lazy";
+import { ScifiCompletionAlarm } from "@/components/scifi/lazy";
 
 import { ProductivityGlobalNotice } from "./productivity-global-notice";
 
@@ -57,7 +58,7 @@ export function ProductivityAlertObserver({
   nightModeActive,
   initialProductivity,
   onOpenProductivity,
-  takeover = false,
+  takeover = null,
 }: {
   userId: string;
   alertsConfig: ProductivityAlertsConfig;
@@ -65,9 +66,9 @@ export function ProductivityAlertObserver({
   nightModeActive: boolean;
   initialProductivity?: ProductivityResponse;
   onOpenProductivity?: () => void;
-  // Na identidade Evangelion (SPEC-122), o aviso é o alarme de tela inteira, também com o painel
-  // Produtividade à vista.
-  takeover?: boolean;
+  // Na Evangelion (SPEC-122) e na Sci-Fi (#130), o aviso é o alarme do kit, que cobre a tela também
+  // com o painel Produtividade à vista.
+  takeover?: "eva" | "scifi" | null;
 }) {
   const runtime = useRefreshRuntime();
   const [noticeKinds, setNoticeKinds] = useState<TimerKind[]>([]);
@@ -185,7 +186,7 @@ export function ProductivityAlertObserver({
               kind: item.kind,
               eventId: item.eventId,
               preferences: alertsConfigRef.current,
-              playSound: takeoverRef.current ? () => playEvaSfx("alert") : undefined,
+              playSound: takeoverRef.current === "eva" ? () => playEvaSfx("alert") : undefined,
             });
           });
         }
@@ -348,8 +349,9 @@ export function ProductivityAlertObserver({
   if (nightModeActive) return null;
 
   if (takeover) {
+    const Alarm = takeover === "eva" ? EvaCompletionAlarm : ScifiCompletionAlarm;
     return noticeKinds.length > 0 ? (
-      <EvaCompletionAlarm
+      <Alarm
         kinds={noticeKinds}
         sound={alertsConfig.alertMode === "visual-sound"}
         onOpenPanel={isProductivityActive ? undefined : onOpenProductivity}

@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 
-import { useIsEva } from "@/components/cabine-v2/identity-context";
+import { useIsEva, useIsScifi } from "@/components/cabine-v2/identity-context";
 import { EvaWeatherTile } from "@/components/eva/lazy";
+import { ScifiSkeleton, ScifiWeatherTile } from "@/components/scifi/lazy";
 import { useSource } from "@/components/runtime/use-source";
 import { V2_GHOST_LINK_CLASS } from "@/lib/cabine-v2/classes";
 import type { WeatherLocation } from "@/lib/preferences/weather-location";
@@ -16,6 +17,7 @@ function ConfiguredWeatherSummary({ location }: { location: WeatherLocation }) {
   const snapshot = useSource(source);
   const { data, error, state } = snapshot;
   const eva = useIsEva();
+  const scifi = useIsScifi();
 
   if (!data && error) {
     return (
@@ -26,10 +28,12 @@ function ConfiguredWeatherSummary({ location }: { location: WeatherLocation }) {
   }
 
   if (!data) {
+    if (scifi) return <ScifiSkeleton className="h-13" />;
     return <div className="h-6" aria-hidden="true" />;
   }
 
   if (eva) return <EvaWeatherTile location={location} data={data} state={state} />;
+  if (scifi) return <ScifiWeatherTile location={location} data={data} state={state} />;
 
   return (
     <div className="flex h-6 min-w-0 items-center gap-2 whitespace-nowrap">

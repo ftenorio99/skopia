@@ -205,6 +205,7 @@ test("cada paleta define --v2-atmosphere em oklch() e cada identidade, um --v2-b
     groove: "repeating-radial-gradient(",
     dock: "linear-gradient(",
     eva: "repeating-linear-gradient(",
+    scifi: "radial-gradient(",
   };
   for (const { code: identity } of IDENTITIES) {
     const backdrop = token(block(`[data-identity="${identity}"]`), "v2-backdrop") ?? "";
@@ -297,8 +298,8 @@ test("as variáveis --shell-* existem nas duas formas, e nenhum painel mantém a
 // Arquivos que podem usar os tokens do Cabine v2: os da SPEC-63 e as telas que já adotaram o
 // v2 (SPEC-64: o shell do carrossel e /settings). Os painéis continuam fora (CA33).
 const V2_ALLOWED = [
-  // SPEC-122: peças da identidade Evangelion.
-  /^src\/components\/(eva|evangelion)\//,
+  // SPEC-122 e #130: peças das identidades Evangelion e Sci-Fi.
+  /^src\/components\/(eva|evangelion|scifi|scificn)\//,
   /^src\/app\/globals\.css$/,
   /^src\/app\/cabine-v2\//,
   /^src\/lib\/cabine-v2\//,
@@ -619,7 +620,7 @@ test("os utilitários do Relay não usam imagem nem filter, e o visor tem contra
   expect(css).toMatch(/@custom-variant relay \(&:where\(\[data-identity="relay"\]/);
   // As três herdam a expressão em cartões do Cockpit pela variante `cockpit:`.
   const cockpit = css.match(/@custom-variant cockpit \(([^;]+)\);/)?.[1] ?? "";
-  for (const identity of ["cockpit", "relay", "station", "groove", "dock", "eva"]) {
+  for (const identity of ["cockpit", "relay", "station", "groove", "dock", "eva", "scifi"]) {
     expect(cockpit).toContain(`[data-identity="${identity}"] *`);
   }
   // Os blocos do visor vêm depois dos blocos de paleta e de noite com o mesmo seletor.

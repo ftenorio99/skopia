@@ -1,6 +1,6 @@
 # ADR 0009: componentes de apresentação próprios na identidade Evangelion
 
-**Status:** aceito · **Data:** 2026-12-29 · **Origem:** issue #122
+**Status:** aceito · **Data:** 2026-12-29 · **Origem:** issue #122, estendido pela #130
 
 ## Contexto
 Até aqui, uma identidade do Cabine v2 só trocava tokens e variantes de CSS: o `docs/design.md` proibia árvores de componentes por identidade e movimento sem ação do usuário. O usuário pediu uma identidade feita com os componentes do [Evangelion UI](https://www.ff.bio/ui/evangelion/docs/installation) (dígitos de 7 segmentos, placas de estado, medidor em células, alarmes), com os alarmes piscando e "todas as suas especificidades". Tokens não chegam lá: o kit é código React próprio, copiado para o projeto, sobre a biblioteca `@ui-sdk/react`.
@@ -28,3 +28,12 @@ Até aqui, uma identidade do Cabine v2 só trocava tokens e variantes de CSS: o 
 - Na `eva`, as fases do pomodoro e as durações do timer são um grupo de rádios (o Segmented Control do kit), e não botões com `aria-pressed`: mesmos nomes, mas uma parada de Tab por grupo e setas para trocar.
 - O `@ui-sdk` está em beta. A versão fixa e o isolamento na pasta limitam o estrago de uma quebra; atualizar é um PR próprio.
 - As telas que ainda não têm peças da `eva` usam os componentes comuns com os tokens dela, até as próximas etapas.
+
+## Extensão: identidade Sci-Fi (#130, 2026-12-29)
+A `scifi` é a segunda identidade com componentes próprios, com as mesmas regras e os mesmos limites acima:
+
+- Os pontos de troca perguntam também `useIsScifi()`. O kit [scificn/ui](https://github.com/baxy5/scificn-ui) (commit `8b06737`) fica em `src/components/scificn/`, e as peças do skopia em `src/components/scifi/`, com um `import()` próprio. O que as duas identidades dividem (carga preguiçosa, pior estado das fontes, aviso de compromisso) saiu da `eva` para módulos comuns.
+- **Licença:** o repositório do kit não tem arquivo de licença. O site diz "Copy-paste components into your project and own the code", e o usuário aprovou copiar com crédito. O `LICENSE.txt` da pasta registra isso; se o autor publicar uma licença, ela substitui o texto.
+- Os componentes do kit que dependem do Radix usam `@radix-ui/react-dialog` e `@radix-ui/react-tabs`, em versão exata.
+- O pulso do kit, que apaga o texto até 60%, virou um pulso só na borda. O fundo do diálogo não tira o foco dele, para as setas não trocarem o painel atrás.
+- Uma terceira identidade com kit próprio deve trocar os `if` por identidade por um registro de peças, em vez de somar mais um ramo em cada tela.

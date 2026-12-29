@@ -2,8 +2,9 @@
 
 import type { ReactNode } from "react";
 
-import { useIsEva } from "@/components/cabine-v2/identity-context";
+import { useIsEva, useIsScifi } from "@/components/cabine-v2/identity-context";
 import { EvaProductivityLayout } from "@/components/eva/lazy";
+import { ScifiProductivityLayout } from "@/components/scifi/lazy";
 import {
   PRODUCTIVITY_COMMANDS_CLASS,
   PRODUCTIVITY_TAB_ACTIVE_CLASS,
@@ -28,7 +29,9 @@ export type ProductivityLayoutProps = {
 // Produtividade (Cabine v2)"); abas e barra ficam por cima dele.
 export function ProductivityLayout(props: ProductivityLayoutProps) {
   const eva = useIsEva();
+  const scifi = useIsScifi();
   if (eva) return <EvaProductivityLayout {...props} />;
+  if (scifi) return <ScifiProductivityLayout {...props} />;
   const { tab, onTabChange, tabs, footer, children } = props;
   return (
     <div

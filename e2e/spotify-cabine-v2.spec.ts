@@ -305,9 +305,9 @@ for (const identity of IDENTITIES) {
         expect(box.width, name).toBeGreaterThanOrEqual(min - 0.01);
         expect(box.height, name).toBeGreaterThanOrEqual(min - 0.01);
         // Circular: raio de pelo menos metade do lado (o `rounded-full` resolve num valor enorme).
-        // Na `eva` os botões são retos, como os do kit (#126).
+        // Na `eva` e na `scifi` os botões são retos, como os dos kits (#126, #134).
         const radius = parseFloat(await style(control, "border-top-left-radius"));
-        if (identity === "eva") expect(radius).toBe(0);
+        if (identity === "eva" || identity === "scifi") expect(radius).toBe(0);
         else expect(radius).toBeGreaterThanOrEqual(box.width / 2 - 0.5);
       }
       expect(await style(button(page, "Pausar"), "background-color")).toBe(accent);

@@ -15,6 +15,7 @@ import { COMPLETION_PULSE_MS, ScifiCompletionAlarm } from "./completion-alarm";
 import { ScifiEventAlarm } from "./event-alarm";
 import { ScifiCommandButton, ScifiDial, ScifiOption } from "./productivity";
 import { ScifiAttentionStatus, ScifiTaskCheck } from "./panels";
+import { ScifiForecastChart, ScifiWindyTerminal } from "./panels-media";
 import { ScifiCard } from "./today";
 
 const START = new Date("2026-01-15T10:45:00-03:00");
@@ -156,6 +157,38 @@ describe("Tarefas e Central de Atenção (CA1 e CA2 da #132)", () => {
   it("sem dados, o resumo fica vazio", () => {
     render(<ScifiAttentionStatus summary={null} />);
     expect(screen.getByTestId("attention-summary").textContent).toBe("");
+  });
+});
+
+describe("Clima e Mapa Windy (CA1 e CA2 da #134)", () => {
+  const day = (min: number | null, max: number | null) => ({
+    date: "2026-01-15",
+    condition: "clear" as const,
+    min,
+    max,
+  });
+
+  it("o gráfico tem uma linha de mínimas e uma de máximas, sem o dia incompleto", () => {
+    render(<ScifiForecastChart days={[day(10, 20), day(null, 25), day(15, 30)]} />);
+    const lines = screen.getByTestId("scifi-forecast").querySelectorAll("g");
+    expect(lines).toHaveLength(2);
+    // Mínima de 10 no pé e máxima de 30 no topo, com a folga de 8.
+    expect(lines[0].querySelector("path")?.getAttribute("d")).toBe("M8.0 92.0L92.0 71.0");
+    expect(lines[1].querySelector("path")?.getAttribute("d")).toBe("M8.0 50.0L92.0 8.0");
+  });
+
+  it("com menos de dois dias completos, não há gráfico", () => {
+    render(<ScifiForecastChart days={[day(10, 20), day(null, 25)]} />);
+    expect(screen.queryByTestId("scifi-forecast")).toBeNull();
+  });
+
+  it("o terminal só mostra a falha depois da demora, fora do leitor de tela", () => {
+    const { rerender } = render(<ScifiWindyTerminal status="loading" />);
+    const terminal = screen.getByTestId("scifi-terminal");
+    expect(terminal.getAttribute("aria-hidden")).toBe("true");
+    expect(terminal.textContent).not.toContain("sem resposta");
+    rerender(<ScifiWindyTerminal status="timeout" />);
+    expect(terminal.textContent).toContain("sem resposta");
   });
 });
 

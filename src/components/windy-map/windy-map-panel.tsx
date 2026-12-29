@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
-import { useIsEva } from "@/components/cabine-v2/identity-context";
+import { useIsEva, useIsScifi } from "@/components/cabine-v2/identity-context";
 import { PANEL_FRAME_CLASS } from "@/components/carousel/panel-frame";
 import { EvaContours } from "@/components/eva/lazy";
 import { usePanelScope } from "@/components/runtime/panel-scope";
+import { ScifiWindyTerminal } from "@/components/scifi/lazy";
 import {
   AGENDA_CONTROL_CLASS,
   V2_GHOST_LINK_CLASS,
@@ -115,6 +116,7 @@ function WindyLayout({
   children?: ReactNode;
 }) {
   const eva = useIsEva();
+  const scifi = useIsScifi();
   return (
     <>
       <div data-testid="windy-frame" className={WINDY_FRAME_CLASS}>
@@ -128,6 +130,7 @@ function WindyLayout({
         ))}
         <div className={WINDY_MAP_CLASS}>
           {eva && status !== "loaded" && <EvaContours status={status} />}
+          {scifi && status !== "loaded" && <ScifiWindyTerminal status={status} />}
           {children}
         </div>
       </div>

@@ -1,0 +1,245 @@
+/* Configurações, login e diálogos do Spotify na identidade Evangelion (#127): Card, Input, Radio,
+   Checkbox, Switch, Button e Dialog do kit sobre os controles nativos, para o formulário, os nomes
+   e o foco serem os mesmos das outras identidades. `html` na frente porque as miniaturas de
+   Configurações também levam `data-identity`. */
+
+/* Com esta folha no lugar, a página aparece (`eva-forms-reveal` no globals.css). */
+html[data-identity="eva"] main:has(form) {
+  animation: none;
+}
+
+/* ---- texto ---- */
+html[data-identity="eva"] main:has(form) h1 {
+  color: var(--eu-accent);
+  font-family: var(--eva-telop), sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+html[data-identity="eva"] main:has(form) :is(section h2, form legend),
+html[data-identity="eva"] dialog h2 {
+  color: var(--eu-accent);
+  font:
+    700 18px/1.1 var(--eva-telop),
+    sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+html[data-identity="eva"] main form :is(label[for], fieldset fieldset > legend) {
+  color: var(--eu-accent);
+  font:
+    700 14px/1.1 var(--eva-telop),
+    sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* ---- Card: uma chapa por seção, com o título numa faixa ---- */
+html[data-identity="eva"] main form > fieldset,
+html[data-identity="eva"] main:has(form) section {
+  min-width: 0;
+  padding: 0 12px 12px;
+  border: 1.5px solid var(--eu-border);
+  background: var(--eu-surface);
+}
+html[data-identity="eva"] main:has(form) section {
+  padding-top: 12px;
+}
+/* Flutuante, a legenda sai do meio da borda e vira a faixa de cima do cartão. */
+html[data-identity="eva"] main form > fieldset > legend {
+  float: left;
+  width: calc(100% + 24px);
+  margin: 0 -12px 12px;
+  padding: 10px 12px 9px;
+  border-bottom: 1.5px solid var(--eu-border-soft);
+  background: var(--eu-surface-2);
+}
+html[data-identity="eva"] main form > fieldset > legend ~ * {
+  clear: both;
+}
+html[data-identity="eva"] main form > fieldset > div[class~="rounded-v2-card"] {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+html[data-identity="eva"] main form > fieldset :is(ol > li, div > div[class~="rounded-v2-card"]) {
+  border: 1.5px solid var(--eu-border-soft);
+  background: var(--eu-bg);
+}
+
+/* Nome do painel numa linha só dele: os quatro controles cabem juntos na de baixo. */
+html[data-identity="eva"] main form ol > li > span {
+  flex-basis: 100%;
+}
+
+/* ---- Radio, Checkbox e Switch ---- */
+html[data-identity="eva"] main form label:has(> input:not(.sr-only)) {
+  border: 1.5px solid var(--eu-border-soft);
+  background: var(--eu-surface);
+}
+html[data-identity="eva"] main form label:has(> input:not(.sr-only):checked) {
+  border-color: var(--eu-accent);
+  background: var(--eu-surface-2);
+}
+html[data-identity="eva"] main form input:is([type="radio"], [type="checkbox"]):not(.sr-only) {
+  position: relative;
+  display: grid;
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  place-items: center;
+  margin: 0;
+  border: 1.5px solid var(--eu-accent);
+  border-radius: 0;
+  outline: none;
+  background: var(--eu-bg);
+  appearance: none;
+  cursor: inherit;
+}
+html[data-identity="eva"] main form input[type="radio"]:checked::before {
+  width: 10px;
+  height: 10px;
+  background: var(--eu-accent);
+  content: "";
+}
+html[data-identity="eva"] main form ul input[type="checkbox"]:checked::before {
+  width: 6px;
+  height: 11px;
+  border: solid var(--eu-mint);
+  border-width: 0 2.5px 2.5px 0;
+  content: "";
+  transform: translateY(-1px) rotate(45deg);
+}
+/* Fora da lista de repositórios, a caixa liga e desliga algo: é o Switch do kit. */
+html[data-identity="eva"] main form input[type="checkbox"]:not(.sr-only, ul input) {
+  width: 44px;
+  height: 22px;
+}
+html[data-identity="eva"] main form input[type="checkbox"]:not(.sr-only, ul input)::before {
+  position: absolute;
+  top: 1.5px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  background: var(--eu-accent);
+  content: "";
+  transition: transform 120ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+html[data-identity="eva"] main form input[type="checkbox"]:not(.sr-only, ul input):checked {
+  border-color: var(--eu-mint);
+  background: color-mix(in srgb, var(--eu-mint) 22%, var(--eu-bg));
+}
+html[data-identity="eva"] main form input[type="checkbox"]:not(.sr-only, ul input):checked::before {
+  background: var(--eu-mint);
+  transform: translateX(21px);
+}
+html[data-identity="eva"] main form [data-testid="identity-check"] {
+  border-radius: 0;
+}
+
+/* ---- Input e Textarea: 16 px para o Safari não dar zoom no foco ---- */
+html[data-identity="eva"]
+  main
+  form
+  :is(input:not([type="radio"], [type="checkbox"], [type="hidden"]), textarea) {
+  border: 1.5px solid var(--eu-border);
+  background: var(--eu-bg);
+  color: var(--eu-ink);
+  font-family: var(--eva-mono), monospace;
+  font-size: 16px;
+}
+html[data-identity="eva"] main form input[aria-invalid="true"] {
+  border-color: var(--eu-alert);
+}
+
+/* ---- Button ---- */
+html[data-identity="eva"] :is(main:has(form), dialog) :is(button, a[class~="min-h-11"]) {
+  border: 2px solid var(--eu-accent);
+  background: var(--eu-surface);
+  color: var(--eu-accent);
+  font:
+    700 15px/1.1 var(--eva-telop),
+    sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transition: transform 100ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+html[data-identity="eva"]
+  :is(main:has(form), dialog)
+  :is(button, a[class~="min-h-11"])[class~="bg-v2-accent"] {
+  background: var(--eu-accent);
+  box-shadow: var(--eu-glow);
+  color: var(--eu-accent-ink);
+}
+html[data-identity="eva"] main:has(form) button[class*="v2-danger"] {
+  border-color: var(--eu-alert);
+  color: var(--eu-alert);
+}
+html[data-identity="eva"]
+  :is(main:has(form), dialog)
+  :is(button, a[class~="min-h-11"]):not(:disabled):active {
+  transform: scale(0.97);
+}
+html[data-identity="eva"] dialog li {
+  padding-block: 4px;
+}
+/* O nome da playlist é um link de texto, não um botão. */
+html[data-identity="eva"] dialog li > a[class~="min-h-11"] {
+  border: 0;
+  background: none;
+  color: var(--eu-ink);
+  font:
+    400 16px/1.25 var(--eva-mono),
+    monospace;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* ---- Dialog: o cartão do login e as listas do Spotify, com a faixa zebrada ---- */
+html[data-identity="eva"] main form[action="/login"],
+html[data-identity="eva"] dialog {
+  border: 2.5px solid var(--eu-accent);
+  background: var(--eu-surface);
+  box-shadow: var(--eu-glow);
+}
+html[data-identity="eva"] main form[action="/login"] {
+  position: relative;
+  padding-top: 30px;
+}
+html[data-identity="eva"] main form[action="/login"]::before,
+html[data-identity="eva"] dialog::before {
+  --eva-hazard: var(--eu-accent);
+  height: 12px;
+  flex-shrink: 0;
+  background: repeating-linear-gradient(-45deg, var(--eva-hazard) 0 12px, #060405 12px 24px);
+  content: "";
+}
+html[data-identity="eva"] main form[action="/login"]::before {
+  position: absolute;
+  inset: 0 0 auto;
+}
+/* Com erro, o diálogo passa ao estado de emergência do kit. */
+html[data-identity="eva"] :is(main form[action="/login"], dialog):has([role="alert"]) {
+  border-color: var(--eu-alert);
+  box-shadow: var(--eu-alert-glow);
+}
+html[data-identity="eva"] :is(main form[action="/login"], dialog):has([role="alert"])::before {
+  --eva-hazard: var(--eu-alert);
+}
+/* Como nas outras identidades, os diálogos abrem sem movimento e sobre o fundo da página. */
+html[data-identity="eva"] dialog {
+  background: var(--eu-bg);
+}
+html[data-identity="eva"] dialog[open] :is(button, a[class~="min-h-11"]) {
+  transition: none;
+}
+html[data-identity="eva"] dialog::backdrop {
+  background: rgb(4 2 3 / 0.84);
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-identity="eva"]
+    :is(main:has(form), dialog)
+    :is(button, a[class~="min-h-11"], input[type="checkbox"]),
+  html[data-identity="eva"] main form input[type="checkbox"]::before {
+    transition: none;
+  }
+}

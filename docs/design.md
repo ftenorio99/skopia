@@ -713,6 +713,8 @@ Identidade feita com os componentes do [Evangelion UI](https://www.ff.bio/ui/eva
 | Progresso do Spotify | Waveform (`EvaTrackWave`), acesa até o ponto da faixa e em movimento só enquanto toca |
 | Espera do Mapa Windy | curvas de nível em SVG (`EvaContours`) atrás do mapa, vermelhas se ele demorar; o Topo Map do kit depende do three.js e ficou fora |
 | Cartões, botões, filtros e calendário da Agenda, das Tarefas e da Central de Atenção | os elementos das outras identidades, com o desenho do Card, do Button e do Segmented Control em `src/components/eva/panels.css`; os do Clima, do Spotify e do Mapa Windy ficam em `panels-media.css` |
+| Configurações | uma chapa por seção (Card), Radio, Checkbox, Switch, Input, Textarea e Button do kit, por CSS sobre os controles nativos (`src/components/eva/forms.css`) |
+| Login e diálogos de playlists e dispositivos | Dialog com a faixa zebrada; borda e faixa vermelhas quando há erro |
 | Cabeçalho | kanji decorativo do painel e Status Plate com o pior estado entre as fontes dele |
 
 | Alarme | Efeito | Para |
@@ -727,7 +729,7 @@ Identidade feita com os componentes do [Evangelion UI](https://www.ff.bio/ui/eva
 - **Pausas:** modo noturno, página oculta, painel fora de vista. Com "Reduzir movimento", aceso sem piscar.
 - **Hex Field:** canvas a 30 quadros por segundo atrás do relógio. As cores ficam em `src/components/evangelion/field-skin.ts` e passam 4,5:1 com os dígitos em qualquer combinação (`field-skin.test.ts`). Por isso os dígitos ficam em `--eva-digit`, o âmbar da identidade, com qualquer cor de ação.
 - **Fontes extras:** Barlow Condensed 700 nos rótulos (`--font-eva-label`) e Shippori Mincho B1 800 nos kanji (`--font-eva-kanji`), auto-hospedada em `src/lib/cabine-v2/fonts/` só com os caracteres de `src/components/eva/labels.ts` (12,8 KB). Caractere novo exige gerar o arquivo de novo. O texto corrido continua em Atkinson Hyperlegible.
-- **Som:** os sinais sintetizados do kit, uma vez por alarme, só com "Visual e som".
+- **Som:** os sinais sintetizados do kit, só com "Visual e som": um por alarme e um curto por toque em botão, link ou opção (`EvaTouch`, no layout raiz). O login é sempre mudo.
 
 ## Histórico
 
@@ -754,3 +756,4 @@ Identidade feita com os componentes do [Evangelion UI](https://www.ff.bio/ui/eva
 - 2026-12-29: identidade Evangelion, com componentes do Evangelion UI no trilho, no cabeçalho, no Hoje e na Produtividade, e alarmes que piscam (issue #122, ADR 0009).
 - 2026-12-29: Evangelion na Agenda, nas Tarefas e na Central de Atenção: número em 7 segmentos, conectores e mapa por categoria (issue #124).
 - 2026-12-29: Evangelion no Clima, no Spotify e no Mapa Windy: gráfico da previsão, onda da faixa e curvas de nível na espera do mapa (issue #126).
+- 2026-12-29: Evangelion em Configurações, no login e nos diálogos do Spotify, com som de toque (issue #127).

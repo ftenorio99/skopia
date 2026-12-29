@@ -10,6 +10,7 @@ import {
 import {
   clearPreferences,
   clearProductivity,
+  clearSpotify,
   closeDb,
   setPreferences,
   setTimerRow,
@@ -18,8 +19,10 @@ import {
 import { resetGitHub, setGitHubState } from "./github";
 import { kairoEvent, kairoTask, resetKairo, setKairoState } from "./kairo";
 import { openMeteoForecast, resetOpenMeteo, setOpenMeteoState } from "./open-meteo";
+import { connectThroughOAuth, resetFakeSpotify, setFakeSpotifyState } from "./spotify";
+import { resetWindy, setWindyState } from "./windy";
 
-// Identidade Cosmic (#138, #141): painéis com os componentes do Cosmic UI,
+// Identidade Cosmic (#138, #141, #143): painéis com os componentes do Cosmic UI,
 // movimento do kit e código carregado só com ela ativa.
 
 test.use({ timezoneId: "America/Sao_Paulo" });
@@ -453,14 +456,17 @@ const slide = (page: Page, name: string) => page.locator(`[aria-label$=" de 8: $
 
 async function openPanel(
   page: Page,
-  name: "Agenda" | "Tarefas" | "Atenção",
+  name: "Agenda" | "Tarefas" | "Atenção" | "Clima" | "Spotify" | "Mapa Windy",
   attentionRepos = ATTENTION_REPOS,
 ) {
   await setPreferences({ identity: "cosmic", attentionRepos, weatherLocation: BRASILIA });
   await page.goto("/");
   await page.getByRole("button", { name: `Ir para o painel ${name}` }).click();
   await expect(slide(page, name)).toBeInViewport({ ratio: 1 });
-  await expect(meter(page)).not.toHaveAttribute("data-state", "loading");
+  // O Mapa Windy não tem fonte de dados, então fica sem o medidor.
+  if (name !== "Mapa Windy") {
+    await expect(meter(page)).not.toHaveAttribute("data-state", "loading");
+  }
   await page.evaluate(() => document.fonts.ready);
 }
 
@@ -589,4 +595,75 @@ test("Agenda: dia marcado e hoje com desenhos diferentes, e o texto de sempre (#
   await expect(agenda.locator('[aria-current="date"]')).toHaveAttribute("data-date", "2026-01-15");
   const fills = [await fill("2026-01-20"), await fill("2026-01-15"), await fill("2026-01-16")];
   expect(new Set(fills).size).toBe(3);
+});
+
+// Clima, Spotify e Mapa Windy (#143). O tamanho, os alvos e os piores casos na `cosmic` estão nas
+// suítes de cada painel (`weather`, `spotify` e `windy-cabine-v2`).
+
+test("Clima: gráfico dos 5 dias decorativo, com os textos de sempre (#143, CA1, CA2)", async ({
+  page,
+}) => {
+  await openPanel(page, "Clima");
+  const weather = slide(page, "Clima");
+  await expect(weather.getByTestId("weather-temperature")).toHaveText("28°");
+  const chart = weather.getByTestId("cosmic-forecast");
+  await expect(chart).toBeVisible();
+  await expect(chart).toHaveAttribute("aria-hidden", "true");
+  expect((await chart.boundingBox())!.height).toBeGreaterThanOrEqual(24);
+});
+
+test("Spotify: a etiqueta só acende tocando, e a capa fica inteira (#143, CA1, CA6)", async ({
+  page,
+}) => {
+  await clearSpotify();
+  await resetFakeSpotify();
+  await openPanel(page, "Spotify");
+  const spotify = slide(page, "Spotify");
+  await connectThroughOAuth(page, spotify.getByRole("link", { name: "Conectar Spotify" }));
+  const state = spotify.getByTestId("spotify-state");
+  const color = () => state.evaluate((element) => getComputedStyle(element).color);
+  await expect(state).toHaveText("Tocando");
+  const lit = await color();
+  // Nem a capa nem a imagem têm recorte ou raio.
+  const cover = spotify.getByTestId("spotify-cover");
+  expect(
+    await cover.evaluate((element) =>
+      [element, ...element.querySelectorAll("*")].every((node) => {
+        const { clipPath, borderTopLeftRadius } = getComputedStyle(node);
+        return clipPath === "none" && borderTopLeftRadius === "0px";
+      }),
+    ),
+  ).toBe(true);
+
+  await setFakeSpotifyState({ isPlaying: false });
+  await openPanel(page, "Spotify");
+  await expect(state).toHaveText("Pausado");
+  expect(await color()).not.toBe(lit);
+  await clearSpotify();
+  await resetFakeSpotify();
+});
+
+test("Mapa Windy: terminal só até o mapa chegar (#143, CA1, CA5, CA6)", async ({ page }) => {
+  await page.clock.install();
+  await setWindyState({ hang: true });
+  await openPanel(page, "Mapa Windy");
+  const windy = slide(page, "Mapa Windy");
+  const terminal = windy.getByTestId("cosmic-terminal");
+  const caret = windy.getByTestId("cosmic-terminal-caret");
+  await expect(terminal).toHaveAttribute("data-status", "loading");
+  await expect(terminal).toHaveAttribute("aria-hidden", "true");
+  expect(await animationOf(caret)).toContain("cx-caret");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  expect(await animationOf(caret)).toBe("none");
+  // Sem movimento, o texto está todo à mostra.
+  await expect(terminal.getByText("carregando camadas do mapa")).toBeVisible();
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.clock.runFor(16_000);
+  await expect(terminal).toHaveAttribute("data-status", "timeout");
+  await expect(terminal).toContainText("sem resposta");
+
+  await resetWindy();
+  await windy.getByRole("button", { name: "Tentar novamente" }).click();
+  await expect(windy.getByRole("status")).toHaveCount(0);
+  await expect(terminal).toHaveCount(0);
 });

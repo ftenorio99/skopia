@@ -142,8 +142,8 @@ async function expectProtagonist(page: Page, label: string) {
     for (const element of root.querySelectorAll("*")) {
       // A moldura e o contêiner do mapa envolvem o próprio iframe.
       if (element.querySelector("iframe")) continue;
-      // As curvas de nível da `eva` e o terminal da `scifi` ficam atrás do mapa (#126, #134).
-      if (element.closest('[data-testid="eva-contours"], [data-testid="scifi-terminal"]')) continue;
+      // As curvas de nível da `eva` e os terminais da `scifi` e da `cosmic` ficam atrás do mapa (#126, #134, #143).
+      if (element.closest('[data-testid="eva-contours"], [data-testid$="-terminal"]')) continue;
       const bounds = element.getBoundingClientRect();
       if (bounds.width * bounds.height > area) {
         area = bounds.width * bounds.height;
@@ -164,10 +164,9 @@ async function expectNothingOverMap(page: Page, label: string) {
     const map = frame.getBoundingClientRect();
     const overlapping = [...root.querySelectorAll("*")]
       .filter((element) => element !== frame && !element.contains(frame))
-      // As curvas de nível da `eva` e o terminal da `scifi` ficam atrás do mapa (#126, #134): os pontos abaixo confirmam.
+      // As curvas de nível da `eva` e os terminais da `scifi` e da `cosmic` ficam atrás do mapa (#126, #134, #143): os pontos abaixo confirmam.
       .filter(
-        (element) =>
-          !element.closest('[data-testid="eva-contours"], [data-testid="scifi-terminal"]'),
+        (element) => !element.closest('[data-testid="eva-contours"], [data-testid$="-terminal"]'),
       )
       .filter((element) => {
         const bounds = element.getBoundingClientRect();

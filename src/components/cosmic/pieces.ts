@@ -8,6 +8,10 @@ export { CosmicCompletionAlarm as CompletionAlarm, CosmicEventAlarm as EventAlar
 export { CosmicDigits as NightDigits, CosmicDigits as Numeral } from "./digits";
 export { CosmicAttentionRadar as AttentionSummary, CosmicTaskCheck as TaskCheck } from "./panels";
 export {
+  CosmicForecastChart as ForecastChart,
+  CosmicWindyTerminal as WindyBackdrop,
+} from "./panels-media";
+export {
   CosmicCommandButton as CommandButton,
   CosmicDial as Dial,
   CosmicOptions as Options,

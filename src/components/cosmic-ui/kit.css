@@ -403,3 +403,58 @@
     opacity: 0.25;
   }
 }
+
+/* ---- Terminal Typewriter ---- */
+.cx-terminal {
+  display: flex;
+  flex-direction: column;
+  color: var(--v2-muted);
+  font:
+    400 13px/1.6 var(--font-mono),
+    monospace;
+  gap: 3px;
+}
+.cx-terminal > p {
+  display: flex;
+  align-items: center;
+  animation: cx-appear 1ms step-end var(--cx-start) backwards;
+}
+.cx-terminal > [data-kind="command"] {
+  color: var(--v2-foreground);
+}
+.cx-terminal > [data-kind="command"]::before {
+  margin-right: 1ch;
+  color: var(--cx-accent);
+  content: "$";
+}
+.cx-terminal > [data-kind="command"] > span {
+  overflow: hidden;
+  width: calc(var(--cx-chars) * 1ch);
+  animation: cx-type var(--cx-type) steps(var(--cx-chars), end) var(--cx-start) backwards;
+  white-space: pre;
+}
+.cx-terminal > [data-kind="error"] {
+  color: var(--v2-danger);
+}
+.cx-terminal i {
+  width: 0.6em;
+  height: 1.1em;
+  margin-left: 4px;
+  animation: cx-caret 1s step-end infinite;
+  background: var(--v2-foreground);
+}
+@keyframes cx-appear {
+  from {
+    visibility: hidden;
+  }
+}
+@keyframes cx-type {
+  from {
+    width: 0;
+  }
+}
+@keyframes cx-caret {
+  50% {
+    opacity: 0;
+  }
+}

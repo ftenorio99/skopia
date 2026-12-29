@@ -158,6 +158,8 @@ const KITS: Partial<Record<Identity, Kit>> = {
       "Numeral",
       "TaskCheck",
       "AttentionSummary",
+      "ForecastChart",
+      "WindyBackdrop",
       "Title",
       "RailFrame",
       "NightDigits",

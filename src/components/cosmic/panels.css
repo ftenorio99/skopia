@@ -1,7 +1,8 @@
-/* Agenda, Tarefas e Central de Atenção na identidade Cosmic (#141). Os elementos são os mesmos das outras
-   identidades, achados pelos `data-testid` das telas; só o checkbox e o radar são peças próprias
-   (panels.tsx). As molduras repetem os desenhos Bevel e Slant do kit por CSS: um SVG por item e por dia do
-   calendário pesaria no iPhone 8. */
+/* Molduras de todos os painéis da identidade Cosmic, e o resto do desenho da Agenda, das Tarefas e da Central
+   de Atenção (#141); Clima, Spotify e Mapa Windy continuam em panels-media.css (#143). Os elementos são os
+   mesmos das outras identidades, achados pelos `data-testid` das telas; só o checkbox e o radar são peças
+   próprias (panels.tsx). As molduras repetem os desenhos Bevel e Slant do kit por CSS: um SVG por item e por
+   dia do calendário pesaria no iPhone 8. */
 
 /* ---- molduras ---- */
 /* `::before` é a linha, e `::after`, o preenchimento 1 px para dentro, com o corte menor para a diagonal
@@ -16,9 +17,21 @@
     [data-testid$="-side"],
     [data-testid$="-side"] [aria-pressed],
     [data-date],
+    [data-testid="weather-now"],
+    [data-testid="weather-days"],
+    [data-testid="weather-day"]:first-child,
+    [data-testid$="-empty"],
+    [data-testid="spotify-player"],
+    [data-testid="spotify-state"],
+    [data-testid="spotify-controls"] button,
+    [data-testid="windy-frame"],
     [data-testid$="-list"] li [class*="inset-ring-v2-"],
     [data-testid$="-side"] > a,
     [data-testid="agenda-month-bar"] button,
+    [data-testid="spotify-notices"] :is(a, button),
+    [data-testid="spotify-volume"] button,
+    [data-testid="windy-bar"] :is(a, button),
+    [data-testid$="-empty"] :is(a, button),
     [data-testid="agenda-day"] button,
     [data-testid="tasks-list"] button,
     [data-testid$="-list"] > div a,
@@ -110,6 +123,10 @@
   :where(
     [data-testid$="-side"] > a,
     [data-testid="agenda-month-bar"] button,
+    [data-testid="spotify-notices"] :is(a, button),
+    [data-testid="spotify-volume"] button,
+    [data-testid="windy-bar"] :is(a, button),
+    [data-testid$="-empty"] :is(a, button),
     [data-testid="agenda-day"] button,
     [data-testid="tasks-list"] button,
     [data-testid$="-list"] > div a,
@@ -140,6 +157,10 @@
     :where(
       [data-testid$="-side"] > a,
       [data-testid$="-side"] [aria-pressed],
+      [data-testid="spotify-notices"] :is(a, button),
+      [data-testid="spotify-volume"] button,
+      [data-testid="windy-bar"] :is(a, button),
+      [data-testid$="-empty"] :is(a, button),
       [data-testid="agenda-month-bar"] button,
       [data-testid="agenda-day"] button,
       [data-testid="tasks-list"] button,

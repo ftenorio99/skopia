@@ -1,0 +1,214 @@
+/* Clima, Spotify e Mapa Windy na identidade Cosmic (#143). Como em panels.css, que desenha as molduras, os
+   elementos são os das outras identidades, achados pelos `data-testid` das telas. */
+
+[data-identity="cosmic"]
+  :is(
+    [data-testid="weather-now"],
+    [data-testid="weather-days"],
+    [data-testid="weather-empty"],
+    [data-testid="spotify-player"],
+    [data-testid="spotify-empty"],
+    [data-testid="windy-empty"],
+    [data-testid="windy-frame"]
+  ) {
+  --cut: 14px;
+}
+/* A ação principal dos avisos sem reprodução. */
+[data-identity="cosmic"] [data-testid="spotify-empty"] :is(button, a):not([aria-haspopup]) {
+  --line: var(--cx-primary);
+  --fill: var(--cx-primary);
+  color: var(--cx-on-primary);
+  padding-inline: 22px;
+}
+[data-identity="cosmic"]
+  :is(
+    [data-testid="weather-days"] > p,
+    [data-testid="weather-location"],
+    [data-testid="windy-location"]
+  ) {
+  font:
+    500 11px/16px var(--font-v2-cosmic),
+    sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* ---- Clima ---- */
+[data-identity="cosmic"] [data-testid="weather-now"] {
+  padding-inline: 16px;
+}
+[data-identity="cosmic"] [data-testid="weather-now"] > span[aria-hidden] {
+  display: none;
+}
+@media (orientation: landscape) {
+  [data-identity="cosmic"] [data-testid="weather-now"] {
+    align-self: stretch;
+  }
+}
+.cosmic-forecast {
+  width: 100%;
+  min-height: 0;
+  max-height: 96px;
+  flex: 1 1 40px;
+  fill: none;
+}
+.cosmic-forecast path {
+  vector-effect: non-scaling-stroke;
+}
+.cosmic-forecast [data-part="grid"] {
+  stroke: color-mix(in srgb, var(--cx-line) 50%, transparent);
+}
+.cosmic-forecast [data-part="band"] {
+  fill: color-mix(in srgb, var(--cx-primary) 14%, transparent);
+}
+.cosmic-forecast [data-line] {
+  stroke: var(--cx-primary);
+  stroke-width: 1.5;
+}
+.cosmic-forecast [data-line="max"] {
+  stroke: var(--cx-accent);
+}
+.cosmic-forecast [data-part="dots"] {
+  stroke-linecap: square;
+  stroke-width: 5;
+}
+[data-identity="cosmic"] [data-testid="weather-day"]:first-child {
+  --cut: 8px;
+  --line: var(--cx-primary);
+  --fill: var(--cx-control);
+}
+[data-identity="cosmic"] [data-testid="weather-day"] > .flex-col > span:first-child {
+  font:
+    700 12px/1.3 var(--font-v2-cosmic),
+    sans-serif;
+}
+/* Amplitude, progresso e volume em segmentos inclinados, como os do contador da Produtividade. */
+[data-identity="cosmic"]
+  :is(
+    [data-testid="weather-track"],
+    [data-testid="spotify-progress-track"],
+    [data-testid="spotify-volume-meter"] > :last-child
+  ) {
+  height: 10px;
+  border-radius: 0;
+}
+[data-identity="cosmic"]
+  :is(
+    [data-testid="weather-segment"],
+    [data-testid="spotify-progress-fill"],
+    [data-testid="spotify-volume-fill"]
+  ) {
+  border-radius: 0;
+}
+/* Os vãos são da cor do cartão. */
+[data-identity="cosmic"]
+  :is(
+    [data-testid="weather-track"],
+    [data-testid="spotify-progress-track"],
+    [data-testid="spotify-volume-meter"] > :last-child
+  )::after {
+  position: absolute;
+  background: repeating-linear-gradient(110deg, transparent 0 7px, var(--cx-gap) 7px 9.5px);
+  content: "";
+  inset: 0 -0.5px;
+
+  --cx-gap: var(--cx-surface);
+}
+[data-identity="cosmic"]
+  [data-testid="weather-day"]:first-child
+  [data-testid="weather-track"]::after {
+  --cx-gap: var(--cx-control);
+}
+[data-identity="cosmic"] [data-testid="weather-marker"] {
+  z-index: 1;
+  width: 4px;
+  height: 18px;
+  border-radius: 0;
+  background: var(--cx-accent);
+}
+
+/* ---- Spotify ---- */
+[data-identity="cosmic"] [data-testid="spotify-body"] {
+  padding-bottom: 8px;
+}
+[data-identity="cosmic"] [data-testid="spotify-header"] h2 {
+  font-family: var(--font-v2-cosmic), sans-serif;
+}
+/* Etiqueta acesa só com o progresso correndo. */
+[data-identity="cosmic"] [data-testid="spotify-state"] {
+  --cut: 5px;
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  font:
+    500 10.5px/16px var(--font-v2-cosmic),
+    sans-serif;
+  gap: 6px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+[data-identity="cosmic"]
+  [data-testid="spotify-layout"]:has([data-ticking="true"])
+  [data-testid="spotify-state"] {
+  --line: var(--cx-primary);
+  color: var(--cx-primary);
+}
+/* Botões de 44 px com a quina cortada; o principal e os ligados são preenchidos. */
+[data-identity="cosmic"] [data-testid="spotify-controls"] button {
+  --cut: 9px;
+}
+[data-identity="cosmic"]
+  [data-testid="spotify-controls"]
+  button:is([aria-pressed="true"], :nth-child(3)) {
+  --line: var(--cx-primary);
+  --fill: var(--cx-primary);
+  color: var(--cx-on-primary);
+}
+[data-identity="cosmic"] [data-testid="spotify-controls"] button:not(:disabled):active {
+  --line: var(--cx-accent);
+}
+[data-identity="cosmic"] [data-testid="spotify-volume"] button {
+  padding: 0;
+}
+/* "Playlists" e "Dispositivos" lado a lado em 667×375, com folga. */
+[data-identity="cosmic"] [data-testid="spotify-footer"] button {
+  padding-inline: 8px;
+}
+/* A capa fica inteira, sem corte, como pede o Spotify: a mira do kit vai em volta dela. */
+[data-identity="cosmic"] [data-testid="spotify-cover"] {
+  --arm: linear-gradient(var(--cx-primary), var(--cx-primary)) no-repeat;
+  --cover-pad: 14px;
+  padding: 7px;
+  background:
+    var(--arm) 0 0 / 18px 2px,
+    var(--arm) 0 0 / 2px 18px,
+    var(--arm) 100% 0 / 18px 2px,
+    var(--arm) 100% 0 / 2px 18px,
+    var(--arm) 0 100% / 18px 2px,
+    var(--arm) 0 100% / 2px 18px,
+    var(--arm) 100% 100% / 18px 2px,
+    var(--arm) 100% 100% / 2px 18px;
+}
+[data-identity="cosmic"] [data-testid="spotify-cover"] :is(img, div) {
+  border: 0;
+  border-radius: 0;
+}
+
+/* ---- Mapa Windy ---- */
+[data-identity="cosmic"] [data-testid="windy-frame"] {
+  padding: 6px;
+}
+/* Tira só a pontinha que passaria por cima da linha da moldura. */
+[data-identity="cosmic"] [data-testid="windy-frame"] > div {
+  border-radius: 0;
+  clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
+}
+[data-identity="cosmic"] [data-testid="windy-frame"] iframe {
+  position: relative;
+}
+.cosmic-terminal {
+  position: absolute;
+  padding: 16px 20px;
+  background: var(--cx-surface);
+  inset: 0;
+}

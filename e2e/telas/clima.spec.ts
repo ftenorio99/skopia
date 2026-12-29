@@ -103,6 +103,9 @@ const TYPICAL_STATES: [string, StoredPreferences, boolean][] = [
   ["scifi", { identity: "scifi" }, false],
   ["tema-claro-scifi", { theme: "light", identity: "scifi" }, false],
   ["paisagem-scifi", { identity: "scifi" }, true],
+  ["cosmic", { identity: "cosmic" }, false],
+  ["tema-claro-cosmic", { theme: "light", identity: "cosmic" }, false],
+  ["paisagem-cosmic", { identity: "cosmic" }, true],
 ];
 
 for (const [state, preferences, rotate] of TYPICAL_STATES) {

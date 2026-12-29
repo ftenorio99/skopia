@@ -5,17 +5,16 @@ import { useState, type ComponentProps } from "react";
 
 import { GearIcon } from "@/components/cabine-v2/icons";
 import { IdentityProvider } from "@/components/cabine-v2/identity-context";
+import { kitOf } from "@/components/cabine-v2/kit";
 import { useRailBadges } from "@/components/cabine-v2/use-rail-badges";
 import { Carousel, type Panel } from "@/components/carousel/carousel";
 import { clampIndex } from "@/components/carousel/carousel-state";
-import { EvaHeaderStatus } from "@/components/eva/lazy";
 import { NightModeLayer } from "@/components/night-mode/night-mode-layer";
 import { NightModePause } from "@/components/night-mode/night-mode-pause";
 import { useNightModeActive } from "@/components/night-mode/use-night-mode";
 import { ProductivityAlertObserver } from "@/components/productivity/productivity-alert-observer";
 import { PanelScope } from "@/components/runtime/panel-scope";
 import { RefreshRuntimeProvider } from "@/components/runtime/refresh-runtime-provider";
-import { ScifiHeaderStatus } from "@/components/scifi/lazy";
 import {
   DEFAULT_IDENTITY,
   DEFAULT_THEME,
@@ -46,7 +45,7 @@ type PanelDeckProps = {
   initialProductivity?: ProductivityResponse;
   // Repositórios da Central de Atenção, para o selo do trilho ler a mesma fonte do painel.
   attentionRepos?: readonly string[];
-  // Identidade e tema ativos: a `eva` e a `scifi` trocam componentes de apresentação (ADR 0009).
+  // Identidade e tema ativos: algumas trocam os componentes de apresentação (ADR 0009).
   identity?: Identity;
   theme?: Theme;
 };
@@ -80,14 +79,13 @@ export function PanelDeck({
   const productivityIndex = panels.findIndex((panel) => panel.id === "productivity");
   const isProductivityActive = panels[index]?.id === "productivity";
 
-  // Identidades com componentes próprios: o estado das fontes no cabeçalho e o alarme de conclusão.
-  const kit = identity === "eva" || identity === "scifi" ? identity : null;
-  const HeaderStatus = kit === "eva" ? EvaHeaderStatus : ScifiHeaderStatus;
+  // Identidades com componentes próprios mostram o estado das fontes no cabeçalho.
+  const kit = kitOf(identity);
 
   const scoped = panels.map((panel, position) => ({
     ...panel,
     status: kit ? (
-      <HeaderStatus
+      <kit.HeaderStatus
         panelId={panel.id}
         attentionRepos={attentionRepos}
         weatherLocation={weatherLocation}
@@ -136,7 +134,6 @@ export function PanelDeck({
           onOpenProductivity={
             productivityIndex >= 0 ? () => setIndex(productivityIndex) : undefined
           }
-          takeover={kit}
         />
         {active && now && (
           <NightModeLayer now={now} weatherLocation={weatherLocation} userId={userId} />

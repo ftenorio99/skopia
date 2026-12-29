@@ -1,8 +1,6 @@
 import type { ReactNode } from "react";
 
-import { useIsEva, useIsScifi } from "@/components/cabine-v2/identity-context";
-import { EvaTaskConnector } from "@/components/eva/lazy";
-import { ScifiTaskCheck } from "@/components/scifi/lazy";
+import { useKit } from "@/components/cabine-v2/kit";
 import { TASKS_ITEM_CLASS, TASKS_TAG_CLASS } from "@/lib/cabine-v2/classes";
 import { dueStatus, taskDetailParts } from "@/lib/tasks/group";
 import type { TaskItem } from "@/lib/tasks/types";
@@ -56,8 +54,7 @@ function urgencyBarClass(task: TaskItem, today: string) {
 }
 
 export function TaskList({ tasks, today, renderActions }: TaskListProps) {
-  const eva = useIsEva();
-  const scifi = useIsScifi();
+  const kit = useKit();
   return (
     <ul className="flex flex-col gap-1">
       {tasks.map((task) => {
@@ -77,8 +74,7 @@ export function TaskList({ tasks, today, renderActions }: TaskListProps) {
               </p>
               <TaskDetail task={task} today={today} />
             </div>
-            {eva && completed && <EvaTaskConnector state="seated" />}
-            {scifi && completed && <ScifiTaskCheck checked />}
+            {kit?.TaskCheck && completed && <kit.TaskCheck phase="done" />}
             <div data-slot="task-actions" className="contents">
               {renderActions?.(task)}
             </div>

@@ -2,9 +2,7 @@
 
 import type { ReactNode } from "react";
 
-import { useIsEva, useIsScifi } from "@/components/cabine-v2/identity-context";
-import { EvaCommandButton, EvaOptions } from "@/components/eva/lazy";
-import { ScifiCommandButton, ScifiOption } from "@/components/scifi/lazy";
+import { useKit } from "@/components/cabine-v2/kit";
 import {
   PRODUCTIVITY_OPTION_CLASS,
   PRODUCTIVITY_PRIMARY_CLASS,
@@ -21,12 +19,10 @@ export type CommandButtonProps = {
   children: string;
 };
 
-// Controle grande com ícone e texto. Na Evangelion e na Sci-Fi, o Button do kit (SPEC-122, #130).
+// Controle grande com ícone e texto. Nas identidades com componentes próprios, o Button do kit.
 export function CommandButton(props: CommandButtonProps) {
-  const eva = useIsEva();
-  const scifi = useIsScifi();
-  if (eva) return <EvaCommandButton {...props} />;
-  if (scifi) return <ScifiCommandButton {...props} />;
+  const kit = useKit();
+  if (kit) return <kit.CommandButton {...props} />;
   const { icon, primary = false, disabled, onClick, children } = props;
   return (
     <button
@@ -49,16 +45,15 @@ export type OptionsProps<T extends string | number> = {
   onSelect: (value: T) => void;
 };
 
-// Fases do pomodoro e durações do timer. Na Evangelion, o Segmented Control do kit; na Sci-Fi, o
-// Button do kit dentro do mesmo grupo.
+// Fases do pomodoro e durações do timer. O kit da identidade pode trocar o grupo
+// inteiro ou só o botão.
 export function Options<T extends string | number>(props: OptionsProps<T>) {
-  const eva = useIsEva();
-  const scifi = useIsScifi();
-  const Option = scifi ? ScifiOption : "button";
+  const kit = useKit();
+  const Option = kit?.Option ?? "button";
   const { label, options, value, disabled, onSelect } = props;
-  if (eva) {
+  if (kit?.Options) {
     return (
-      <EvaOptions
+      <kit.Options
         label={label}
         options={options.map((option) => ({
           value: String(option.value),
@@ -82,7 +77,7 @@ export function Options<T extends string | number>(props: OptionsProps<T>) {
           aria-pressed={value === option.value}
           disabled={disabled}
           onClick={() => onSelect(option.value)}
-          className={scifi ? undefined : PRODUCTIVITY_OPTION_CLASS}
+          className={kit?.Option ? undefined : PRODUCTIVITY_OPTION_CLASS}
         >
           {option.content}
         </Option>

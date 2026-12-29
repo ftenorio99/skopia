@@ -68,6 +68,7 @@ const TYPICAL_STATES: [string, Partial<StoredPreferences>, boolean][] = [
   ["paisagem-dock", { identity: "dock" }, true], // SPEC-103
   ["paisagem-eva", { identity: "eva" }, true], // SPEC-122
   ["paisagem-scifi", { identity: "scifi" }, true], // #130
+  ["paisagem-cosmic", { identity: "cosmic" }, true], // #138
 ];
 
 for (const [state, preferences, rotate] of TYPICAL_STATES) {

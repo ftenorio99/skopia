@@ -127,9 +127,9 @@ describe("peças do kit (CA4 da #130)", () => {
 
 describe("Tarefas e Central de Atenção (CA1 e CA2 da #132)", () => {
   it("o checkbox é decorativo, vazio ou marcado", () => {
-    const { rerender } = render(<ScifiTaskCheck checked={false} />);
+    const { rerender } = render(<ScifiTaskCheck phase="idle" />);
     expect(screen.getByTestId("scifi-check").getAttribute("data-state")).toBe("unchecked");
-    rerender(<ScifiTaskCheck checked />);
+    rerender(<ScifiTaskCheck phase="armed" />);
     expect(screen.getByTestId("scifi-check").getAttribute("data-state")).toBe("checked");
     expect(screen.getByTestId("scifi-check").getAttribute("aria-hidden")).toBe("true");
   });

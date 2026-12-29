@@ -1,6 +1,6 @@
 /* Identidade Evangelion (SPEC-122, ADR 0009): ponte entre os tokens --v2-* do Skopia e as variáveis
    --eu-* do kit, alvos de 44 px e o arranjo das telas. Só é baixado com a identidade ativa
-   (src/components/eva/lazy.tsx). */
+   (src/components/cabine-v2/kit.tsx). */
 @import "../evangelion/styles/evangelion.css";
 
 [data-identity="eva"] {

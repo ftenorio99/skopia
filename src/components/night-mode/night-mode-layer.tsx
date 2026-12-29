@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 
+import { useKit } from "@/components/cabine-v2/kit";
 import { RefreshRuntimeProvider } from "@/components/runtime/refresh-runtime-provider";
 import {
   NIGHT_BODY_CLASS,
@@ -26,6 +27,7 @@ type NightModeLayerProps = {
 // carrossel. O clima usa um runtime próprio, fora da pausa global do runtime principal.
 export function NightModeLayer({ now, weatherLocation, userId }: NightModeLayerProps) {
   const time = formatClockTime(now);
+  const kit = useKit();
 
   return (
     <section
@@ -35,7 +37,7 @@ export function NightModeLayer({ now, weatherLocation, userId }: NightModeLayerP
       <h2 className="sr-only">Modo noturno</h2>
       <div className={NIGHT_BODY_CLASS}>
         <time dateTime={time} className={NIGHT_CLOCK_CLASS}>
-          {time}
+          {kit?.NightDigits ? <kit.NightDigits text={time} /> : time}
         </time>
         <span
           aria-hidden="true"

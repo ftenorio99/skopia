@@ -59,6 +59,8 @@ export const IDENTITIES = [
   { code: "eva", label: "Evangelion", description: "Console de comando" },
   // Com os componentes do scificn/ui em src/components/scificn/ (#130, ADR 0009).
   { code: "scifi", label: "Sci-Fi", description: "Terminal de fósforo" },
+  // Com os componentes do Cosmic UI (cosmic-ui.com, MIT) em src/components/cosmic-ui/ (#138, ADR 0009).
+  { code: "cosmic", label: "Cosmic", description: "Painel de HUD" },
 ] as const;
 
 export type Identity = (typeof IDENTITIES)[number]["code"];

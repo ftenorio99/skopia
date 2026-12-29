@@ -2,9 +2,7 @@
 
 import type { ReactNode } from "react";
 
-import { useIsEva, useIsScifi } from "@/components/cabine-v2/identity-context";
-import { EvaProductivityLayout } from "@/components/eva/lazy";
-import { ScifiProductivityLayout } from "@/components/scifi/lazy";
+import { useKit } from "@/components/cabine-v2/kit";
 import {
   PRODUCTIVITY_COMMANDS_CLASS,
   PRODUCTIVITY_TAB_ACTIVE_CLASS,
@@ -28,10 +26,8 @@ export type ProductivityLayoutProps = {
 // e os comandos da aba irem cada um para a sua área (SPEC-68, docs/design.md "Painel
 // Produtividade (Cabine v2)"); abas e barra ficam por cima dele.
 export function ProductivityLayout(props: ProductivityLayoutProps) {
-  const eva = useIsEva();
-  const scifi = useIsScifi();
-  if (eva) return <EvaProductivityLayout {...props} />;
-  if (scifi) return <ScifiProductivityLayout {...props} />;
+  const kit = useKit();
+  if (kit) return <kit.ProductivityLayout {...props} />;
   const { tab, onTabChange, tabs, footer, children } = props;
   return (
     <div

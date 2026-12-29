@@ -289,9 +289,9 @@ test("configuracoes central erro-validacao", async ({ page }, testInfo) => {
   });
 });
 
-// SPEC-101, SPEC-103, SPEC-122 e #130: o seletor com as nove identidades, marcada cada uma das novas, nos dois
+// SPEC-101, SPEC-103, SPEC-122, #130 e #138: o seletor com as dez identidades, marcada cada uma das novas, nos dois
 // temas, em 667 × 375 (o iPhone 8 deitado) no computador.
-for (const identity of ["relay", "station", "groove", "dock", "eva", "scifi"] as const) {
+for (const identity of ["relay", "station", "groove", "dock", "eva", "scifi", "cosmic"] as const) {
   for (const theme of ["dark", "light"] as const) {
     test(`configuracoes ${identity}-${theme}`, async ({ page }, testInfo) => {
       if (testInfo.project.name === "computador") {

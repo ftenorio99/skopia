@@ -1,4 +1,4 @@
-import { isValidElement, type ReactElement, type ReactNode } from "react";
+import { isValidElement, type ComponentProps, type ReactElement, type ReactNode } from "react";
 import { afterEach, expect, test, vi } from "vitest";
 
 import { getCurrentPreferences } from "@/lib/preferences/current";
@@ -6,8 +6,7 @@ import { DEFAULT_NIGHT_MODE } from "@/lib/preferences/night-mode";
 import { DEFAULT_POMODORO_DURATIONS } from "@/lib/preferences/pomodoro-durations";
 import { DEFAULT_PRODUCTIVITY_ALERTS } from "@/lib/preferences/productivity-alerts";
 
-import { EvaTouch } from "@/components/eva/lazy";
-import { ScifiForms } from "@/components/scifi/lazy";
+import { KitPage } from "@/components/cabine-v2/kit";
 
 import RootLayout, { metadata, viewport } from "./layout";
 import { PreferencesAlert } from "./preferences-alert";
@@ -97,36 +96,22 @@ test("declara data-identity e data-accent-choice sem mudar data-accent nem o tem
   expect(escolhido.props.className.split(" ")).toContain("light");
 });
 
-test("som de toque só na Evangelion, ligado só com 'Visual e som' (#127, CA6)", async () => {
-  const touch = async () => {
+test("a peça de página recebe a identidade e o som de 'Visual e som' (#127, CA6; #136)", async () => {
+  const page = async () => {
     const { html } = await renderLayout();
     const body = html.props.children as ReactElement<BodyProps>;
     return body.props.children.find(
-      (child): child is ReactElement<{ sound: boolean }> =>
-        isValidElement(child) && child.type === EvaTouch,
-    );
+      (child): child is ReactElement<ComponentProps<typeof KitPage>> =>
+        isValidElement(child) && child.type === KitPage,
+    )?.props;
   };
-  preferences({});
-  expect(await touch()).toBeUndefined();
   preferences({ identity: "eva" });
-  expect((await touch())?.props.sound).toBe(true);
+  expect(await page()).toEqual({ identity: "eva", sound: true });
   preferences({
-    identity: "eva",
+    identity: "scifi",
     productivityAlerts: { ...DEFAULT_PRODUCTIVITY_ALERTS, alertMode: "visual" },
   });
-  expect((await touch())?.props.sound).toBe(false);
-});
-
-test("as folhas de formulário da Sci-Fi só entram com ela ativa (#136)", async () => {
-  const forms = async () => {
-    const { html } = await renderLayout();
-    const body = html.props.children as ReactElement<BodyProps>;
-    return body.props.children.some((child) => isValidElement(child) && child.type === ScifiForms);
-  };
-  preferences({ identity: "eva" });
-  expect(await forms()).toBe(false);
-  preferences({ identity: "scifi" });
-  expect(await forms()).toBe(true);
+  expect(await page()).toEqual({ identity: "scifi", sound: false });
 });
 
 test("passa os campos inválidos ao alerta (CA8)", async () => {

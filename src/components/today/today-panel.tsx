@@ -2,10 +2,8 @@
 
 import { useEffect, useState } from "react";
 
-import { useIsEva, useIsScifi } from "@/components/cabine-v2/identity-context";
+import { useKit } from "@/components/cabine-v2/kit";
 import { PANEL_FRAME_CLASS } from "@/components/carousel/panel-frame";
-import { EvaTodayTime } from "@/components/eva/lazy";
-import { ScifiTodayTime } from "@/components/scifi/lazy";
 import { TODAY_COMPLEMENT_CLASS } from "@/lib/cabine-v2/classes";
 import {
   formatClockTime,
@@ -28,8 +26,7 @@ export type TodayPanelProps = {
 // secundários, próximo compromisso e tarefas do dia.
 export function TodayPanel({ clocks, weatherLocation }: TodayPanelProps) {
   const [now, setNow] = useState<Date | null>(null);
-  const eva = useIsEva();
-  const scifi = useIsScifi();
+  const kit = useKit();
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -61,14 +58,10 @@ export function TodayPanel({ clocks, weatherLocation }: TodayPanelProps) {
     >
       <h2 className="sr-only">Hoje</h2>
       <div className="mx-auto grid min-h-0 w-full max-w-6xl flex-1 grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] gap-4 [container-type:size] ambient:gap-6 portrait:grid-cols-1 portrait:grid-rows-[auto_minmax(0,1fr)]">
-        {eva ? (
-          <EvaTodayTime now={now} time={mainTime} date={todayDate} clocks={clocks}>
+        {kit ? (
+          <kit.TodayTime now={now} time={mainTime} date={todayDate} clocks={clocks}>
             <WeatherSummary location={weatherLocation} />
-          </EvaTodayTime>
-        ) : scifi ? (
-          <ScifiTodayTime now={now} time={mainTime} date={todayDate} clocks={clocks}>
-            <WeatherSummary location={weatherLocation} />
-          </ScifiTodayTime>
+          </kit.TodayTime>
         ) : (
           <div
             data-testid="today-time"

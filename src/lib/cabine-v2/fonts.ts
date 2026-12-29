@@ -5,6 +5,7 @@ import {
   Geist_Mono,
   IBM_Plex_Mono,
   JetBrains_Mono,
+  Orbitron,
   Share_Tech_Mono,
 } from "next/font/google";
 import localFont from "next/font/local";
@@ -130,6 +131,17 @@ export const scifiDisplay = IBM_Plex_Mono({
   variable: "--font-v2-scifi",
 });
 
+// Cosmic (#138): Orbitron, a fonte do Cosmic UI, no display (500) e nos rótulos (700). OFL. Não tem
+// algarismos tabulares: todo numeral grande dela põe cada algarismo numa célula de largura fixa
+// (CosmicDigits, src/components/cosmic/digits.tsx).
+export const cosmicDisplay = Orbitron({
+  subsets: ["latin"],
+  weight: ["500", "700"],
+  display: "swap",
+  preload: false,
+  variable: "--font-v2-cosmic",
+});
+
 // Classes que declaram as variáveis de todas as identidades: aplicadas ao <html> no layout raiz.
 export const DISPLAY_FONT_VARIABLES = [
   precisionDisplay.variable,
@@ -143,4 +155,5 @@ export const DISPLAY_FONT_VARIABLES = [
   evaLabel.variable,
   evaKanji.variable,
   scifiDisplay.variable,
+  cosmicDisplay.variable,
 ].join(" ");

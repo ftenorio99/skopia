@@ -16,11 +16,11 @@ test("docs/design-system/tokens.json bate com o que o make ds-tokens gera", () =
   expect(committed).toBe(serializeDesignSystemTokens());
 });
 
-test("tem 15 tokens de cor × 18 temas, com os valores do código", () => {
+test("tem 15 tokens de cor × 20 temas, com os valores do código", () => {
   const { color, size } = buildDesignSystemTokens();
-  expect(color.themes).toHaveLength(18);
+  expect(color.themes).toHaveLength(20);
   expect(color.tokens).toHaveLength(15);
-  for (const token of color.tokens) expect(Object.keys(token.value)).toHaveLength(18);
+  for (const token of color.tokens) expect(Object.keys(token.value)).toHaveLength(20);
   const canvas = color.tokens.find((token) => token.name === "canvas")!;
   expect(canvas.value["cockpit-escuro"]).toBe(PALETTES.cockpit.dark.canvas);
   expect(canvas.value["ambient-claro"]).toBe(PALETTES.ambient.light.canvas);
@@ -28,6 +28,7 @@ test("tem 15 tokens de cor × 18 temas, com os valores do código", () => {
   expect(canvas.value["dock-escuro"]).toBe(PALETTES.dock.dark.canvas);
   expect(canvas.value["eva-claro"]).toBe(PALETTES.eva.light.canvas);
   expect(canvas.value["scifi-escuro"]).toBe(PALETTES.scifi.dark.canvas);
+  expect(canvas.value["cosmic-claro"]).toBe(PALETTES.cosmic.light.canvas);
   const night = color.tokens.find((token) => token.name === "night-foreground")!;
   expect(night.value["precision-claro"]).toBe(NIGHT_TOKENS.precision["night-foreground"]);
   expect(size.tokens.map((token) => token.name)).toEqual(

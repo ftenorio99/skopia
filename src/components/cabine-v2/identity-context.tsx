@@ -31,14 +31,6 @@ export function useIdentity(): IdentityValue {
   return useContext(IdentityContext);
 }
 
-export function useIsEva(): boolean {
-  return useIdentity().identity === "eva";
-}
-
-export function useIsScifi(): boolean {
-  return useIdentity().identity === "scifi";
-}
-
 export function IdentityProvider({
   identity,
   theme,

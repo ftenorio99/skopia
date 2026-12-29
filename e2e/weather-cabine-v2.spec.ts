@@ -32,6 +32,7 @@ const IDENTITIES = [
   "dock",
   "eva",
   "scifi",
+  "cosmic",
 ] as const;
 const VIEWPORTS = [
   { width: 667, height: 375 },
@@ -49,6 +50,7 @@ const DISPLAY = {
   dock: "JetBrains Mono",
   eva: "Share Tech Mono",
   scifi: "IBM Plex Mono",
+  cosmic: "Orbitron",
 } as const;
 const BRASILIA = {
   name: "Brasília",
@@ -295,7 +297,8 @@ for (const identity of IDENTITIES) {
       const font = await temperature.evaluate((element) => {
         const style = getComputedStyle(element);
         const others = [...element.closest("section")!.querySelectorAll("*")]
-          .filter((node) => node !== element && node.childNodes.length > 0)
+          // O número pode ter partes próprias (as células da `cosmic`): compara só com o resto.
+          .filter((node) => !element.contains(node) && node.childNodes.length > 0)
           .filter((node) => [...node.childNodes].some((child) => child.nodeType === 3))
           .map((node) => parseFloat(getComputedStyle(node).fontSize));
         return {

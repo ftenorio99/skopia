@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Atkinson_Hyperlegible_Mono, Atkinson_Hyperlegible_Next } from "next/font/google";
 import type { ReactNode } from "react";
 
+import { EvaTouch } from "@/components/eva/lazy";
 import { DISPLAY_FONT_VARIABLES } from "@/lib/cabine-v2/fonts";
 import { getCurrentPreferences } from "@/lib/preferences/current";
 
@@ -59,7 +60,8 @@ export const metadata: Metadata = {
 // tokens do Cabine v2 (SPEC-63, ADR 0008); as telas atuais seguem `data-accent`. As variáveis
 // das fontes display ficam aqui desde a SPEC-65, sem preload (src/lib/cabine-v2/fonts.ts).
 export default async function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
-  const { theme, accent, identity, accentChoice, invalid } = await getCurrentPreferences();
+  const { theme, accent, identity, accentChoice, productivityAlerts, invalid } =
+    await getCurrentPreferences();
   return (
     <html
       lang="pt-BR"
@@ -71,6 +73,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
       <body className="bg-background font-sans text-foreground antialiased">
         <PreferencesAlert invalid={invalid} />
         {children}
+        {identity === "eva" && <EvaTouch sound={productivityAlerts.alertMode === "visual-sound"} />}
       </body>
     </html>
   );

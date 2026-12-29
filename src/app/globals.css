@@ -526,6 +526,16 @@
 [data-identity="eva"] [aria-roledescription="carrossel"] {
   animation: eva-reveal 1ms 3s backwards;
 }
+/* Configurações e login: opacidade, e não visibilidade, para não tirar o foco do "Salvar" quando a
+   pessoa acaba de escolher esta identidade. */
+html[data-identity="eva"] main:has(form) {
+  animation: eva-forms-reveal 1ms 3s backwards;
+}
+@keyframes eva-forms-reveal {
+  from {
+    opacity: 0;
+  }
+}
 @keyframes eva-reveal {
   from {
     visibility: hidden;

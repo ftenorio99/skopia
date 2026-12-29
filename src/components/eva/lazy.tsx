@@ -41,6 +41,7 @@ export const EvaAttentionMap = piece("EvaAttentionMap");
 export const EvaForecastChart = piece("EvaForecastChart");
 export const EvaTrackWave = piece("EvaTrackWave");
 export const EvaContours = piece("EvaContours");
+export const EvaTouch = piece("EvaTouch");
 export const EvaCompletionAlarm = piece("EvaCompletionAlarm");
 
 export async function playEvaSfx(kind: "alert" | "confirm"): Promise<boolean> {

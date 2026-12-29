@@ -6,6 +6,8 @@ import { DEFAULT_NIGHT_MODE } from "@/lib/preferences/night-mode";
 import { DEFAULT_POMODORO_DURATIONS } from "@/lib/preferences/pomodoro-durations";
 import { DEFAULT_PRODUCTIVITY_ALERTS } from "@/lib/preferences/productivity-alerts";
 
+import { EvaTouch } from "@/components/eva/lazy";
+
 import RootLayout, { metadata, viewport } from "./layout";
 import { PreferencesAlert } from "./preferences-alert";
 
@@ -92,6 +94,26 @@ test("declara data-identity e data-accent-choice sem mudar data-accent nem o tem
   expect(escolhido.props["data-accent-choice"]).toBe("blue");
   expect(escolhido.props["data-accent"]).toBe("blue");
   expect(escolhido.props.className.split(" ")).toContain("light");
+});
+
+test("som de toque só na Evangelion, ligado só com 'Visual e som' (#127, CA6)", async () => {
+  const touch = async () => {
+    const { html } = await renderLayout();
+    const body = html.props.children as ReactElement<BodyProps>;
+    return body.props.children.find(
+      (child): child is ReactElement<{ sound: boolean }> =>
+        isValidElement(child) && child.type === EvaTouch,
+    );
+  };
+  preferences({});
+  expect(await touch()).toBeUndefined();
+  preferences({ identity: "eva" });
+  expect((await touch())?.props.sound).toBe(true);
+  preferences({
+    identity: "eva",
+    productivityAlerts: { ...DEFAULT_PRODUCTIVITY_ALERTS, alertMode: "visual" },
+  });
+  expect((await touch())?.props.sound).toBe(false);
 });
 
 test("passa os campos inválidos ao alerta (CA8)", async () => {

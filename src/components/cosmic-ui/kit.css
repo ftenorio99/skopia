@@ -1,0 +1,331 @@
+/* Estilos das peças do Cosmic UI (LICENSE.txt, nesta pasta), no lugar das classes utilitárias do original:
+   assim o CSS do kit só é baixado com a identidade ativa. As cores vêm das variáveis `--cx-*`, declaradas em
+   src/components/cosmic/cosmic.css. */
+
+/* ---- Frame ---- */
+/* Meio pixel para dentro: a linha de 1 px fica inteira na borda da caixa. */
+.cx-frame {
+  position: absolute;
+  z-index: -1;
+  width: calc(100% - 1px);
+  height: calc(100% - 1px);
+  inset: 0.5px;
+  overflow: visible;
+  pointer-events: none;
+}
+/* Pulsa só o traço: o texto fica legível o tempo todo. */
+.cx-frame.cx-pulse {
+  animation: cx-pulse 2s ease-in-out infinite;
+}
+@keyframes cx-pulse {
+  50% {
+    --cx-frame-width: 3;
+    stroke-opacity: 0.55;
+  }
+}
+
+/* ---- Card ---- */
+.cx-card,
+.cx-alert {
+  --cx-frame-1-stroke: var(--cx-line);
+  --cx-frame-1-fill: var(--cx-surface);
+  --cx-frame-2-stroke: color-mix(in srgb, var(--cx-primary) 35%, transparent);
+  --cx-frame-2-fill: transparent;
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 16px;
+  isolation: isolate;
+}
+.cx-card[data-size="sm"] {
+  gap: 0;
+  padding: 7px 12px;
+}
+.cx-title {
+  color: var(--v2-foreground);
+  font:
+    700 13px/18px var(--font-v2-cosmic),
+    sans-serif;
+  text-shadow: var(--cx-text-glow);
+}
+
+/* ---- Alert ---- */
+.cx-alert {
+  --cx-frame-1-stroke: var(--cx-accent);
+  --cx-frame-1-fill: var(--cx-raised);
+  --cx-frame-2-stroke: var(--cx-accent);
+  --cx-frame-2-fill: var(--cx-accent);
+  justify-content: center;
+  padding: 8px 24px 8px 30px;
+}
+.cx-alert .cx-title {
+  color: var(--cx-accent);
+}
+.cx-alert-description {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--v2-foreground);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* ---- Button ---- */
+.cx-button,
+.cx-tab,
+.cx-button-group > button {
+  position: relative;
+  min-width: 0;
+  min-height: 44px;
+  color: var(--v2-foreground);
+  font:
+    700 12px/16px var(--font-v2-cosmic),
+    sans-serif;
+  isolation: isolate;
+}
+.cx-button:focus-visible,
+.cx-tab:focus-visible,
+.cx-button-group > button:focus-visible {
+  outline: 3px solid var(--v2-focus);
+  outline-offset: 2px;
+}
+.cx-button > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.cx-button {
+  --cx-frame-1-stroke: var(--cx-line);
+  --cx-frame-1-fill: var(--cx-surface);
+  --cx-frame-2-stroke: var(--cx-primary);
+  --cx-frame-2-fill: var(--cx-primary);
+  padding: 8px 14px 8px 20px;
+}
+.cx-button[data-variant="default"] {
+  --cx-frame-1-stroke: var(--cx-primary);
+  --cx-frame-1-fill: var(--cx-primary);
+  color: var(--cx-on-primary);
+}
+.cx-button:disabled,
+.cx-button-group > button:disabled {
+  opacity: 0.45;
+}
+.cx-button:not(:disabled):active {
+  --cx-frame-1-stroke: var(--cx-primary);
+  --cx-frame-width: 2.5;
+}
+@media (hover: hover) {
+  .cx-button:not(:disabled):hover {
+    --cx-frame-1-stroke: var(--cx-primary);
+  }
+}
+
+/* ---- Button Group ---- */
+.cx-button-group {
+  --cx-frame-1-stroke: var(--cx-line);
+  --cx-frame-1-fill: var(--cx-surface);
+  --cx-frame-2-stroke: transparent;
+  --cx-frame-2-fill: transparent;
+  position: relative;
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  isolation: isolate;
+}
+.cx-button-group > button {
+  --cx-frame-1-stroke: transparent;
+  --cx-frame-1-fill: transparent;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 2px;
+}
+.cx-button-group > button:not(:disabled):active {
+  --cx-frame-1-stroke: var(--cx-line);
+}
+.cx-button-group > button[aria-pressed="true"] {
+  --cx-frame-1-stroke: var(--cx-primary);
+  --cx-frame-1-fill: var(--cx-control);
+  color: var(--cx-primary);
+}
+
+/* ---- Tabs ---- */
+.cx-tabs {
+  position: relative;
+  display: flex;
+}
+.cx-tab {
+  --cx-frame-1-stroke: var(--cx-line);
+  --cx-frame-1-fill: var(--cx-surface);
+  flex: 1;
+  padding: 4px 12px;
+  color: var(--v2-muted);
+}
+/* Os cortes se encaixam: a segunda aba entra 4 px na primeira. */
+.cx-tab + .cx-tab {
+  margin-left: -4px;
+}
+.cx-tab[data-selected] {
+  --cx-frame-1-stroke: var(--cx-primary);
+  --cx-frame-1-fill: var(--cx-control);
+  z-index: 1;
+  color: var(--v2-foreground);
+  text-shadow: var(--cx-text-glow);
+}
+.cx-tabs-indicator {
+  --transition-duration: 320ms;
+  --transition-timing-function: cubic-bezier(0.34, 1.3, 0.64, 1);
+  z-index: 2;
+  bottom: 0;
+  width: var(--width);
+  height: 2px;
+  background: linear-gradient(90deg, transparent 6%, var(--cx-primary) 20% 80%, transparent 94%);
+  pointer-events: none;
+}
+
+/* ---- Alert Dialog ---- */
+.cx-overlay {
+  position: fixed;
+  z-index: 50;
+  background: color-mix(in srgb, var(--v2-canvas) 88%, transparent);
+  inset: 0;
+}
+.cx-dialog-position {
+  /* O Zag desliga o toque no `body`; aqui ele volta, para o toque fora não tirar o foco do aviso. */
+  pointer-events: auto;
+  position: fixed;
+  z-index: 50;
+  display: grid;
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+    max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  inset: 0;
+  place-items: center;
+}
+.cx-dialog {
+  --cx-frame-1-stroke: var(--cx-primary);
+  --cx-frame-1-fill: var(--cx-surface);
+  --cx-frame-2-stroke: var(--cx-accent);
+  --cx-frame-2-fill: var(--cx-accent);
+  position: relative;
+  width: 100%;
+  max-width: 28rem;
+  padding: 28px 28px 24px;
+  isolation: isolate;
+  outline: none;
+  text-align: center;
+}
+.cx-dialog-title {
+  color: var(--cx-primary);
+  font:
+    700 clamp(26px, 8vw, 44px) / 1.2 var(--font-v2-cosmic),
+    sans-serif;
+  text-shadow: var(--cx-text-glow);
+}
+.cx-dialog-description {
+  margin: 8px 0 20px;
+  color: var(--v2-foreground);
+  font-size: 16px;
+}
+.cx-dialog-footer {
+  display: flex;
+  gap: 8px;
+}
+
+/* ---- Signal Meter ---- */
+.cx-meter {
+  --cx-signal: var(--cx-primary);
+  display: inline-flex;
+  height: 18px;
+  align-items: flex-end;
+  gap: 2px;
+}
+.cx-meter[data-tone="warn"] {
+  --cx-signal: var(--cx-accent);
+}
+.cx-meter[data-tone="danger"] {
+  --cx-signal: var(--v2-danger);
+}
+.cx-meter > span {
+  width: 4px;
+  background: var(--cx-line);
+  transform-origin: bottom;
+}
+.cx-meter > [data-on="true"] {
+  background: var(--cx-signal);
+}
+.cx-meter[data-live="true"] > [data-on="true"] {
+  animation: cx-breathe 1600ms ease-in-out infinite;
+}
+@keyframes cx-breathe {
+  50% {
+    opacity: 0.75;
+    transform: scaleY(0.82);
+  }
+}
+
+/* ---- Orbit Loader ---- */
+.cx-orbit {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  overflow: visible;
+}
+.cx-orbit ellipse {
+  fill: none;
+  stroke: color-mix(in srgb, var(--cx-primary) 45%, transparent);
+  vector-effect: non-scaling-stroke;
+}
+.cx-orbit circle {
+  fill: var(--cx-primary);
+}
+.cx-orbit .cx-orbit-core {
+  animation: cx-core 1800ms ease-in-out infinite;
+  fill: var(--cx-accent);
+}
+/* A curva imita o cosseno: os corpos andam na elipse sem JavaScript por quadro. */
+.cx-orbit-x,
+.cx-orbit-y {
+  animation: cx-orbit-x 1s cubic-bezier(0.364, 0, 0.636, 1) infinite alternate;
+}
+.cx-orbit-y {
+  animation-name: cx-orbit-y;
+}
+@keyframes cx-orbit-x {
+  from {
+    transform: translateX(44px);
+  }
+  to {
+    transform: translateX(-44px);
+  }
+}
+@keyframes cx-orbit-y {
+  from {
+    transform: translateY(15px);
+  }
+  to {
+    transform: translateY(-15px);
+  }
+}
+@keyframes cx-core {
+  50% {
+    opacity: 0.55;
+    transform: scale(0.8);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* Parados, os corpos ficam espalhados pelas órbitas, e não empilhados no centro. */
+  .cx-orbit-x {
+    transform: translateX(31px);
+  }
+  .cx-orbit-y {
+    transform: translateY(10.6px);
+  }
+}

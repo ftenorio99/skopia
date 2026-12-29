@@ -32,6 +32,7 @@ const IDENTITIES = [
   "dock",
   "eva",
   "scifi",
+  "cosmic",
 ] as const;
 const VIEWPORTS = [
   { width: 667, height: 375 },
@@ -49,6 +50,7 @@ const DISPLAY = {
   dock: "JetBrains Mono",
   eva: "Share Tech Mono",
   scifi: "IBM Plex Mono",
+  cosmic: "Orbitron",
 } as const;
 const BRASILIA = {
   name: "Brasília",

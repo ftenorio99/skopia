@@ -17,6 +17,7 @@ const IDENTITY_ORDER: readonly Identity[] = [
   "dock",
   "eva",
   "scifi",
+  "cosmic",
 ];
 const THEME_ORDER: readonly Theme[] = ["dark", "light"];
 const IDENTITY_NAMES: Record<Identity, string> = {
@@ -29,6 +30,7 @@ const IDENTITY_NAMES: Record<Identity, string> = {
   dock: "Focus Dock",
   eva: "Evangelion",
   scifi: "Sci-Fi",
+  cosmic: "Cosmic",
 };
 const THEME_NAMES: Record<Theme, { id: string; name: string }> = {
   dark: { id: "escuro", name: "escuro" },

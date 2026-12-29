@@ -19,6 +19,7 @@ const IDENTITIES = [
   "dock",
   "eva",
   "scifi",
+  "cosmic",
 ] as const;
 const THEMES = ["dark", "light"] as const;
 
@@ -227,6 +228,7 @@ const DISPLAY_FONTS = {
   dock: { family: "JetBrains Mono", weight: "200" },
   eva: { family: "Share Tech Mono", weight: "400" },
   scifi: { family: "IBM Plex Mono", weight: "700" },
+  cosmic: { family: "Orbitron", weight: "500" },
 } as const;
 const DISPLAY_FAMILIES = [
   "JetBrains Mono",
@@ -236,6 +238,7 @@ const DISPLAY_FAMILIES = [
   "Doto",
   "Share Tech Mono",
   "IBM Plex Mono",
+  "Orbitron",
 ];
 
 test("o display de cada identidade usa a própria fonte e o peso da tabela, e o corpo usa Atkinson (CA14)", async ({
@@ -285,6 +288,9 @@ test("os números display não pulam: 00:00 e 11:11 têm a mesma largura (CA15)"
   const results: string[] = [];
   const failures: string[] = [];
   for (const identity of IDENTITIES) {
+    // A Orbitron não tem algarismos tabulares: na `cosmic`, cada um vai numa célula de largura fixa, medida
+    // em e2e/cosmic.spec.ts.
+    if (identity === "cosmic") continue;
     const widths = await sample(page, identity, "dark")
       .getByTestId("display-clock")
       .evaluate((clock) => {
@@ -324,7 +330,7 @@ async function displayFontFiles(page: Page, path: string) {
   const files: Record<string, string[]> = {};
   for (const [, face] of css.matchAll(/@font-face\s*\{([^}]*)\}/g)) {
     const family = face.match(
-      /font-family:\s*"?(JetBrains Mono|Geist Mono|Geist|Newsreader|Doto|Share Tech Mono|IBM Plex Mono)"?\s*[;}]/,
+      /font-family:\s*"?(JetBrains Mono|Geist Mono|Geist|Newsreader|Doto|Share Tech Mono|IBM Plex Mono|Orbitron)"?\s*[;}]/,
     )?.[1];
     if (!family) continue;
     const urls = [...face.matchAll(/url\(([^)]+)\)/g)].map((url) => url[1].split("/").at(-1)!);
@@ -376,6 +382,7 @@ test("o / baixa só a fonte display da identidade ativa, e o /login nenhuma (CA1
             "Doto",
             "Share Tech Mono",
             "IBM Plex Mono",
+            "Orbitron",
           ].includes(face.family.replaceAll('"', "")),
         )
         .filter((face) => face.status === "loaded")
@@ -416,6 +423,7 @@ const HEADINGS = [
   "Focus Dock · Escuro",
   "Evangelion · Escuro",
   "Sci-Fi · Escuro",
+  "Cosmic · Escuro",
   "Precision Instrument · Claro",
   "Ambient Intelligence · Claro",
   "Personal Cockpit · Claro",
@@ -425,9 +433,10 @@ const HEADINGS = [
   "Focus Dock · Claro",
   "Evangelion · Claro",
   "Sci-Fi · Claro",
+  "Cosmic · Claro",
 ];
 
-test("a amostra mostra as dezoito paletas com tipografia, tokens e estados, sem link na navegação (CA18)", async ({
+test("a amostra mostra as vinte paletas com tipografia, tokens e estados, sem link na navegação (CA18)", async ({
   page,
 }) => {
   await page.goto("/cabine-v2");

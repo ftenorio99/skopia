@@ -1,6 +1,7 @@
 import { render } from "@testing-library/react";
 import { expect, test } from "vitest";
 
+import * as cosmicPieces from "@/components/cosmic/pieces";
 import * as evaPieces from "@/components/eva/pieces";
 import * as scifiPieces from "@/components/scifi/pieces";
 import { IDENTITIES, type Identity } from "@/lib/preferences/options";
@@ -10,6 +11,7 @@ import { KitPage, kitOf } from "./kit";
 const PIECES: Partial<Record<Identity, Record<string, unknown>>> = {
   eva: evaPieces,
   scifi: scifiPieces,
+  cosmic: cosmicPieces,
 };
 
 test("só as identidades com componentes próprios estão no registro (#138)", () => {

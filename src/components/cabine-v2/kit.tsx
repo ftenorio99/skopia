@@ -75,6 +75,11 @@ type OptionalPieces = {
   ForecastChart: ComponentType<{ days: readonly WeatherDay[] }>;
   WindyBackdrop: ComponentType<{ status: "loading" | "timeout" | null }>;
   TrackWave: ComponentType<{ fraction: number; ticking: boolean }>;
+  // Título do painel no cabeçalho e moldura do item atual do trilho.
+  Title: ComponentType<{ text: string }>;
+  RailFrame: ComponentType<object>;
+  // Relógio do modo noturno, para a fonte sem algarismos tabulares.
+  NightDigits: ComponentType<{ text: string }>;
 };
 
 type Pieces = CorePieces & OptionalPieces;
@@ -143,6 +148,10 @@ const KITS: Partial<Record<Identity, Kit>> = {
       "ForecastChart",
       "WindyBackdrop",
     ],
+  ),
+  cosmic: makeKit(
+    () => import("@/components/cosmic/pieces"),
+    ["Options", "Skeleton", "Loader", "Numeral", "Title", "RailFrame", "NightDigits"],
   ),
 };
 

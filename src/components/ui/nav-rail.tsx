@@ -1,6 +1,7 @@
 "use client";
 
 import { PanelIcon, type PanelIconKey } from "@/components/cabine-v2/icons";
+import { useKit } from "@/components/cabine-v2/kit";
 import type { RailBadge, RailBadgeInfo } from "@/lib/cabine-v2/rail-badges";
 
 export type NavRailItem = {
@@ -102,6 +103,7 @@ function Badge({ badge }: { badge: RailBadge }) {
 // com ícone, item atual marcado por forma (fundo, barra e `aria-current`) e selo opcional,
 // decorativo, cujo estado se repete no nome acessível.
 export function NavRail({ items, currentIndex, onSelect }: NavRailProps) {
+  const kit = useKit();
   return (
     <nav aria-label="Navegação entre painéis" data-testid="nav-rail" className={RAIL}>
       <ul className={LIST}>
@@ -121,6 +123,7 @@ export function NavRail({ items, currentIndex, onSelect }: NavRailProps) {
                 {current && (
                   <span aria-hidden="true" data-testid="rail-current-bar" className={CURRENT_BAR} />
                 )}
+                {current && kit?.RailFrame && <kit.RailFrame />}
                 <PanelIcon icon={item.icon} />
                 {item.badge && <Badge badge={item.badge.badge} />}
               </button>

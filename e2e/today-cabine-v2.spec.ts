@@ -13,7 +13,7 @@ type Rect = { x: number; y: number; width: number; height: number };
 
 const NOW = new Date("2026-01-15T10:30:00-03:00");
 const NO_SESSION = { cookies: [], origins: [] };
-// A `eva` e a `scifi` têm telas próprias, conferidas em e2e/evangelion.spec.ts e e2e/scifi.spec.ts.
+// A `eva`, a `scifi` e a `cosmic` têm telas próprias, conferidas nos arquivos de cada uma.
 const IDENTITIES = [
   "precision",
   "ambient",

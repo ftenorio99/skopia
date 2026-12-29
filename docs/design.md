@@ -44,7 +44,7 @@ O skopia é um instrumento de mesa: um celular deitado em paisagem, lido de rela
 - **Escada de luminância:** a hierarquia entre superfícies vem só do brilho (fundo, cartão, controle, fio), nunca de sombra.
 - **Um sinal só:** a cor de destaque (`--accent`) marca só estado ativo e foco, nunca decoração. Uma tela usa um destaque por vez.
 - **Poucos controles, grandes:** até dois toques por ação, alvos de toque com pelo menos 44 px.
-- **Nada se mexe sozinho:** sem animação que não responda a uma ação do usuário. Exceção: as identidades `eva` e `scifi` ([ADR 0009](adr/0009-componentes-por-identidade.md)).
+- **Nada se mexe sozinho:** sem animação que não responda a uma ação do usuário. Exceção: as identidades `eva`, `scifi` e `cosmic` ([ADR 0009](adr/0009-componentes-por-identidade.md)).
 
 ## Cores
 
@@ -199,11 +199,12 @@ Contrato visual do Cabine v2 (PRD, F17 e F12; SPEC-63; ADR 0008). Ele convive co
 | Focus Dock (#103) | `dock` | neutra, discreta | o design system do Focus Dock: escada neutra de luminância (tema Cockpit) no escuro, papel quente (Paper Light) no claro, números em mono extralight, verde de sinal |
 | Evangelion (#122) | `eva` | console de comando | componentes do Evangelion UI: dígitos de 7 segmentos, placas de estado, medidor em células, alarmes que piscam, âmbar sobre preto ou papel |
 | Sci-Fi (#130) | `scifi` | terminal de nave | componentes do scificn/ui: painéis com cantos chanfrados, linhas de varredura, etiquetas de estado, barra em caracteres, verde fosforescente sobre preto ou papel de impressora |
+| Cosmic (#138) | `cosmic` | painel de HUD | componentes do Cosmic UI: molduras angulares desenhadas em SVG, medidor de sinal, título que se decodifica, azul elétrico sobre azul-noite ou papel de planta técnica |
 
 - As três da #101 são recriadas a partir dos design systems Relay, Frame 2 e Frame 3 do Pencil, só com tokens e CSS próprios (nenhuma imagem, logo ou ilustração dos arquivos). Elas herdam a expressão em cartões do `cockpit` (a variante `cockpit:` vale nas quatro), e o que muda vem dos tokens. Só o Relay muda forma de componente, pela variante `relay:` (`relay-visor`, `relay-key`, `relay-key-pressed` em `src/app/globals.css`).
 - A `dock` (#103) é portada do `DESIGN.md` e do `app/globals.css` do Focus Dock (`smart-desk-dock-ui`, commit `460dd40`), o painel que o skopia substitui: escuro = tema Cockpit (`0.07` / `0.13` / `0.2`), claro = Paper Light, raios de 16 e 14 px, fundo quase liso. O texto secundário (`0.55` no original), a borda e o vermelho foram clareados para passar no contraste da Cabine, e as superfícies claras ficam acima do papel (no original, abaixo) para as cores de ação passarem 4,5:1. Também herda a expressão em cartões do `cockpit`. Blue Hour, Warm Desk, as cores ciano e magenta e a Inter do Focus Dock ficaram de fora.
 
-- Uma identidade muda só a apresentação: nunca permissões, regras, dados, integrações nem o significado dos estados. A marca, a ordem de navegação, os controles essenciais e os nomes acessíveis são os mesmos em todas, sem árvores de componentes por identidade. Exceção: a `eva` e a `scifi` trocam componentes de apresentação, nunca regras ou dados (ADR 0009, seções "Evangelion" e "Sci-Fi").
+- Uma identidade muda só a apresentação: nunca permissões, regras, dados, integrações nem o significado dos estados. A marca, a ordem de navegação, os controles essenciais e os nomes acessíveis são os mesmos em todas, sem árvores de componentes por identidade. Exceção: a `eva`, a `scifi` e a `cosmic` trocam componentes de apresentação, nunca regras ou dados (ADR 0009, seções "Evangelion", "Sci-Fi" e "Cosmic").
 - A identidade vem do servidor (`user_preferences.identity`). Nula, vale `cockpit`; valor desconhecido também vale `cockpit` e entra no alerta de preferência inválida como "Identidade visual".
 - O tema claro/escuro continua independente da identidade: são seis paletas.
 - Trocar de identidade não reinicia sessão, timer nem reprodução.
@@ -321,6 +322,7 @@ O contraste mínimo é o da cor sobre o canvas ou o cartão. No escuro, o pior c
 | `dock` | JetBrains Mono | `next/font/google`, variável própria (`--font-v2-dock`) | OFL (metadados da Google Fonts) | 200 | `latin` | — |
 | `eva` | Share Tech Mono | `next/font/google`, variável própria (`--font-v2-eva`) | OFL (metadados da Google Fonts) | 400 | `latin` | — |
 | `scifi` | IBM Plex Mono | `next/font/google`, variável própria (`--font-v2-scifi`) | OFL (metadados da Google Fonts) | 500 e 700 | `latin` | — |
+| `cosmic` | Orbitron | `next/font/google`, variável própria (`--font-v2-cosmic`) | OFL (metadados da Google Fonts) | 500 e 700 | `latin` | — |
 
 - **Glifos PT-BR:** o subconjunto `latin` cobre U+0000–00FF (á, ã, â, à, ç, é, ê, í, ó, õ, ô, ú, ü) nas três fontes.
 - **Carga:** `src/lib/cabine-v2/fonts.ts`, importado pelo layout raiz desde a #65 (o painel Hoje é a primeira tela de `/` com o display), que aplica as três variáveis ao `<html>`. As três têm `preload: false`: cada bloco `[data-identity]` só cita a própria família, e o navegador só baixa uma fonte quando renderiza texto com ela. Assim, o `/` baixa só a fonte da identidade ativa (que o relógio do modo noturno reaproveita desde a #72), o `/login` não baixa nenhuma, e `/settings` e `/cabine-v2` baixam as três (miniaturas e amostra). Conferido por e2e em `e2e/cabine-v2.spec.ts` (CA16 da SPEC-65). Os tamanhos acima são do arquivo `latin`; o navegador baixa os outros subconjuntos só se a página usar aqueles caracteres.
@@ -773,6 +775,39 @@ Identidade feita com os componentes do [scificn/ui](https://www.scificn.dev/), p
 - **Linhas de varredura:** preto a 12% no escuro e 5% no claro (`--scifi-scan`). O relógio passa 4,5:1 debaixo delas com qualquer cor de ação (`src/components/scifi/scifi.test.tsx`).
 - **Som:** o kit não tem sons; a conclusão usa o som de sempre.
 
+## Cosmic (`cosmic`, #138)
+
+Identidade feita com os componentes do [Cosmic UI](https://cosmic-ui.com/docs/), copiados para `src/components/cosmic-ui/` (MIT; cada arquivo cita a origem e as mudanças). Decisão e limites no [ADR 0009](adr/0009-componentes-por-identidade.md). O kit só tem tema escuro: o claro ("papel de planta técnica") é do skopia, sem brilho. O laranja do kit não passava no contraste e foi clareado. A `cosmic` parte da expressão em cartões do `cockpit`. Nesta etapa, as peças estão no trilho, no cabeçalho, no Hoje e na Produtividade; as outras telas usam os componentes comuns com os tokens dela.
+
+| Onde | Componente |
+| --- | --- |
+| Relógio do Hoje e contador da Produtividade | Frame com moldura de HUD; numerais em células fixas (`CosmicDigits`) |
+| Clima, outros fusos, próximo compromisso e Tarefas do dia | Card com a moldura Bevel |
+| Tarefa atrasada no Hoje | etiqueta "Atrasada" em Frame na cor de erro |
+| Abas Pomodoro e Timer | Tabs |
+| Fases e durações | Button Group |
+| Comandos da Produtividade | Button com a moldura Slant |
+| Tempo que falta na Produtividade | 20 segmentos inclinados, peça do skopia: o kit não tem barra de progresso |
+| Fonte buscando sem dados | Orbit Loader |
+| Título do painel | Glitch Text |
+| Item ativo do trilho | Frame com a moldura Bracket |
+| Cabeçalho | Signal Meter decorativo com o pior estado entre as fontes do painel: Ao vivo, Buscando, Sinal fraco, Sem sinal, Sem acesso ou Pausado |
+
+- **Molduras:** Bevel, Slant e Bracket vêm da galeria do kit. A do HUD, as das abas e a da etiqueta não existem na galeria e foram desenhadas pelo skopia, sobre o mesmo Frame (`src/components/cosmic-ui/paths.ts`).
+
+| Movimento | Efeito | Para |
+| --- | --- | --- |
+| Entrada no painel | módulo do relógio e cartões se montam (`build-on` e `stroke-n-fill`), e o título se decodifica | uma vez, em menos de 1 s |
+| Medidor de sinal | barras respiram enquanto a fonte está ao vivo ou buscando | nas pausas abaixo |
+| Orbit Loader | gira enquanto a fonte busca | na resposta e nas pausas abaixo |
+| Tarefa atrasada | etiqueta pisca na chegada (`blinky`, 1,4 s) | uma vez |
+| Compromisso começando | Alert sobre o cartão, com entrada `glitch` e moldura pulsando | em 15 s |
+| Pomodoro ou timer concluído | Alert Dialog com entrada `crash-n-blink` e moldura pulsando, no lugar do aviso global | em "Reconhecer", "Abrir" ou Esc; sem toque, fica aceso sem pulsar depois de 30 s |
+
+- **Ritmo:** nenhum efeito passa de 3 piscadas por segundo. Só a moldura pulsa, e o texto fica legível o tempo todo.
+- **Pausas:** modo noturno, página oculta, painel fora de vista e "Reduzir movimento".
+- **Som:** o kit não tem sons; a conclusão usa o som de sempre.
+
 ## Histórico
 
 - 2026-11-24: primeira versão (issue #6).
@@ -803,3 +838,4 @@ Identidade feita com os componentes do [scificn/ui](https://www.scificn.dev/), p
 - 2026-12-29: Sci-Fi na Agenda, nas Tarefas e na Central de Atenção: Checkbox, Status Grid e calendário em grade (issue #132).
 - 2026-12-29: Sci-Fi no Clima, no Spotify e no Mapa Windy: Line Chart, barras em células e Terminal na espera do mapa (issue #134).
 - 2026-12-29: Sci-Fi em Configurações, no login e nos diálogos do Spotify (issue #136).
+- 2026-12-29: identidade Cosmic, com componentes do Cosmic UI no trilho, no cabeçalho, no Hoje e na Produtividade, e registro de peças no lugar dos desvios por identidade (issue #138, ADR 0009).

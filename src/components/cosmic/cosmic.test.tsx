@@ -16,6 +16,7 @@ import { THEMES } from "@/lib/preferences/options";
 
 import { COMPLETION_PULSE_MS, CosmicCompletionAlarm, CosmicEventAlarm } from "./alarms";
 import { CosmicDigits } from "./digits";
+import { CosmicAttentionRadar, CosmicTaskCheck } from "./panels";
 import { CosmicDial, CosmicOptions, CosmicProductivityLayout } from "./productivity";
 import { CosmicCard, CosmicTag } from "./today";
 
@@ -191,6 +192,45 @@ describe("peças do kit (CA4 e CA5 da #138)", () => {
     expect(card.querySelector("[data-slot=orbit-loader]")?.getAttribute("aria-hidden")).toBe(
       "true",
     );
+  });
+});
+
+describe("Tarefas e Central de Atenção (CA1 e CA2 da #141)", () => {
+  it("o checkbox é decorativo, vazio ou marcado", () => {
+    const { rerender } = render(<CosmicTaskCheck phase="idle" />);
+    expect(screen.getByTestId("cosmic-check").getAttribute("data-state")).toBe("unchecked");
+    rerender(<CosmicTaskCheck phase="armed" />);
+    expect(screen.getByTestId("cosmic-check").getAttribute("data-state")).toBe("checked");
+    expect(screen.getByTestId("cosmic-check").getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("o resumo mostra o total e as seis categorias, e o radar, só as que têm itens", () => {
+    const counts = {
+      escalated: 1,
+      external_action: 0,
+      ci_failed: 0,
+      spec_awaiting_approval: 120,
+      awaiting_info: 0,
+      ready_for_review: 0,
+    };
+    render(<CosmicAttentionRadar summary={{ total: 121, counts }} />);
+    const group = screen.getByRole("group", { name: "Precisa de você" });
+    expect(screen.getByTestId("attention-total").textContent).toBe("99+");
+    expect(screen.getByTestId("attention-count-escalated").textContent).toBe("1 Escalonadas");
+    expect(screen.getByTestId("attention-count-ci_failed").textContent).toBe("0 CI falhou");
+    const targets = [...group.querySelectorAll("[data-target]")].map((target) => [
+      target.getAttribute("data-target"),
+      target.getAttribute("data-tone"),
+    ]);
+    expect(targets).toEqual([
+      ["escalated", "danger"],
+      ["spec_awaiting_approval", "default"],
+    ]);
+  });
+
+  it("sem dados, o resumo fica vazio", () => {
+    render(<CosmicAttentionRadar summary={null} />);
+    expect(screen.getByTestId("attention-summary").textContent).toBe("");
   });
 });
 

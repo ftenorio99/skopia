@@ -1,0 +1,337 @@
+/* Agenda, Tarefas e Central de Atenção na identidade Cosmic (#141). Os elementos são os mesmos das outras
+   identidades, achados pelos `data-testid` das telas; só o checkbox e o radar são peças próprias
+   (panels.tsx). As molduras repetem os desenhos Bevel e Slant do kit por CSS: um SVG por item e por dia do
+   calendário pesaria no iPhone 8. */
+
+/* ---- molduras ---- */
+/* `::before` é a linha, e `::after`, o preenchimento 1 px para dentro, com o corte menor para a diagonal
+   ter a mesma espessura. O `:where` deixa cada bloco abaixo trocar só as variáveis. O recorte fica nos dois, e não no elemento, para não cortar o anel de foco. */
+[data-identity="cosmic"]
+  :where(
+    [data-testid="agenda-calendar"],
+    [data-testid="agenda-list"] li,
+    [data-testid="tasks-list"] li,
+    [data-testid="attention-list"] li > a,
+    [data-testid$="-list"] > div,
+    [data-testid$="-side"],
+    [data-testid$="-side"] [aria-pressed],
+    [data-date],
+    [data-testid$="-list"] li [class*="inset-ring-v2-"],
+    [data-testid$="-side"] > a,
+    [data-testid="agenda-month-bar"] button,
+    [data-testid="agenda-day"] button,
+    [data-testid="tasks-list"] button,
+    [data-testid$="-list"] > div a,
+    [data-testid$="-footer"] :is(a, button)
+  ) {
+  --cut: 10px;
+  --line: var(--cx-line);
+  --fill: var(--cx-surface);
+  position: relative;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  isolation: isolate;
+
+  &::before,
+  &::after {
+    --c: var(--cut);
+    position: absolute;
+    z-index: -1;
+    background: var(--line);
+    clip-path: polygon(
+      var(--c) 0,
+      100% 0,
+      100% calc(100% - var(--c)),
+      calc(100% - var(--c)) 100%,
+      0 100%,
+      0 var(--c)
+    );
+    content: "";
+    inset: 0;
+  }
+  &::after {
+    --c: calc(var(--cut) - 0.6px);
+    background: var(--fill);
+    inset: 1px;
+  }
+  &:focus-visible {
+    z-index: 1;
+  }
+}
+
+/* ---- colunas e itens ---- */
+[data-identity="cosmic"] :is([data-testid="agenda-calendar"], [data-testid$="-side"]) {
+  --cut: 14px;
+  padding: 9px;
+}
+/* Atraso e categoria crítica: a linha do item na cor de erro. */
+[data-identity="cosmic"]
+  :is([data-testid="tasks-list"] li, [data-testid="attention-list"] li > a):has(
+    [class*="inset-ring-v2-danger"]
+  ) {
+  --line: color-mix(in srgb, var(--v2-danger) 70%, var(--cx-line));
+}
+[data-identity="cosmic"] [data-testid="agenda-month-bar"] {
+  border: 0;
+}
+/* Os botões inclinados se encaixam sem espaço, e sobra lugar para "Setembro 2026". */
+[data-identity="cosmic"] [data-testid="agenda-month-bar"] > div {
+  gap: 0;
+}
+[data-identity="cosmic"] [data-testid="agenda-month-bar"] button {
+  padding-inline: 6px;
+}
+[data-identity="cosmic"] [data-testid="agenda-month-bar"] h3 {
+  font:
+    500 clamp(11px, 1.85cqw, 18px) / 1.2 var(--font-v2-cosmic),
+    sans-serif;
+  letter-spacing: -0.03em;
+  text-shadow: var(--cx-text-glow);
+}
+@media (orientation: portrait) {
+  [data-identity="cosmic"] [data-testid="agenda-month-bar"] h3 {
+    font-size: 16px;
+  }
+}
+/* Os fios curtos da expressão em cartões (`cockpit:`) dão lugar às molduras. */
+[data-identity="cosmic"] [data-testid="agenda-day"] span:has(+ [data-testid="agenda-day-number"]),
+[data-identity="cosmic"] [data-testid="tasks-summary"] div > span[aria-hidden] {
+  display: none;
+}
+[data-identity="cosmic"]
+  :is([data-testid="agenda-day-number"], [data-testid="tasks-pending-count"], .cosmic-digits) {
+  text-shadow: var(--cx-text-glow);
+}
+
+/* ---- Button, no desenho Slant ---- */
+[data-identity="cosmic"]
+  :where(
+    [data-testid$="-side"] > a,
+    [data-testid="agenda-month-bar"] button,
+    [data-testid="agenda-day"] button,
+    [data-testid="tasks-list"] button,
+    [data-testid$="-list"] > div a,
+    [data-testid$="-footer"] :is(a, button)
+  ) {
+  --cut: 8px;
+  color: var(--v2-foreground);
+  font:
+    700 12px/16px var(--font-v2-cosmic),
+    sans-serif;
+
+  &::before,
+  &::after {
+    clip-path: polygon(var(--c) 0, 100% 0, calc(100% - var(--c)) 100%, 0 100%);
+  }
+  &:not(:disabled):active {
+    --line: var(--cx-primary);
+    --fill: var(--cx-control);
+  }
+  &:has([data-state="checked"]) {
+    --line: var(--cx-primary);
+    --fill: var(--cx-control);
+    color: var(--cx-primary);
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-identity="cosmic"]
+    :where(
+      [data-testid$="-side"] > a,
+      [data-testid$="-side"] [aria-pressed],
+      [data-testid="agenda-month-bar"] button,
+      [data-testid="agenda-day"] button,
+      [data-testid="tasks-list"] button,
+      [data-testid="attention-list"] li > a,
+      [data-testid$="-list"] > div a,
+      [data-testid$="-footer"] :is(a, button)
+    ):not(:disabled):hover {
+    --line: var(--cx-primary);
+  }
+}
+
+/* ---- filtros ---- */
+[data-identity="cosmic"] [data-testid$="-side"] [aria-pressed] {
+  --cut: 8px;
+  --line: transparent;
+  --fill: transparent;
+  color: var(--v2-foreground);
+  font:
+    500 12px/16px var(--font-v2-cosmic),
+    sans-serif;
+}
+[data-identity="cosmic"] [data-testid$="-side"] [aria-pressed="true"] {
+  --line: var(--cx-primary);
+  --fill: var(--cx-control);
+  color: var(--cx-primary);
+  font-weight: 700;
+}
+
+@media (orientation: portrait) {
+  [data-identity="cosmic"] [data-testid$="-side"] [aria-pressed] {
+    gap: 0;
+    padding-inline: 4px;
+    font-size: 10.5px;
+    letter-spacing: -0.03em;
+  }
+}
+
+/* ---- calendário ---- */
+[data-identity="cosmic"] [data-testid="agenda-calendar"] [role="columnheader"] {
+  font:
+    500 10px/1 var(--font-v2-cosmic),
+    sans-serif;
+}
+[data-identity="cosmic"] [data-date] {
+  --cut: 8px;
+  --line: transparent;
+  --fill: transparent;
+  font:
+    500 13px/1 var(--font-v2-cosmic),
+    sans-serif;
+
+  &::before {
+    inset: 2px;
+  }
+  &::after {
+    inset: 3px;
+  }
+}
+[data-identity="cosmic"] [data-date][aria-current="date"] {
+  --line: var(--cx-primary);
+  --fill: var(--cx-surface);
+
+  /* Hoje tem linha dupla de espessura. */
+  &::after {
+    --c: calc(var(--cut) - 1.2px);
+    inset: 4px;
+  }
+}
+[data-identity="cosmic"] [data-date][aria-pressed="true"] {
+  --line: var(--cx-primary);
+  --fill: var(--cx-primary);
+  color: var(--cx-on-primary);
+  font-weight: 700;
+}
+/* Hoje marcado: preenchido, com um anel interno (forma, não só cor). */
+[data-identity="cosmic"] [data-date][aria-pressed="true"][aria-current="date"]::after {
+  background: var(--cx-primary);
+  inset: 6px;
+}
+[data-identity="cosmic"] [data-date][aria-pressed="true"][aria-current="date"]::before {
+  background:
+    linear-gradient(var(--cx-on-primary), var(--cx-on-primary)) center / calc(100% - 4px)
+      calc(100% - 4px) no-repeat,
+    var(--cx-primary);
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-identity="cosmic"] [data-date][aria-pressed="false"]:hover {
+    --fill: var(--cx-control);
+  }
+}
+/* O dia com evento leva uma luz inclinada, como as da moldura de HUD. */
+[data-identity="cosmic"] [data-date] > [aria-hidden] {
+  bottom: 8px;
+  width: 10px;
+  height: 3px;
+  border-radius: 0;
+  transform: skewX(-20deg);
+}
+[data-identity="cosmic"] [data-date][aria-pressed="false"] > [aria-hidden] {
+  background: var(--cx-accent);
+}
+
+/* ---- etiquetas ---- */
+[data-identity="cosmic"] [data-testid$="-list"] li [class*="inset-ring-v2-"] {
+  --cut: 5px;
+  --line: currentcolor;
+  display: inline-block;
+  padding: 0 7px;
+  font:
+    500 10px/16px var(--font-v2-cosmic),
+    sans-serif;
+}
+/* O `blinky` do kit, uma vez a cada entrada no painel: fora de vista ele fica `inert`, sem animação, e ao
+   voltar ela recomeça. Três apagões em 1,4 s, como no animate.ts. */
+[data-identity="cosmic"] [data-testid$="-list"] li [class*="inset-ring-v2-danger"] {
+  animation: cosmic-blinky 1.4s step-end;
+}
+@keyframes cosmic-blinky {
+  0%,
+  28.6%,
+  57.1% {
+    opacity: 0;
+  }
+  14.3%,
+  71.4% {
+    opacity: 1;
+  }
+  42.9% {
+    opacity: 0.6;
+  }
+  85.7% {
+    opacity: 0.3;
+  }
+}
+
+/* ---- resumo com o radar ---- */
+.cosmic-attention {
+  display: grid;
+  min-height: 5.5rem;
+  align-items: center;
+  padding: 2px 4px 4px;
+  gap: 4px 8px;
+  grid-template-areas: "total total" "rows radar";
+  grid-template-columns: minmax(0, 1fr) 76px;
+}
+.cosmic-attention-total {
+  display: flex;
+  align-items: baseline;
+  color: var(--v2-foreground);
+  font:
+    500 11px/16px var(--font-v2-cosmic),
+    sans-serif;
+  gap: 8px;
+  grid-area: total;
+}
+.cosmic-attention-total [data-testid] {
+  font-size: 32px;
+  line-height: 1;
+}
+.cosmic-attention-rows {
+  min-width: 0;
+  color: var(--v2-muted);
+  font-size: 12px;
+  grid-area: rows;
+}
+.cosmic-attention-rows > p {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.cosmic-attention-rows > p > :first-child {
+  min-width: 1.6em;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.cosmic-attention-rows > [data-tone="accent"] {
+  color: var(--v2-foreground);
+}
+.cosmic-attention-rows > [data-tone="accent"] > :first-child {
+  color: var(--cx-primary);
+}
+.cosmic-attention-rows > [data-tone="danger"] {
+  color: var(--v2-danger);
+}
+.cosmic-attention > .cx-radar {
+  grid-area: radar;
+}
+@media (min-height: 700px) {
+  .cosmic-attention {
+    grid-template-columns: minmax(0, 1fr) 104px;
+  }
+}

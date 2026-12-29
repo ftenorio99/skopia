@@ -6,6 +6,7 @@ import "./cosmic.css";
 export { GlitchText as Title } from "@/components/cosmic-ui/glitch-text";
 export { CosmicCompletionAlarm as CompletionAlarm, CosmicEventAlarm as EventAlarm } from "./alarms";
 export { CosmicDigits as NightDigits, CosmicDigits as Numeral } from "./digits";
+export { CosmicAttentionRadar as AttentionSummary, CosmicTaskCheck as TaskCheck } from "./panels";
 export {
   CosmicCommandButton as CommandButton,
   CosmicDial as Dial,

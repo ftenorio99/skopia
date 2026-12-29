@@ -151,7 +151,17 @@ const KITS: Partial<Record<Identity, Kit>> = {
   ),
   cosmic: makeKit(
     () => import("@/components/cosmic/pieces"),
-    ["Options", "Skeleton", "Loader", "Numeral", "Title", "RailFrame", "NightDigits"],
+    [
+      "Options",
+      "Skeleton",
+      "Loader",
+      "Numeral",
+      "TaskCheck",
+      "AttentionSummary",
+      "Title",
+      "RailFrame",
+      "NightDigits",
+    ],
   ),
 };
 

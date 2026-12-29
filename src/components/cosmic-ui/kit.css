@@ -329,3 +329,77 @@
     transform: translateY(10.6px);
   }
 }
+
+/* ---- Checkbox ---- */
+.cx-checkbox {
+  --cx-frame-1-stroke: var(--cx-primary);
+  --cx-frame-1-fill: color-mix(in srgb, var(--cx-primary) 10%, transparent);
+  position: relative;
+  display: grid;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  isolation: isolate;
+  place-items: center;
+}
+.cx-checkbox > svg:last-child {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: var(--cx-primary);
+  stroke-dasharray: 24;
+  stroke-dashoffset: -24;
+  stroke-width: 3;
+  transition: stroke-dashoffset 350ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.cx-checkbox[data-state="checked"] > svg:last-child {
+  stroke-dashoffset: 0;
+}
+
+/* ---- Radar Scan ---- */
+.cx-radar {
+  --cx-radar-period: 4s;
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.cx-radar :is(circle, line, path) {
+  vector-effect: non-scaling-stroke;
+}
+.cx-radar-scope {
+  fill: none;
+  stroke: var(--cx-primary);
+  stroke-opacity: 0.35;
+  stroke-width: 0.75;
+}
+.cx-radar-scope > :first-child {
+  stroke-opacity: 0.9;
+}
+.cx-radar-beam {
+  animation: cx-radar-sweep var(--cx-radar-period) linear infinite;
+  stroke: var(--cx-primary);
+  stroke-width: 1.25;
+  transform-origin: 100px 100px;
+}
+.cx-radar-target {
+  /* O atraso negativo põe cada alvo no ponto certo da volta desde o começo. */
+  animation: cx-radar-fade var(--cx-radar-period) cubic-bezier(0.3, 0, 0.7, 1)
+    calc((var(--cx-radar-turn) - 1) * var(--cx-radar-period)) infinite;
+  fill: var(--cx-primary);
+}
+.cx-radar-target[data-tone="danger"] {
+  fill: var(--v2-danger);
+}
+@keyframes cx-radar-sweep {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes cx-radar-fade {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.25;
+  }
+}

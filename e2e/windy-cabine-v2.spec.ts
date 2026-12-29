@@ -470,7 +470,12 @@ test("expressão por identidade e mesma árvore de acessibilidade (CA8)", async 
       expect(frameStyle.radius).toBe(24);
       for (const corner of await corners.all()) await expect(corner).toBeHidden();
     } else {
-      expect(frameStyle.border).toBe("1px");
+      // Na `cosmic` a linha da moldura é o `::before`, com a quina cortada (#143).
+      if (identity === "cosmic") {
+        expect(
+          await frame.evaluate((element) => getComputedStyle(element, "::before").clipPath),
+        ).toContain("polygon");
+      } else expect(frameStyle.border).toBe("1px");
       // Cockpit e as identidades da SPEC-101: o raio da moldura vem do token da identidade.
       expect(frameStyle.radius).toBe(parseFloat(PALETTES[identity].dark["radius-card"]));
       for (const corner of await corners.all()) await expect(corner).toBeHidden();

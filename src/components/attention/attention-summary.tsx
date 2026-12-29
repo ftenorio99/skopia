@@ -1,5 +1,6 @@
-import { useIsEva } from "@/components/cabine-v2/identity-context";
+import { useIsEva, useIsScifi } from "@/components/cabine-v2/identity-context";
 import { EvaAttentionMap } from "@/components/eva/lazy";
+import { ScifiAttentionStatus } from "@/components/scifi/lazy";
 import { HUMAN_ATTENTION_CATEGORIES } from "@/lib/attention/types";
 import {
   SUMMARY_LABELS,
@@ -17,6 +18,8 @@ import { ATTENTION_TONE_CLASS } from "@/lib/cabine-v2/classes";
 // Sem retrato (carregando, sem repositórios, token ausente), o resumo não mostra números.
 export function AttentionSummaryBlock({ summary }: { summary: AttentionSummary | null }) {
   const eva = useIsEva();
+  const scifi = useIsScifi();
+  if (scifi) return <ScifiAttentionStatus summary={summary} />;
   if (eva) return <EvaAttentionMap summary={summary} />;
   const word = "text-xs text-v2-muted precision:font-mono precision:uppercase";
   return (

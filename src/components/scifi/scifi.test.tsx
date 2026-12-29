@@ -14,6 +14,7 @@ import { ACCENTS, THEMES } from "@/lib/preferences/options";
 import { COMPLETION_PULSE_MS, ScifiCompletionAlarm } from "./completion-alarm";
 import { ScifiEventAlarm } from "./event-alarm";
 import { ScifiCommandButton, ScifiDial, ScifiOption } from "./productivity";
+import { ScifiAttentionStatus, ScifiTaskCheck } from "./panels";
 import { ScifiCard } from "./today";
 
 const START = new Date("2026-01-15T10:45:00-03:00");
@@ -120,6 +121,41 @@ describe("peças do kit (CA4 da #130)", () => {
     expect(screen.getByRole("region", { name: "Tarefas do dia" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Tarefas do dia", level: 3 })).toBeTruthy();
     expect(screen.getByTestId("scifi-cursor").getAttribute("aria-hidden")).toBe("true");
+  });
+});
+
+describe("Tarefas e Central de Atenção (CA1 e CA2 da #132)", () => {
+  it("o checkbox é decorativo, vazio ou marcado", () => {
+    const { rerender } = render(<ScifiTaskCheck checked={false} />);
+    expect(screen.getByTestId("scifi-check").getAttribute("data-state")).toBe("unchecked");
+    rerender(<ScifiTaskCheck checked />);
+    expect(screen.getByTestId("scifi-check").getAttribute("data-state")).toBe("checked");
+    expect(screen.getByTestId("scifi-check").getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("o Status Grid mostra o total e as seis categorias, com o crítico em destaque", () => {
+    const counts = {
+      escalated: 1,
+      external_action: 0,
+      ci_failed: 0,
+      spec_awaiting_approval: 120,
+      awaiting_info: 0,
+      ready_for_review: 0,
+    };
+    render(<ScifiAttentionStatus summary={{ total: 121, counts }} />);
+    expect(screen.getByRole("group", { name: "Precisa de você" })).toBeTruthy();
+    expect(screen.getByTestId("attention-total").textContent).toBe("99+");
+    const status = (category: string) =>
+      screen.getByTestId(`attention-count-${category}`).getAttribute("data-status");
+    expect(status("escalated")).toBe("CRITICAL");
+    expect(status("external_action")).toBe("OFFLINE");
+    expect(status("spec_awaiting_approval")).toBe("ACTIVE");
+    expect(screen.getByTestId("attention-count-escalated").textContent).toContain("Escalonadas");
+  });
+
+  it("sem dados, o resumo fica vazio", () => {
+    render(<ScifiAttentionStatus summary={null} />);
+    expect(screen.getByTestId("attention-summary").textContent).toBe("");
   });
 });
 

@@ -142,6 +142,10 @@
   background: var(--eu-surface);
   color: var(--eu-accent);
 }
+/* "Playlists" e "Dispositivos" lado a lado em 667×375, com folga. */
+[data-identity="eva"] [data-testid="spotify-footer"] button {
+  padding-inline: 8px;
+}
 [data-identity="eva"] [data-testid="spotify-volume"] button {
   padding: 0;
 }

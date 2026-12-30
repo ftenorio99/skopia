@@ -12,6 +12,7 @@ import { EXPLICIT_ACCENTS, PALETTES } from "@/lib/cabine-v2/tokens";
 import { THEMES } from "@/lib/preferences/options";
 
 import { COMPLETION_PULSE_MS, GlassCompletionAlarm, GlassEventAlarm } from "./alarms";
+import { GlassAttentionIcon, GlassTaskCheck } from "./panels";
 import {
   GlassCommandButton,
   GlassDial,
@@ -34,6 +35,7 @@ const EVENT = {
 } as AgendaEvent;
 const root = (path: string) => resolve(process.cwd(), path);
 const css = readFileSync(root("src/components/glass/glass.css"), "utf8");
+const panelsCss = readFileSync(root("src/components/glass/panels.css"), "utf8");
 const kitCss = readFileSync(root("src/components/glass-ui/kit.css"), "utf8");
 
 const withIdentity = (children: ReactNode) => (
@@ -240,6 +242,20 @@ describe.each(THEMES.map(({ code }) => code))("contraste sobre as luzes no tema 
     }
   });
 
+  it("sobre o próprio tom, a etiqueta de erro tem 4,5:1, e os ícones, 3:1 (CA6 da #148)", () => {
+    const onTint = (color: string, share: number) =>
+      contrastRatio(
+        resolveColor(color),
+        resolveColor(color.replace(/\)$/, ` / ${share / 100})`), card),
+      );
+    expect(panelsCss).toContain("color-mix(in oklab, currentColor 10%, transparent)");
+    expect(onTint(palette.danger, 10)).toBeGreaterThanOrEqual(4.5);
+    expect(kitCss).toContain("color-mix(in oklab, currentColor 14%, transparent)");
+    for (const color of [palette.danger, token("status-online"), ...accents]) {
+      expect(onTint(color, 14), color).toBeGreaterThanOrEqual(3);
+    }
+  });
+
   it("o botão principal tem 4,5:1 nas duas pontas do degradê", () => {
     for (const end of ["btn-from", "btn-to"]) {
       expect(
@@ -249,10 +265,40 @@ describe.each(THEMES.map(({ code }) => code))("contraste sobre as luzes no tema 
   });
 });
 
+describe("Tarefas e Central de Atenção (CA1 e CA2 da #148)", () => {
+  it("a caixa é decorativa, vazia ou marcada", () => {
+    const { rerender } = render(<GlassTaskCheck phase="idle" />);
+    const check = () => screen.getByTestId("glass-check");
+    expect(check().getAttribute("data-state")).toBe("unchecked");
+    expect(check().getAttribute("aria-hidden")).toBe("true");
+    for (const phase of ["armed", "pending", "done"] as const) {
+      rerender(<GlassTaskCheck phase={phase} />);
+      expect(check().getAttribute("data-state"), phase).toBe("checked");
+    }
+  });
+
+  it("o ícone segue a categoria do item e fica fora do leitor de tela", () => {
+    for (const [category, type] of [
+      ["escalated", "error"],
+      ["ready_for_review", "info"],
+      ["in_progress", "info"],
+      ["done", "success"],
+    ] as const) {
+      const { container } = render(<GlassAttentionIcon category={category} />);
+      const icon = container.querySelector("[data-slot=notification-icon]")!;
+      expect(icon.getAttribute("data-type"), category).toBe(type);
+      expect(icon.getAttribute("aria-hidden")).toBe("true");
+      cleanup();
+    }
+  });
+});
+
 it("só a caixa da conclusão tem `backdrop-filter`, com o prefixo do Safari (CA9 da #140)", () => {
   const rules = kitCss.match(/^\s*(-webkit-)?backdrop-filter:.*$/gm)!.map((rule) => rule.trim());
   expect(rules).toEqual(["-webkit-backdrop-filter: blur(24px);", "backdrop-filter: blur(24px);"]);
-  expect(css).not.toMatch(/(^|[\s;-])(backdrop-)?filter:/);
+  for (const sheet of [css, panelsCss]) {
+    expect(sheet).not.toMatch(/(^|[\s;-])(backdrop-)?filter:/);
+  }
 });
 
 it("cada arquivo do kit cita a origem, o commit e a licença (CA14 da #140)", () => {

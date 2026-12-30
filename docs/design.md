@@ -841,7 +841,11 @@ Identidade feita com os componentes do [shadcn-glass-ui](https://artyhoo.github.
 | Item ativo do trilho | o degradê do Icon Button, por CSS |
 | Cabeçalho | Status Indicator decorativo com o pior estado entre as fontes do painel: Ao vivo, Buscando, Desatualizado, Com erro, Sem acesso ou Pausado |
 | Fonte buscando sem dados | Skeleton |
-| Painéis, Configurações e login ainda sem peças | uma folha de vidro só atrás do conteúdo |
+| Agenda | calendário, barra do mês, dia e eventos em cartões; dia marcado com o degradê do Button e hoje com contorno |
+| Tarefas | Checkbox decorativo no botão de concluir e na concluída (`GlassTaskCheck`); coluna e itens em cartões |
+| Itens da Central de Atenção | Notification: ícone decorativo numa caixa colorida (`GlassAttentionIcon`), de alerta nas categorias críticas, de verificação nas concluídas e de informação nas outras |
+| Filtros, botões e etiquetas da Agenda, das Tarefas e da Central de Atenção | os elementos das outras identidades, com o desenho do Button e do Badge por CSS em `src/components/glass/panels.css` |
+| Clima, Spotify, Mapa Windy, Configurações e login, ainda sem peças | uma folha de vidro só atrás do conteúdo |
 
 - **Regra de cor:** direto sobre o fundo de luzes, só texto principal e secundário. Destaque, erro e cor de ação escolhida ficam sempre sobre vidro, onde passam 4,5:1.
 - **Desfoque:** nenhum cartão, trilho ou cabeçalho usa `backdrop-filter`: sobre o fundo de luzes, a diferença medida foi de 2 em 255. Só o aviso de conclusão usa, numa camada, e sem o efeito ele fica quase opaco.
@@ -894,3 +898,4 @@ Identidade feita com os componentes do [shadcn-glass-ui](https://artyhoo.github.
 - 2026-12-29: Cosmic no Clima, no Spotify e no Mapa Windy: gráfico da previsão, barras em segmentos inclinados e Terminal Typewriter na espera do mapa (issue #143).
 - 2026-12-29: Cosmic em Configurações, no login e nos diálogos do Spotify (issue #145).
 - 2026-12-29: identidade Glass, com componentes do shadcn-glass-ui no fundo, no trilho, no cabeçalho, no Hoje e na Produtividade (issue #140, ADR 0009).
+- 2026-12-29: Glass na Agenda, nas Tarefas e na Central de Atenção: Checkbox, ícones da Notification e cartões de vidro no lugar da folha única (issue #148).

@@ -5,6 +5,7 @@ import type { ComponentProps, ComponentType, ReactNode } from "react";
 import type { CommandButtonProps } from "@/components/productivity/controls";
 import type { ProductivityLayoutProps } from "@/components/productivity/productivity-layout";
 import type { EventAlarmProps } from "@/components/today/use-event-alarm";
+import type { AttentionCategory } from "@/lib/attention/types";
 import type { AttentionSummary } from "@/lib/attention/view";
 import type { ClockConfig } from "@/lib/preferences/clocks";
 import type { Identity } from "@/lib/preferences/options";
@@ -74,6 +75,8 @@ type OptionalPieces = {
   Numeral: ComponentType<{ text: string }>;
   TaskCheck: ComponentType<{ phase: "idle" | "armed" | "pending" | "done" }>;
   AttentionSummary: ComponentType<{ summary: AttentionSummary | null }>;
+  // Ícone de cada item da Central de Atenção.
+  AttentionIcon: ComponentType<{ category: AttentionCategory }>;
   ForecastChart: ComponentType<{ days: readonly WeatherDay[] }>;
   WindyBackdrop: ComponentType<{ status: "loading" | "timeout" | null }>;
   TrackWave: ComponentType<{ fraction: number; ticking: boolean }>;
@@ -169,7 +172,7 @@ const KITS: Partial<Record<Identity, Kit>> = {
   ),
   glass: makeKit(
     () => import("@/components/glass/pieces"),
-    ["Options", "Skeleton", "Loader", "SessionSteps"],
+    ["Options", "Skeleton", "Loader", "SessionSteps", "TaskCheck", "AttentionIcon"],
   ),
 };
 

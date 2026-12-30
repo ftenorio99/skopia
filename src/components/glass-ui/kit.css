@@ -473,3 +473,42 @@
   margin-top: 18px;
   gap: 10px;
 }
+
+/* ---- checkbox e ícone da notificação ---- */
+.gl-checkbox {
+  display: grid;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  border: 2px solid var(--v2-muted);
+  border-radius: 6px;
+  background: var(--v2-control);
+  place-items: center;
+}
+.gl-checkbox[data-state="checked"] {
+  border-color: transparent;
+  background: linear-gradient(135deg, var(--btn-from), var(--btn-to)) border-box;
+  color: var(--btn-text);
+}
+.gl-checkbox > svg {
+  width: 14px;
+}
+.gl-notification-icon {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: 11px;
+  background: color-mix(in oklab, currentColor 14%, transparent);
+  color: var(--v2-accent);
+  place-items: center;
+}
+.gl-notification-icon[data-type="success"] {
+  color: var(--status-online);
+}
+.gl-notification-icon[data-type="error"] {
+  color: var(--v2-danger);
+}
+.gl-notification-icon > svg {
+  width: 20px;
+}

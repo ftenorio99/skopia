@@ -1,0 +1,167 @@
+/* Agenda, Tarefas e Central de Atenção na identidade Glass (#148). Os elementos são os mesmos das outras
+   identidades, achados pelos `data-testid` das telas; só o checkbox e o ícone da notificação são peças próprias
+   (panels.tsx). Cada bloco é um cartão de vidro direto sobre as luzes: o que tem cor de destaque ou de erro nunca
+   fica fora de um. */
+
+/* ---- Card ---- */
+[data-identity="glass"]
+  :is(
+    [data-testid="agenda-calendar"],
+    [data-testid="agenda-month-bar"],
+    [data-testid="agenda-day"],
+    [data-testid="agenda-list"] :is(li, p),
+    [data-testid="tasks-list"] li,
+    [data-testid="attention-list"] li > a,
+    :is([data-testid="tasks-list"], [data-testid="attention-list"]) > div,
+    :is([data-testid="tasks-side"], [data-testid="attention-side"])
+  ) {
+  animation: gl-fade-in 0.5s ease-out backwards;
+  border: 1px solid var(--card-border);
+  border-top-color: var(--card-shine);
+  background: var(--card-medium-bg);
+  box-shadow: var(--glow-neutral);
+}
+[data-identity="glass"] :is([data-testid="agenda-month-bar"], [data-testid="agenda-day"]) {
+  border-radius: 17px;
+}
+[data-identity="glass"] [data-testid="agenda-month-bar"] {
+  padding: 3px 3px 3px 10px;
+  gap: 4px;
+}
+[data-identity="glass"] [data-testid="agenda-month-bar"] > div {
+  gap: 3px;
+}
+[data-identity="glass"] [data-testid="agenda-month-bar"] button {
+  padding-inline: 8px;
+}
+[data-identity="glass"] [data-testid="agenda-month-bar"] h3 {
+  font: 600 clamp(12px, 2.1cqw, 18px) / 1.3 var(--v2-font-display);
+  letter-spacing: -0.02em;
+}
+@media (orientation: portrait) {
+  [data-identity="glass"] [data-testid="agenda-month-bar"] h3 {
+    font-size: 16px;
+  }
+}
+[data-identity="glass"] [data-testid="agenda-day"] {
+  padding: 6px 12px;
+}
+[data-identity="glass"] [data-testid="agenda-list"] > p {
+  padding: 8px 12px;
+  border-radius: var(--v2-radius-control);
+}
+/* Atraso e categoria crítica: a borda do cartão na cor de erro. */
+[data-identity="glass"]
+  :is([data-testid="tasks-list"] li, [data-testid="attention-list"] li > a):has(
+    [class*="inset-ring-v2-danger"]
+  ) {
+  border-color: color-mix(in oklab, var(--v2-danger) 45%, transparent);
+}
+/* Os fios curtos da expressão em cartões (`cockpit:`) não existem no kit. */
+[data-identity="glass"] [data-testid="agenda-day"] span:has(+ [data-testid="agenda-day-number"]),
+[data-identity="glass"]
+  :is([data-testid="tasks-summary"], [data-testid="attention-summary"])
+  div:has(> p)
+  > span[aria-hidden] {
+  display: none;
+}
+
+/* ---- Button ---- */
+/* Fora de um cartão, o botão leva o vidro por baixo. */
+[data-identity="glass"]
+  :is([data-testid="tasks-footer"], [data-testid="attention-footer"])
+  > div:first-child:not(:last-child)
+  button {
+  border: 1px solid var(--card-border);
+  background: linear-gradient(var(--v2-control), var(--v2-control)), var(--card-medium-bg);
+}
+[data-identity="glass"]
+  :is(
+    [data-testid="tasks-side"],
+    [data-testid="attention-side"],
+    [data-testid="tasks-list"],
+    [data-testid="agenda-month-bar"]
+  )
+  :is(button, a) {
+  transition: box-shadow 0.3s ease-out;
+}
+/* Filtro ativo e "Confirmar", em degradê. */
+[data-identity="glass"]
+  :is(
+    :is([data-testid="tasks-side"], [data-testid="attention-side"]) [aria-pressed="true"],
+    [data-testid="tasks-list"] button[class~="bg-v2-accent"]
+  ) {
+  background: linear-gradient(135deg, var(--btn-from), var(--btn-to));
+  box-shadow: var(--glow-primary);
+  color: var(--btn-text);
+  font-family: var(--v2-font-display);
+}
+/* No botão em degradê, a caixa marcada inverte as cores. */
+[data-identity="glass"] button[class~="bg-v2-accent"] .gl-checkbox {
+  background: var(--btn-text);
+  color: var(--btn-to);
+}
+
+/* ---- calendário ---- */
+[data-identity="glass"] [data-date] {
+  font-family: inherit;
+}
+[data-identity="glass"] [data-date][aria-pressed="true"] {
+  background: linear-gradient(135deg, var(--btn-from), var(--btn-to));
+  background-clip: padding-box;
+  box-shadow: var(--glow-primary);
+  color: var(--btn-text);
+}
+/* Hoje marcado: preenchido, com um anel interno (forma, não só cor). */
+[data-identity="glass"] [data-date][aria-pressed="true"][aria-current="date"] {
+  box-shadow:
+    inset 0 0 0 2px var(--btn-text),
+    var(--glow-primary);
+}
+[data-identity="glass"] [data-date][aria-pressed="true"] > [aria-hidden] {
+  background: var(--btn-text);
+}
+
+/* ---- Badge ---- */
+[data-identity="glass"]
+  :is([data-testid="tasks-list"], [data-testid="attention-list"])
+  li
+  [class*="inset-ring-v2-"] {
+  padding: 0 8px;
+  border-radius: 99px;
+  background: var(--v2-control);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, currentColor 25%, transparent);
+  font: 600 11px/16px var(--v2-font-display);
+}
+[data-identity="glass"]
+  :is([data-testid="tasks-list"], [data-testid="attention-list"])
+  li
+  [class*="inset-ring-v2-danger"] {
+  background: color-mix(in oklab, currentColor 10%, transparent);
+}
+
+/* ---- barra de baixo ---- */
+[data-identity="glass"] [data-testid="agenda-footer"]:has(> *),
+[data-identity="glass"]
+  :is([data-testid="tasks-footer"], [data-testid="attention-footer"])
+  > div:last-child:has(> *) {
+  min-height: 0;
+  padding: 4px 14px;
+  border: 1px solid var(--card-border);
+  border-radius: var(--v2-radius-control);
+  background: var(--card-medium-bg);
+}
+[data-identity="glass"] [data-testid="agenda-footer"] {
+  width: fit-content;
+  max-width: 100%;
+  align-self: end;
+}
+
+/* No retrato, os três filtros dividem a linha: "Em andamento" com contagem de dois dígitos precisa caber. */
+@media (orientation: portrait) {
+  [data-identity="glass"] [data-testid="attention-side"] [aria-pressed] {
+    padding-inline: 4px;
+    font-size: 12.5px;
+    gap: 0;
+  }
+}

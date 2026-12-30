@@ -12,6 +12,7 @@ import { readSpotifyConnection } from "@/lib/spotify/store";
 import { panelRegistry } from "../panels";
 import { SignOutButton } from "../sign-out-button";
 import { savePreferences } from "./actions";
+import { DeviceSection } from "./device-section";
 import { SettingsForm } from "./settings-form";
 
 export const metadata: Metadata = {
@@ -59,6 +60,7 @@ export default async function SettingsPage() {
           attentionRepos={preferences.attentionRepos}
           action={savePreferences}
         />
+        <DeviceSection />
         <SpotifySettingsSection
           configured={spotifyConfigured}
           initialConnected={spotifyConnected}

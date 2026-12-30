@@ -180,6 +180,7 @@ No Cabine v2 desde a #68: vale a subseção "Painel Produtividade (Cabine v2)".
 - Local do clima em quatro campos (nome, latitude, longitude e fuso IANA) num cartão, com o nome até 40 caracteres e a ajuda de que os quatro vazios escondem o clima; todo campo com alvo de pelo menos 44 px.
 - Modo noturno em um cartão, com a caixa "Ativar modo noturno", os horários "Início" e "Fim" (`type="time"`, passo de 1 min) e a ajuda de que a janela mostra o relógio e o clima em tela escura e pausa as atualizações; todo controle com alvo de pelo menos 44 px.
 - Produtividade em um cartão, com "Foco", "Pausa curta" e "Pausa longa" (`type="number"`, 1 a 180, sufixo "min", números em mono) e a ajuda de que uma duração nova vale a partir da próxima fase; abaixo de um fio em `--border`, o grupo de rádios "Alertas" ("Só visual", "Visual e vibração", "Visual e som"), o botão "Testar som" com o estado local do áudio, a caixa "Notificação do navegador" com o estado da permissão e o botão "Permitir notificações" quando não solicitada; todo controle com alvo de pelo menos 44 px.
+- Neste aparelho (#161, ADR 0010), num cartão depois do "Salvar" e fora dele, porque vale na hora: a caixa "Manter tela acesa" e a ajuda de que ela vale só neste aparelho, com o Skopia aberto nos painéis e fora do horário do modo noturno. Sem a API no navegador, a caixa fica desabilitada, com 50% de opacidade e o aviso; sem poder guardar a escolha, o motivo em `--v2-danger`, com `role="alert"`.
 - Um botão primário "Salvar" grava tudo junto ("Salvando…" durante o envio). Sucesso: "Preferências salvas." em `--muted-foreground`, com `role="status"`. Erro: no formato de "Mensagem de erro de formulário".
 
 ## Cabine v2 (fundações)
@@ -953,3 +954,4 @@ Identidade feita com os componentes do [neobrutalism-components](https://github.
 - 2026-12-30: identidade Neobrutal, com componentes do neobrutalism-components no trilho, no cabeçalho, no Hoje e na Produtividade (issue #154, ADR 0009).
 - 2026-12-30: Neobrutal na Agenda, nas Tarefas e na Central de Atenção: Calendar, Checkbox e Item, com botões e etiquetas do kit (issue #156).
 - 2026-12-30: Neobrutal no Clima, no Spotify e no Mapa Windy: Chart, Progress, Image Card e Skeleton na espera do mapa (issue #158).
+- 2026-12-30: cartão "Neste aparelho" em Configurações, com "Manter tela acesa" (issue #161, ADR 0010).

@@ -8,6 +8,7 @@ export {
   NeobrutalEventAlarm as EventAlarm,
 } from "./alarms";
 export { NeobrutalDigits as NightDigits } from "./digits";
+export { NeobrutalAttentionIcon as AttentionIcon, NeobrutalTaskCheck as TaskCheck } from "./panels";
 export {
   NeobrutalCommandButton as CommandButton,
   NeobrutalDial as Dial,

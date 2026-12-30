@@ -311,3 +311,42 @@
   gap: 14px;
   grid-column: 1 / -1;
 }
+
+/* ---- checkbox e mídia do item ---- */
+.nb-checkbox {
+  display: grid;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  border: 2px solid var(--v2-foreground);
+  background: var(--v2-surface);
+  place-items: center;
+}
+.nb-checkbox[data-state="checked"] {
+  border-color: var(--nb-border);
+  background: var(--main);
+  color: var(--main-foreground);
+}
+.nb-checkbox > svg {
+  width: 14px;
+}
+.nb-item-media {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border: 2px solid var(--nb-border);
+  border-radius: var(--v2-radius-control);
+  background: var(--main);
+  color: var(--main-foreground);
+  place-items: center;
+}
+.nb-item-media[data-type="success"] {
+  background: var(--fill-ok);
+}
+.nb-item-media[data-type="error"] {
+  background: var(--fill-danger);
+}
+.nb-item-media > svg {
+  width: 18px;
+}

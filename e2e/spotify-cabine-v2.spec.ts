@@ -444,8 +444,10 @@ for (const identity of IDENTITIES) {
           await expect(
             dialog.getByRole("button", { name: /^(Tocar|Transferir)/ }).first(),
           ).toBeVisible();
+          // Na `glass` o fundo é o vidro do Modal do kit (#152).
+          const token = { cosmic: "--v2-surface", glass: "--modal-bg" }[identity as string];
           expect(await fillOf(dialog, identity)).toBe(
-            await tokenColor(dialog, identity === "cosmic" ? "--v2-surface" : "--v2-canvas"),
+            await tokenColor(dialog, token ?? "--v2-canvas"),
           );
           const box = await boxOf(dialog, "diálogo");
           expect(box.x).toBeGreaterThanOrEqual(0);

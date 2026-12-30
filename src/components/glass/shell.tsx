@@ -10,6 +10,8 @@ import { AnimatedBackground } from "@/components/glass-ui/animated-background";
 import { StatusIndicator, type StatusTone } from "@/components/glass-ui/status-indicator";
 import type { SourceState } from "@/lib/runtime/runtime";
 
+import "./forms.css";
+
 const STATES: Record<SourceState, { tone: StatusTone; label: string }> = {
   ready: { tone: "ok", label: "Ao vivo" },
   loading: { tone: "idle", label: "Buscando" },
@@ -45,7 +47,7 @@ function subscribeVisibility(notify: () => void) {
   return () => document.removeEventListener("visibilitychange", notify);
 }
 
-// Fundo de luzes de todas as telas, no layout raiz: fica atrás do carrossel e não anda com ele. Parado com a
+// Fundo de luzes de todas as telas, no layout raiz (Configurações e login são só CSS, no forms.css): fica atrás do carrossel e não anda com ele. Parado com a
 // página oculta; o glass.css também o para no modo noturno, com um diálogo aberto e com "Reduzir movimento".
 export function GlassPage() {
   const hidden = useSyncExternalStore(

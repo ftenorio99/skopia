@@ -22,7 +22,7 @@ import { openMeteoForecast, resetOpenMeteo, setOpenMeteoState } from "./open-met
 import { connectThroughOAuth, resetFakeSpotify, setFakeSpotifyState } from "./spotify";
 import { resetWindy, setWindyState } from "./windy";
 
-// Identidade Glass (#140, #148, #150): telas com os componentes do shadcn-glass-ui, fundo de luzes, movimento do kit e
+// Identidade Glass (#140, #148, #150, #152): telas com os componentes do shadcn-glass-ui, fundo de luzes, movimento do kit e
 // código carregado só com ela ativa.
 
 test.use({ timezoneId: "America/Sao_Paulo" });
@@ -662,4 +662,162 @@ test("Mapa Windy: Skeleton só até o mapa chegar (#150, CA1, CA5, CA6, CA7)", a
   await windy.getByRole("button", { name: "Tentar novamente" }).click();
   await expect(windy.getByRole("status")).toHaveCount(0);
   await expect(backdrop).toHaveCount(0);
+});
+
+// Configurações, login e diálogos (#152).
+
+// Sem rolagem horizontal, com alvos de 44 px (o campo vale pelo rótulo em volta) e textos inteiros.
+async function expectForm(root: Locator) {
+  expect(
+    await root.evaluate((element) => {
+      const problems: string[] = [];
+      if (document.documentElement.scrollWidth > window.innerWidth) problems.push("rolagem");
+      for (const item of element.querySelectorAll<HTMLElement>(
+        "button, a[class~='min-h-11'], input:not([type=hidden]), textarea",
+      )) {
+        const target = item.closest("label") ?? item;
+        const { width, height } = target.getBoundingClientRect();
+        const name = item.getAttribute("aria-label") ?? item.textContent ?? item.id;
+        if (width < 43.5 || height < 43.5) problems.push(`alvo ${name} ${width}×${height}`);
+        if (item.tagName === "BUTTON" && item.scrollWidth > item.clientWidth + 1) {
+          problems.push(`cortado ${name}`);
+        }
+      }
+      return problems;
+    }),
+  ).toEqual([]);
+}
+
+const blurred = (root: Locator) =>
+  root.evaluate(
+    (element) =>
+      [element, ...element.querySelectorAll("*")].filter(
+        (item) => getComputedStyle(item).backdropFilter !== "none",
+      ).length,
+  );
+
+for (const theme of ["dark", "light"] as const) {
+  test(`Configurações no tema ${theme}: cartões e controles do kit, em toda largura (#152, CA1, CA4 a CA6)`, async ({
+    page,
+  }) => {
+    await setPreferences({ identity: "glass", theme, clocks: CLOCKS });
+    await page.goto("/settings");
+    const main = page.getByRole("main");
+    await expect(main).toHaveCSS("background-image", "none");
+    await expect(main).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await page.evaluate(() => document.fonts.ready);
+    for (const viewport of VIEWPORTS) {
+      await page.setViewportSize(viewport);
+      await expectForm(main);
+    }
+    await expect(page.getByRole("checkbox", { name: "Hoje visível" })).toHaveCSS("width", "44px");
+    await expect(page.getByRole("radio", { name: "Hoje inicial" })).toHaveCSS("width", "20px");
+    // Segmented Control: o rádio cobre a opção inteira, e o rótulo mostra a escolha.
+    await expect(page.getByRole("radio", { name: "Escuro" })).toHaveCSS("opacity", "0");
+    // As luzes ficam por baixo de um cartão em cada seção, e só o texto neutro fica direto nelas.
+    const cards = await main
+      .locator("form > fieldset, section")
+      .evaluateAll((all) => all.map((card) => getComputedStyle(card).borderTopWidth));
+    expect(new Set(cards)).toEqual(new Set(["1px"]));
+    expect(await bareColorText(main)).toEqual([]);
+    expect(await blurred(main)).toBe(0);
+  });
+}
+
+test("Configurações: toque, teclado, Salvar e erro como sempre (#152, CA2, CA5)", async ({
+  page,
+}) => {
+  await setPreferences({ identity: "glass" });
+  await page.goto("/settings");
+  const night = page.getByRole("checkbox", { name: "Ativar modo noturno" });
+  const before = await night.isChecked();
+  await page.getByText("Ativar modo noturno").click();
+  expect(await night.isChecked()).toBe(!before);
+  await night.press("Space");
+  expect(await night.isChecked()).toBe(before);
+  const light = page.getByRole("radio", { name: "Claro" });
+  await page.getByRole("radio", { name: "Escuro" }).focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(light).toBeChecked();
+  // O foco pelo teclado aparece no rótulo, porque o rádio é transparente.
+  expect(
+    await light.evaluate((input) => getComputedStyle(input.closest("label")!).outlineWidth),
+  ).toBe("3px");
+  const focus = page.getByLabel("Foco", { exact: true });
+  const minutes = await focus.inputValue();
+  await focus.fill("999");
+  await page.getByRole("button", { name: "Salvar", exact: true }).click();
+  await expect(page.locator("form > [role=alert]")).toBeVisible();
+  expect(await bareColorText(page.getByRole("main"))).toEqual([]);
+  await focus.fill(minutes);
+  await page.getByRole("button", { name: "Salvar", exact: true }).click();
+  await expect(page.getByText("Preferências salvas.")).toBeVisible();
+  await expect(page.locator("html")).toHaveClass(/light/);
+});
+
+test("login: cartão de vidro, com o campo na cor de erro, sem corte (#152, CA1, CA2, CA4 a CA6)", async ({
+  browser,
+}) => {
+  const baseURL = "http://127.0.0.1:3100";
+  const context = await browser.newContext({
+    storageState: { cookies: [], origins: [] },
+    baseURL,
+  });
+  await context.addCookies([{ name: "skopia-identity", value: "glass", url: baseURL }]);
+  const page = await context.newPage();
+  await page.route("**/api/auth/sign-in/email", (route) =>
+    route.fulfill({ status: 401, json: { message: "não" } }),
+  );
+  await page.goto("/login");
+  const main = page.getByRole("main");
+  await expect(main).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  const email = page.getByLabel("E-mail");
+  const border = () => email.evaluate((input) => getComputedStyle(input).borderTopColor);
+  const calm = await border();
+  await email.fill("alguem@exemplo.com");
+  await page.getByLabel("Senha").fill("errada");
+  await page.getByLabel("Senha").press("Enter");
+  await expect(page.locator("form").getByRole("alert")).toHaveText("E-mail ou senha incorretos.");
+  expect(await border()).not.toBe(calm);
+  expect(await bareColorText(main)).toEqual([]);
+  expect(await blurred(main)).toBe(0);
+  for (const viewport of VIEWPORTS) {
+    await page.setViewportSize(viewport);
+    await expectForm(main);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight),
+    ).toBeLessThanOrEqual(0);
+  }
+  await context.close();
+});
+
+test("Spotify: playlists e dispositivos no Modal do kit, com desfoque e as luzes paradas (#152, CA1, CA2, CA4, CA6)", async ({
+  page,
+}) => {
+  await clearSpotify();
+  await resetFakeSpotify();
+  await openPanel(page, "Spotify");
+  await connectThroughOAuth(
+    page,
+    slide(page, "Spotify").getByRole("link", { name: "Conectar Spotify" }),
+  );
+  await openPanel(page, "Spotify");
+  for (const name of ["Playlists", "Dispositivos"]) {
+    const opener = slide(page, "Spotify").getByRole("button", { name });
+    await opener.click();
+    const dialog = page.getByRole("dialog", { name });
+    await expect(dialog.getByRole("listitem").first()).toBeVisible();
+    await expect(dialog).toHaveCSS("backdrop-filter", "blur(24px)");
+    await expect(dialog).toHaveCSS("animation-name", "none");
+    await expect(page.locator(".gl-orb").first()).toHaveCSS("animation-play-state", "paused");
+    for (const viewport of VIEWPORTS) {
+      await page.setViewportSize(viewport);
+      await expectForm(dialog);
+    }
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(opener).toBeFocused();
+  }
+  await clearSpotify();
+  await resetFakeSpotify();
 });

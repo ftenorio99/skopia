@@ -74,10 +74,6 @@
 html[data-identity="glass"] main:has([aria-roledescription="carrossel"]) {
   background: none;
 }
-/* Configurações e login ainda não têm peças: tudo sobre uma folha de vidro só. */
-html[data-identity="glass"] main:has(form) {
-  background: var(--v2-surface);
-}
 [data-identity="glass"] body:has([aria-roledescription="carrossel"][inert]) .gl-orb,
 [data-identity="glass"] body:has([role="alertdialog"], [role="dialog"], dialog[open]) .gl-orb {
   animation-play-state: paused;

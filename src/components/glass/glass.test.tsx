@@ -39,6 +39,7 @@ const root = (path: string) => resolve(process.cwd(), path);
 const css = readFileSync(root("src/components/glass/glass.css"), "utf8");
 const panelsCss = readFileSync(root("src/components/glass/panels.css"), "utf8");
 const mediaCss = readFileSync(root("src/components/glass/panels-media.css"), "utf8");
+const formsCss = readFileSync(root("src/components/glass/forms.css"), "utf8");
 const kitCss = readFileSync(root("src/components/glass-ui/kit.css"), "utf8");
 
 const withIdentity = (children: ReactNode) => (
@@ -259,6 +260,32 @@ describe.each(THEMES.map(({ code }) => code))("contraste sobre as luzes no tema 
     }
   });
 
+  it("no diálogo, o texto tem 4,5:1 sobre qualquer capa de disco e também sem o desfoque (CA5, CA6 da #152)", () => {
+    const veil = formsCss.match(
+      new RegExp(`\\.${theme} dialog::backdrop \\{\\s*background: ([^;]+);`),
+    )![1];
+    expect(veil).toBe(token("modal-overlay"));
+    const glass = ["oklch(0 0 0)", "oklch(1 0 0)"].map((cover) =>
+      resolveColor(token("modal-bg"), resolveColor(veil, resolveColor(cover))),
+    );
+    for (const background of [...glass, resolveColor(token("alert-bg"))]) {
+      for (const color of [palette.foreground, palette.muted, palette.danger]) {
+        expect(contrastRatio(resolveColor(color), background), color).toBeGreaterThanOrEqual(4.5);
+      }
+      const badge = resolveColor(palette.control, background);
+      for (const color of accents) {
+        expect(contrastRatio(resolveColor(color), badge), color).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
+  it("nos campos dentro de um bloco da seção, o texto tem 4,5:1 (CA5 da #152)", () => {
+    const field = [1, 2].reduce((background) => resolveColor(palette.control, background), card);
+    for (const color of [palette.foreground, palette.muted]) {
+      expect(contrastRatio(resolveColor(color), field), color).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
   it("o botão principal tem 4,5:1 nas duas pontas do degradê", () => {
     for (const end of ["btn-from", "btn-to"]) {
       expect(
@@ -334,9 +361,11 @@ describe("Clima e Mapa Windy (CA1 e CA2 da #150)", () => {
   });
 });
 
-it("só a caixa da conclusão tem `backdrop-filter`, com o prefixo do Safari (CA9 da #140)", () => {
-  const rules = kitCss.match(/^\s*(-webkit-)?backdrop-filter:.*$/gm)!.map((rule) => rule.trim());
-  expect(rules).toEqual(["-webkit-backdrop-filter: blur(24px);", "backdrop-filter: blur(24px);"]);
+it("só a caixa da conclusão e os diálogos têm `backdrop-filter`, com o prefixo do Safari (CA9 da #140, CA6 da #152)", () => {
+  for (const sheet of [kitCss, formsCss]) {
+    const rules = sheet.match(/^\s*(-webkit-)?backdrop-filter:.*$/gm)!.map((rule) => rule.trim());
+    expect(rules).toEqual(["-webkit-backdrop-filter: blur(24px);", "backdrop-filter: blur(24px);"]);
+  }
   for (const sheet of [css, panelsCss, mediaCss]) {
     expect(sheet).not.toMatch(/(^|[\s;-])(backdrop-)?filter:/);
   }

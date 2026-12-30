@@ -1,0 +1,331 @@
+/* Configurações, login e diálogos do Spotify na identidade Neobrutal (#160): Card, Toggle Group, Checkbox, Switch,
+   Input, Button, Badge e Dialog do kit sobre os controles nativos, para o formulário, os nomes e o foco serem os
+   mesmos das outras identidades. `html` na frente porque as miniaturas de Configurações também levam `data-identity`. */
+
+html[data-identity="neobrutal"] main:has(form) {
+  background: var(--v2-backdrop);
+}
+
+/* ---- texto ---- */
+html[data-identity="neobrutal"] main:has(form) :is(h1, section h2, form > fieldset > legend),
+html[data-identity="neobrutal"] dialog h2 {
+  color: var(--v2-foreground);
+  font-family: var(--v2-font-display);
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+html[data-identity="neobrutal"] main form > fieldset > legend {
+  font-size: 16px;
+  line-height: 22px;
+}
+html[data-identity="neobrutal"]
+  main
+  form
+  :is(label[for], fieldset fieldset > legend, span[class~="uppercase"][class~="text-v2-muted"]) {
+  color: var(--v2-foreground);
+  font: 700 13px/18px var(--v2-font-display);
+  letter-spacing: 0;
+  text-transform: none;
+}
+/* O fio curto da expressão em cartões (`cockpit:`) não existe no kit. */
+html[data-identity="neobrutal"] main:has(form) [data-login-ornament] {
+  display: none;
+}
+
+/* ---- Card: um por seção, e o do login ---- */
+html[data-identity="neobrutal"] main form > fieldset,
+html[data-identity="neobrutal"] main:has(form) section,
+html[data-identity="neobrutal"] main form[action="/login"] {
+  min-width: 0;
+  border: 2px solid var(--nb-border);
+  border-radius: var(--v2-radius-card);
+  background: var(--v2-surface);
+  box-shadow: var(--shadow);
+}
+html[data-identity="neobrutal"] main form > fieldset,
+html[data-identity="neobrutal"] main:has(form) section {
+  padding: 14px;
+}
+/* Flutuante, a legenda sai do meio da borda e vira o título do cartão. */
+html[data-identity="neobrutal"] main form > fieldset > legend {
+  float: left;
+  width: 100%;
+  margin-bottom: 12px;
+  padding: 0;
+}
+html[data-identity="neobrutal"] main form > fieldset > legend ~ * {
+  clear: both;
+}
+html[data-identity="neobrutal"] main form > fieldset > div[class~="rounded-v2-card"] {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+/* Dentro do cartão, só o contorno: a sombra é dos blocos grandes e do botão principal. */
+html[data-identity="neobrutal"]
+  main
+  form
+  > fieldset
+  :is(ol > li, div > div[class~="rounded-v2-card"], label[data-testid]),
+html[data-identity="neobrutal"] main:has(form) section > div[class~="border"] {
+  border: 2px solid var(--nb-border);
+  background: var(--v2-surface-raised);
+}
+html[data-identity="neobrutal"] main:has(form) div[class~="border-t"] {
+  border-top-width: 2px;
+}
+html[data-identity="neobrutal"] main form > fieldset label[data-testid] {
+  padding: 6px;
+}
+/* Sobre a cor viva, todo texto é preto, também o secundário. */
+html[data-identity="neobrutal"] main form > fieldset label[data-testid]:has(:checked) {
+  --v2-accent: var(--main-foreground);
+  --v2-muted: var(--main-foreground);
+  --v2-on-accent: var(--main);
+  background: var(--main);
+  color: var(--main-foreground);
+}
+/* A amostra da Neobrutal é a cor viva, que preenche os botões. */
+html[data-identity="neobrutal"] main form [data-testid^="accent-swatch-"] {
+  border: 2px solid var(--nb-border);
+}
+html[data-identity="neobrutal"]
+  main
+  form
+  [data-testid^="accent-swatch-"][data-identity="neobrutal"] {
+  background: var(--main);
+}
+/* Nome do painel numa linha só dele: os quatro controles cabem juntos na de baixo. */
+html[data-identity="neobrutal"] main form ol > li > span {
+  flex-basis: 100%;
+}
+html[data-identity="neobrutal"] main form ol > li {
+  gap: 6px;
+  padding-inline: 8px;
+}
+html[data-identity="neobrutal"] main form ol > li :is(label, button) {
+  gap: 8px;
+  padding-inline: 8px;
+}
+/* No retrato, os quatro ficam em duas linhas de dois. */
+@media (orientation: portrait) {
+  html[data-identity="neobrutal"] main form ol > li :is(label, button) {
+    flex: 1 1 40%;
+  }
+}
+/* A resposta do Salvar sai de cima do quadriculado. */
+html[data-identity="neobrutal"] main form:not([action="/login"]) > p {
+  padding: 10px 14px;
+  border: 2px solid var(--nb-border);
+  border-radius: var(--v2-radius-control);
+  background: var(--v2-surface);
+}
+
+/* ---- Checkbox, e a escolha única no mesmo desenho, redonda ---- */
+html[data-identity="neobrutal"] main form label:has(> input:not(.sr-only)) {
+  background: none;
+}
+html[data-identity="neobrutal"]
+  main
+  form
+  input:is([type="radio"], [type="checkbox"]):not(.sr-only) {
+  position: relative;
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  margin: 0;
+  border: 2px solid var(--v2-foreground);
+  border-radius: 0;
+  outline: none;
+  appearance: none;
+  background: var(--v2-control);
+  cursor: inherit;
+}
+html[data-identity="neobrutal"] main form input[type="radio"]:not(.sr-only) {
+  border-radius: 99px;
+}
+html[data-identity="neobrutal"]
+  main
+  form
+  input:is([type="radio"], [type="checkbox"]):not(.sr-only):checked {
+  border-color: var(--nb-border);
+  background: var(--main);
+}
+html[data-identity="neobrutal"] main form input[type="radio"]:not(.sr-only):checked::after {
+  position: absolute;
+  border-radius: 99px;
+  background: var(--main-foreground);
+  content: "";
+  inset: 4px;
+}
+html[data-identity="neobrutal"] main form ul input[type="checkbox"]:checked::after {
+  position: absolute;
+  top: 1px;
+  left: 5px;
+  width: 6px;
+  height: 11px;
+  border: solid var(--main-foreground);
+  border-width: 0 2px 2px 0;
+  content: "";
+  transform: rotate(45deg);
+}
+
+/* ---- Switch: fora da lista de repositórios, a caixa liga e desliga algo ---- */
+html[data-identity="neobrutal"] main form input[type="checkbox"]:not(.sr-only, ul input) {
+  width: 48px;
+  height: 24px;
+  border-radius: 99px;
+}
+html[data-identity="neobrutal"] main form input[type="checkbox"]:not(.sr-only, ul input)::after {
+  position: absolute;
+  top: 2px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--nb-border);
+  border-radius: 99px;
+  background: oklch(1 0 0);
+  content: "";
+  transition: transform 0.15s;
+}
+html[data-identity="neobrutal"]
+  main
+  form
+  input[type="checkbox"]:not(.sr-only, ul input):checked::after {
+  transform: translateX(22px);
+}
+
+/* ---- Toggle Group: tema e alertas ---- */
+html[data-identity="neobrutal"]
+  main
+  form
+  label:has(> input:is([name="theme"], [name="productivityAlertMode"])) {
+  position: relative;
+  flex: 1 1 auto;
+  justify-content: center;
+  border: 2px solid var(--nb-border);
+  background: var(--v2-control);
+  font: 700 14px/20px var(--v2-font-display);
+  text-align: center;
+}
+html[data-identity="neobrutal"]
+  main
+  form
+  label:has(> input:is([name="theme"], [name="productivityAlertMode"]):checked) {
+  background: var(--main);
+  color: var(--main-foreground);
+}
+html[data-identity="neobrutal"]
+  main
+  form
+  input:is([name="theme"], [name="productivityAlertMode"]):not(.sr-only) {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  opacity: 0;
+}
+
+/* ---- Input e Textarea: 16 px para o Safari não dar zoom no foco ---- */
+html[data-identity="neobrutal"]
+  main
+  form
+  :is(input:not([type="radio"], [type="checkbox"], [type="hidden"]), textarea) {
+  border: 2px solid var(--nb-border);
+  border-radius: var(--v2-radius-control);
+  background: var(--v2-control);
+  color: var(--v2-foreground);
+  font-size: 16px;
+}
+html[data-identity="neobrutal"] main form input[aria-invalid="true"] {
+  border-color: var(--v2-danger);
+}
+
+/* ---- Button ---- */
+html[data-identity="neobrutal"]
+  :is(main:has(form), dialog)
+  :is(button, a[class~="min-h-11"][class*="rounded-v2-control"]) {
+  border: 2px solid var(--nb-border);
+  border-radius: var(--v2-radius-control);
+  background: var(--v2-control);
+  color: var(--v2-foreground);
+  font: 700 14px/20px var(--v2-font-display);
+}
+html[data-identity="neobrutal"]
+  :is(main:has(form), dialog)
+  :is(button, a[class~="min-h-11"])[class~="bg-v2-accent"] {
+  background: var(--main);
+  color: var(--main-foreground);
+}
+html[data-identity="neobrutal"] main:has(form) button[class*="v2-danger"] {
+  color: var(--v2-danger);
+}
+/* O principal tem a sombra e afunda nela; por cima da área de onde saiu, o toque continua valendo. */
+html[data-identity="neobrutal"] main:has(form) :is(button, a)[class~="bg-v2-accent"] {
+  position: relative;
+  scale: none;
+  box-shadow: var(--shadow);
+  transition:
+    transform 0.1s,
+    box-shadow 0.1s;
+}
+html[data-identity="neobrutal"]
+  main:has(form)
+  :is(button, a)[class~="bg-v2-accent"]:active:not(:disabled) {
+  box-shadow: none;
+  transform: translate(var(--shadow-offset), var(--shadow-offset));
+}
+html[data-identity="neobrutal"]
+  main:has(form)
+  :is(button, a)[class~="bg-v2-accent"]:active:not(:disabled)::before {
+  position: absolute;
+  content: "";
+  inset: calc(-2px - var(--shadow-offset)) -2px -2px calc(-2px - var(--shadow-offset));
+}
+
+/* ---- Dialog: as listas do Spotify, sem a entrada com zoom, como nas outras identidades ---- */
+html[data-identity="neobrutal"] dialog {
+  border: 2px solid var(--nb-border);
+  box-shadow: var(--shadow);
+}
+/* A cor vai por extenso: no Safari do iPhone 8, o `::backdrop` não herda variáveis. */
+html[data-identity="neobrutal"] dialog::backdrop {
+  background: oklch(0 0 0 / 0.8);
+}
+html[data-identity="neobrutal"] dialog > header {
+  border-bottom-width: 2px;
+  background: var(--v2-surface);
+}
+html[data-identity="neobrutal"] dialog ul {
+  display: grid;
+  gap: 8px;
+}
+/* Cada linha no desenho do Item. */
+html[data-identity="neobrutal"] dialog li {
+  padding: 4px 6px 4px 12px;
+  border: 2px solid var(--nb-border);
+  border-radius: var(--v2-radius-control);
+  background: var(--v2-surface);
+}
+/* O nome da playlist é um link de texto, não um botão. */
+html[data-identity="neobrutal"] dialog li > a[class~="min-h-11"] {
+  font-size: 16px;
+  text-decoration-color: var(--v2-accent);
+}
+/* "Ativo" no desenho do Badge, com o ponto verde de "Tocando". */
+html[data-identity="neobrutal"] dialog li span[class~="text-v2-accent"] {
+  padding: 0 7px;
+  border: 2px solid var(--nb-border);
+  border-radius: var(--v2-radius-control);
+  background: var(--v2-control);
+  color: var(--v2-foreground);
+  font: 700 11px/16px var(--v2-font-display);
+  gap: 6px;
+}
+html[data-identity="neobrutal"] dialog li span[class~="text-v2-accent"] > span {
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid var(--nb-border);
+  background: var(--fill-ok);
+}

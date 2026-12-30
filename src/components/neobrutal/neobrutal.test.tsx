@@ -13,6 +13,7 @@ import { ACCENTS, THEMES } from "@/lib/preferences/options";
 
 import { COMPLETION_SPIN_MS, NeobrutalCompletionAlarm, NeobrutalEventAlarm } from "./alarms";
 import { NeobrutalDigits } from "./digits";
+import { NeobrutalAttentionIcon, NeobrutalTaskCheck } from "./panels";
 import {
   NeobrutalCommandButton,
   NeobrutalDial,
@@ -262,4 +263,32 @@ it("cada arquivo do kit cita a origem, o commit e a licença (CA15 da #154)", ()
       expect(start, `${file}: ${mark}`).toContain(mark);
     }
   }
+});
+
+describe("Tarefas e Central de Atenção (CA1 e CA2 da #156)", () => {
+  it("a caixa é decorativa, vazia ou marcada", () => {
+    const { rerender } = render(<NeobrutalTaskCheck phase="idle" />);
+    const check = () => screen.getByTestId("neobrutal-check");
+    expect(check().getAttribute("data-state")).toBe("unchecked");
+    expect(check().getAttribute("aria-hidden")).toBe("true");
+    for (const phase of ["armed", "pending", "done"] as const) {
+      rerender(<NeobrutalTaskCheck phase={phase} />);
+      expect(check().getAttribute("data-state"), phase).toBe("checked");
+    }
+  });
+
+  it("o ícone segue a categoria do item e fica fora do leitor de tela", () => {
+    for (const [category, type] of [
+      ["escalated", "error"],
+      ["ready_for_review", "info"],
+      ["in_progress", "info"],
+      ["done", "success"],
+    ] as const) {
+      const { container } = render(<NeobrutalAttentionIcon category={category} />);
+      const icon = container.querySelector("[data-slot=item-media]")!;
+      expect(icon.getAttribute("data-type"), category).toBe(type);
+      expect(icon.getAttribute("aria-hidden")).toBe("true");
+      cleanup();
+    }
+  });
 });

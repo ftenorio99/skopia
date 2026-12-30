@@ -888,7 +888,11 @@ Identidade feita com os componentes do [neobrutalism-components](https://github.
 | Item ativo do trilho | caixa com contorno e cor viva, por CSS |
 | Cabeçalho | Badge decorativo com o pior estado entre as fontes do painel: Ao vivo, Buscando, Desatualizado, Com erro, Sem acesso ou Pausado |
 | Fonte buscando sem dados | Skeleton |
-| Painéis, Configurações e login ainda sem peças | os elementos das outras identidades, com as cores, a fonte e os raios da `neobrutal` |
+| Agenda | Calendar em cartão: dia marcado com a cor viva e contorno, hoje com contorno (marcado e hoje, contorno duplo); eventos no desenho do Item |
+| Tarefas | Checkbox decorativo no botão de concluir e na concluída (`NeobrutalTaskCheck`); coluna em Card e tarefas no desenho do Item |
+| Itens da Central de Atenção | Item: ícone decorativo numa caixa de cor viva (`NeobrutalAttentionIcon`), vermelha nas categorias críticas, verde nas concluídas e na cor do tema nas outras |
+| Filtros, botões e etiquetas da Agenda, das Tarefas e da Central de Atenção | os elementos das outras identidades, com o desenho do Button (variante sem sombra) e do Badge por CSS em `src/components/neobrutal/panels.css` |
+| Clima, Spotify, Mapa Windy, Configurações e login, ainda sem peças | os elementos das outras identidades, com as cores, a fonte e os raios da `neobrutal` |
 
 - **Regra de cor:** a cor viva (`--main` e `--fill-*`) só preenche, sempre com texto ou ícone preto. Texto colorido usa `--v2-accent` e `--v2-danger`, ajustados para 4,5:1 no fundo, nas linhas do quadriculado e no cartão.
 - **Cor de ação:** com uma cor escolhida em Configurações, os preenchimentos passam ao tom vivo equivalente do kit.
@@ -944,3 +948,4 @@ Identidade feita com os componentes do [neobrutalism-components](https://github.
 - 2026-12-29: Glass no Clima, no Spotify e no Mapa Windy: Sparkline, Progress e Skeleton na espera do mapa (issue #150).
 - 2026-12-30: Glass nas Configurações, no login e nos diálogos do Spotify, a última etapa: Card, Segmented Control, Switch, Checkbox, Input, Button e Modal (issue #152).
 - 2026-12-30: identidade Neobrutal, com componentes do neobrutalism-components no trilho, no cabeçalho, no Hoje e na Produtividade (issue #154, ADR 0009).
+- 2026-12-30: Neobrutal na Agenda, nas Tarefas e na Central de Atenção: Calendar, Checkbox e Item, com botões e etiquetas do kit (issue #156).

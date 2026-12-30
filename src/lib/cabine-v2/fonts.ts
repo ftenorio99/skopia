@@ -1,5 +1,6 @@
 import {
   Barlow_Condensed,
+  Caveat,
   Doto,
   DM_Sans,
   Geist,
@@ -162,6 +163,16 @@ export const neobrutalDisplay = DM_Sans({
   variable: "--font-v2-neobrutal",
 });
 
+// Caderno (#164): Caveat 700, a manuscrita do sketchbook-ui, só em números, títulos e botões. OFL. Os algarismos não
+// são todos da mesma largura: os relógios põem cada um numa célula fixa (src/components/sketch/digits.tsx).
+export const sketchDisplay = Caveat({
+  subsets: ["latin"],
+  weight: "700",
+  display: "swap",
+  preload: false,
+  variable: "--font-v2-sketch",
+});
+
 // Classes que declaram as variáveis de todas as identidades: aplicadas ao <html> no layout raiz.
 export const DISPLAY_FONT_VARIABLES = [
   precisionDisplay.variable,
@@ -178,4 +189,5 @@ export const DISPLAY_FONT_VARIABLES = [
   cosmicDisplay.variable,
   glassDisplay.variable,
   neobrutalDisplay.variable,
+  sketchDisplay.variable,
 ].join(" ");

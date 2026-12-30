@@ -11,7 +11,7 @@
 /* SPEC-101, SPEC-103, SPEC-122 e #130: Relay, Estação, Groove, Focus Dock, Evangelion e Sci-Fi herdam a expressão em cartões do Cockpit (borda, superfície,
    raio do token), por isso `cockpit:` também vale nelas; o que muda entre as quatro vem dos
    tokens de cada uma. */
-@custom-variant cockpit (&:where([data-identity="cockpit"], [data-identity="cockpit"] *, [data-identity="relay"], [data-identity="relay"] *, [data-identity="station"], [data-identity="station"] *, [data-identity="groove"], [data-identity="groove"] *, [data-identity="dock"], [data-identity="dock"] *, [data-identity="eva"], [data-identity="eva"] *, [data-identity="scifi"], [data-identity="scifi"] *, [data-identity="cosmic"], [data-identity="cosmic"] *, [data-identity="glass"], [data-identity="glass"] *, [data-identity="neobrutal"], [data-identity="neobrutal"] *));
+@custom-variant cockpit (&:where([data-identity="cockpit"], [data-identity="cockpit"] *, [data-identity="relay"], [data-identity="relay"] *, [data-identity="station"], [data-identity="station"] *, [data-identity="groove"], [data-identity="groove"] *, [data-identity="dock"], [data-identity="dock"] *, [data-identity="eva"], [data-identity="eva"] *, [data-identity="scifi"], [data-identity="scifi"] *, [data-identity="cosmic"], [data-identity="cosmic"] *, [data-identity="glass"], [data-identity="glass"] *, [data-identity="neobrutal"], [data-identity="neobrutal"] *, [data-identity="sketch"], [data-identity="sketch"] *, [data-identity="sketch-board"], [data-identity="sketch-board"] *));
 /* SPEC-101: só o `relay:` muda forma de componente (teclas e visor); `station:` e `groove:`
    existem para ajustes pontuais e mudam o resto só por token. */
 @custom-variant relay (&:where([data-identity="relay"], [data-identity="relay"] *));
@@ -625,6 +625,92 @@
   --v2-focus: var(--v2-accent);
   --v2-font-display: var(--font-v2-neobrutal, ui-sans-serif), ui-sans-serif, sans-serif;
 }
+/* Caderno (#164): papel, traço à mão e letra manuscrita, do sketchbook-ui (MIT). Três papéis: Branco (o do kit) e
+   Grafite são os temas de `sketch`; o Quadro de escola é o escuro de `sketch-board`, cujo claro repete o Branco. As
+   cores do adesivo, da fita e das pautas ficam em src/components/sketch/sketch.css. */
+[data-identity="sketch"].dark {
+  --v2-canvas: oklch(0.2 0.006 80);
+  --v2-surface: oklch(0.255 0.008 80);
+  --v2-surface-raised: oklch(0.285 0.009 80);
+  --v2-control: oklch(0.3 0.009 80);
+  --v2-border: oklch(0.88 0.012 90);
+  --v2-foreground: oklch(0.93 0.012 90);
+  --v2-muted: oklch(0.76 0.015 85);
+  --v2-accent: oklch(0.8 0.09 240);
+  --v2-on-accent: oklch(0.2 0.006 80);
+  --v2-danger: oklch(0.77 0.12 25);
+  --v2-on-danger: oklch(0.2 0.006 80);
+  --v2-atmosphere: oklch(0.225 0.007 80);
+  --v2-radius-card: 6px;
+  --v2-radius-control: 8px;
+  --v2-display-weight: 700;
+  --v2-display-tracking: 0;
+  --v2-focus: var(--v2-accent);
+  --v2-font-display: var(--font-v2-sketch, ui-sans-serif), ui-sans-serif, cursive;
+}
+[data-identity="sketch"].light {
+  --v2-canvas: oklch(0.9765 0.0098 87.5);
+  --v2-surface: oklch(0.9961 0.008 98.9);
+  --v2-surface-raised: oklch(0.9588 0.0127 86.8);
+  --v2-control: oklch(0.9765 0.0098 87.5);
+  --v2-border: oklch(0.285 0 0);
+  --v2-foreground: oklch(0.285 0 0);
+  --v2-muted: oklch(0.4432 0.0191 73.4);
+  --v2-accent: oklch(0.48 0.13 250);
+  --v2-on-accent: oklch(1 0 0);
+  --v2-danger: oklch(0.5 0.19 27);
+  --v2-on-danger: oklch(1 0 0);
+  --v2-atmosphere: oklch(0.9588 0.0127 86.8);
+  --v2-radius-card: 6px;
+  --v2-radius-control: 8px;
+  --v2-display-weight: 700;
+  --v2-display-tracking: 0;
+  --v2-focus: var(--v2-accent);
+  --v2-font-display: var(--font-v2-sketch, ui-sans-serif), ui-sans-serif, cursive;
+}
+[data-identity="sketch-board"].dark {
+  --v2-canvas: oklch(0.295 0.045 163);
+  --v2-surface: oklch(0.32 0.048 163);
+  --v2-surface-raised: oklch(0.35 0.05 163);
+  --v2-control: oklch(0.345 0.05 163);
+  --v2-border: oklch(0.9 0.012 110);
+  --v2-foreground: oklch(0.95 0.012 110);
+  --v2-muted: oklch(0.82 0.025 140);
+  --v2-accent: oklch(0.88 0.1 95);
+  --v2-on-accent: oklch(0.25 0.04 163);
+  --v2-danger: oklch(0.82 0.09 20);
+  --v2-on-danger: oklch(0.25 0.04 163);
+  --v2-atmosphere: oklch(0.305 0.046 163);
+  --v2-radius-card: 6px;
+  --v2-radius-control: 8px;
+  --v2-display-weight: 700;
+  --v2-display-tracking: 0;
+  --v2-focus: var(--v2-accent);
+  --v2-font-display: var(--font-v2-sketch, ui-sans-serif), ui-sans-serif, cursive;
+  /* As telas que ainda usam o texto do Cabine v1 não passariam no contraste sobre o verde. */
+  --muted-foreground: oklch(0.82 0.025 140);
+  --destructive: oklch(0.82 0.09 20);
+}
+[data-identity="sketch-board"].light {
+  --v2-canvas: oklch(0.9765 0.0098 87.5);
+  --v2-surface: oklch(0.9961 0.008 98.9);
+  --v2-surface-raised: oklch(0.9588 0.0127 86.8);
+  --v2-control: oklch(0.9765 0.0098 87.5);
+  --v2-border: oklch(0.285 0 0);
+  --v2-foreground: oklch(0.285 0 0);
+  --v2-muted: oklch(0.4432 0.0191 73.4);
+  --v2-accent: oklch(0.48 0.13 250);
+  --v2-on-accent: oklch(1 0 0);
+  --v2-danger: oklch(0.5 0.19 27);
+  --v2-on-danger: oklch(1 0 0);
+  --v2-atmosphere: oklch(0.9588 0.0127 86.8);
+  --v2-radius-card: 6px;
+  --v2-radius-control: 8px;
+  --v2-display-weight: 700;
+  --v2-display-tracking: 0;
+  --v2-focus: var(--v2-accent);
+  --v2-font-display: var(--font-v2-sketch, ui-sans-serif), ui-sans-serif, cursive;
+}
 /* Escada de baixo brilho do modo noturno por identidade (SPEC-72), igual nos dois temas: fundo
    preto e texto com um leve matiz da identidade, nunca mais claro que o #8f8f8f da SPEC-25
    (teto conferido no src/app/globals.test.ts, CA10).
@@ -727,7 +813,25 @@
     repeating-linear-gradient(0deg, var(--v2-atmosphere) 0 1px, transparent 1px 40px),
     repeating-linear-gradient(90deg, var(--v2-atmosphere) 0 1px, var(--v2-canvas) 1px 40px);
 }
-/* As peças da `eva`, da `scifi`, da `cosmic`, da `glass` e da `neobrutal` chegam num pedaço próprio, com a folha de cada uma (kit.tsx). O
+[data-identity="sketch"] {
+  --v2-night-canvas: #000000;
+  --v2-night-foreground: oklch(0.64 0.03 90);
+  --v2-night-muted: oklch(0.575 0.026 90);
+  --v2-backdrop: repeating-linear-gradient(
+    0deg,
+    var(--v2-atmosphere) 0 1px,
+    var(--v2-canvas) 1px 24px
+  );
+}
+[data-identity="sketch-board"] {
+  --v2-night-canvas: #000000;
+  --v2-night-foreground: oklch(0.64 0.04 150);
+  --v2-night-muted: oklch(0.575 0.036 150);
+  --v2-backdrop:
+    radial-gradient(ellipse 60% 45% at 25% 30%, var(--v2-atmosphere), transparent),
+    radial-gradient(ellipse 50% 60% at 80% 75%, var(--v2-atmosphere), var(--v2-canvas));
+}
+/* As peças da `eva`, da `scifi`, da `cosmic`, da `glass`, da `neobrutal` e da `sketch` chegam num pedaço próprio, com a folha de cada uma (kit.tsx). O
    carrossel fica escondido até ele chegar, para o HTML do servidor não aparecer sem estilo, e
    aparece de qualquer jeito em 3 s. A folha desliga esta animação. */
 :is(
@@ -735,7 +839,9 @@
     [data-identity="scifi"],
     [data-identity="cosmic"],
     [data-identity="glass"],
-    [data-identity="neobrutal"]
+    [data-identity="neobrutal"],
+    [data-identity="sketch"],
+    [data-identity="sketch-board"]
   )
   [aria-roledescription="carrossel"] {
   animation: eva-reveal 1ms 3s backwards;
@@ -747,7 +853,9 @@ html:is(
     [data-identity="scifi"],
     [data-identity="cosmic"],
     [data-identity="glass"],
-    [data-identity="neobrutal"]
+    [data-identity="neobrutal"],
+    [data-identity="sketch"],
+    [data-identity="sketch-board"]
   )
   main:has(form) {
   animation: eva-forms-reveal 1ms 3s backwards;

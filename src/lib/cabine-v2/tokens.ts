@@ -30,6 +30,26 @@ export type Palette = Record<ColorToken, string> & {
   "display-tracking": string;
 };
 
+// Papéis do Caderno (#164): o Branco vale no tema claro de `sketch` e de `sketch-board`.
+const SKETCH_WHITE: Palette = {
+  canvas: "oklch(0.9765 0.0098 87.5)",
+  surface: "oklch(0.9961 0.008 98.9)",
+  "surface-raised": "oklch(0.9588 0.0127 86.8)",
+  control: "oklch(0.9765 0.0098 87.5)",
+  border: "oklch(0.285 0 0)",
+  foreground: "oklch(0.285 0 0)",
+  muted: "oklch(0.4432 0.0191 73.4)",
+  accent: "oklch(0.48 0.13 250)",
+  "on-accent": "oklch(1 0 0)",
+  danger: "oklch(0.5 0.19 27)",
+  "on-danger": "oklch(1 0 0)",
+  atmosphere: "oklch(0.9588 0.0127 86.8)",
+  "radius-card": "6px",
+  "radius-control": "8px",
+  "display-weight": "700",
+  "display-tracking": "0",
+};
+
 export const PALETTES: Record<Identity, Record<Theme, Palette>> = {
   precision: {
     dark: {
@@ -487,6 +507,48 @@ export const PALETTES: Record<Identity, Record<Theme, Palette>> = {
       "display-tracking": "0",
     },
   },
+  sketch: {
+    dark: {
+      canvas: "oklch(0.2 0.006 80)",
+      surface: "oklch(0.255 0.008 80)",
+      "surface-raised": "oklch(0.285 0.009 80)",
+      control: "oklch(0.3 0.009 80)",
+      border: "oklch(0.88 0.012 90)",
+      foreground: "oklch(0.93 0.012 90)",
+      muted: "oklch(0.76 0.015 85)",
+      accent: "oklch(0.8 0.09 240)",
+      "on-accent": "oklch(0.2 0.006 80)",
+      danger: "oklch(0.77 0.12 25)",
+      "on-danger": "oklch(0.2 0.006 80)",
+      atmosphere: "oklch(0.225 0.007 80)",
+      "radius-card": "6px",
+      "radius-control": "8px",
+      "display-weight": "700",
+      "display-tracking": "0",
+    },
+    light: SKETCH_WHITE,
+  },
+  "sketch-board": {
+    dark: {
+      canvas: "oklch(0.295 0.045 163)",
+      surface: "oklch(0.32 0.048 163)",
+      "surface-raised": "oklch(0.35 0.05 163)",
+      control: "oklch(0.345 0.05 163)",
+      border: "oklch(0.9 0.012 110)",
+      foreground: "oklch(0.95 0.012 110)",
+      muted: "oklch(0.82 0.025 140)",
+      accent: "oklch(0.88 0.1 95)",
+      "on-accent": "oklch(0.25 0.04 163)",
+      danger: "oklch(0.82 0.09 20)",
+      "on-danger": "oklch(0.25 0.04 163)",
+      atmosphere: "oklch(0.305 0.046 163)",
+      "radius-card": "6px",
+      "radius-control": "8px",
+      "display-weight": "700",
+      "display-tracking": "0",
+    },
+    light: SKETCH_WHITE,
+  },
 };
 
 type ExplicitAccent = Exclude<AccentChoice, "identity">;
@@ -578,5 +640,15 @@ export const NIGHT_TOKENS: Record<
     "night-canvas": "#000000",
     "night-foreground": "oklch(0.64 0.05 259)",
     "night-muted": "oklch(0.575 0.045 259)",
+  },
+  sketch: {
+    "night-canvas": "#000000",
+    "night-foreground": "oklch(0.64 0.03 90)",
+    "night-muted": "oklch(0.575 0.026 90)",
+  },
+  "sketch-board": {
+    "night-canvas": "#000000",
+    "night-foreground": "oklch(0.64 0.04 150)",
+    "night-muted": "oklch(0.575 0.036 150)",
   },
 };

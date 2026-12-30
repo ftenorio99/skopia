@@ -20,6 +20,8 @@ const IDENTITY_ORDER: readonly Identity[] = [
   "cosmic",
   "glass",
   "neobrutal",
+  "sketch",
+  "sketch-board",
 ];
 const THEME_ORDER: readonly Theme[] = ["dark", "light"];
 const IDENTITY_NAMES: Record<Identity, string> = {
@@ -35,6 +37,8 @@ const IDENTITY_NAMES: Record<Identity, string> = {
   cosmic: "Cosmic",
   glass: "Glass",
   neobrutal: "Neobrutal",
+  sketch: "Caderno",
+  "sketch-board": "Caderno, quadro",
 };
 const THEME_NAMES: Record<Theme, { id: string; name: string }> = {
   dark: { id: "escuro", name: "escuro" },

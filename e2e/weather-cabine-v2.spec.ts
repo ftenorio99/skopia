@@ -35,6 +35,8 @@ const IDENTITIES = [
   "cosmic",
   "glass",
   "neobrutal",
+  "sketch",
+  "sketch-board",
 ] as const;
 const VIEWPORTS = [
   { width: 667, height: 375 },
@@ -55,6 +57,8 @@ const DISPLAY = {
   cosmic: "Orbitron",
   glass: "Geist",
   neobrutal: "DM Sans",
+  sketch: "Caveat",
+  "sketch-board": "Caveat",
 } as const;
 const BRASILIA = {
   name: "Brasília",

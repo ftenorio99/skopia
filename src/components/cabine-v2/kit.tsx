@@ -42,7 +42,8 @@ type CorePieces = {
     data: WeatherResponse;
     state: SourceState;
   }>;
-  // Cartão do Hoje. `cursor`: a peça pode marcar o fim do conteúdo com um cursor de terminal.
+  // Cartão do Hoje. `cursor`, só nas Tarefas do dia: a peça pode marcar o fim do conteúdo com um cursor de terminal ou
+  // usar a folha pautada.
   Card: ComponentType<{
     title: string;
     count?: string | null;
@@ -124,6 +125,12 @@ function makeKit<Name extends keyof OptionalPieces>(
   return Object.fromEntries(entries) as Kit;
 }
 
+// Caderno (#164): os dois códigos usam as mesmas peças, e o papel vem dos tokens.
+const SKETCH = makeKit(
+  () => import("@/components/sketch/pieces"),
+  ["Options", "Skeleton", "Loader", "SessionSteps", "RailFrame", "NightDigits"],
+);
+
 // Registro das identidades com componentes próprios: o único ponto de entrada do código de cada kit,
 // baixado só com ela ativa. Uma identidade nova entra aqui, sem tocar nos painéis.
 const KITS: Partial<Record<Identity, Kit>> = {
@@ -197,6 +204,8 @@ const KITS: Partial<Record<Identity, Kit>> = {
       "WindyBackdrop",
     ],
   ),
+  sketch: SKETCH,
+  "sketch-board": SKETCH,
 };
 
 export function kitOf(identity: Identity): Kit | null {

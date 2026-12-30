@@ -1,0 +1,418 @@
+/* Copiado do sketchbook-ui (https://github.com/SarthakRawat-1/sketchbook-ui, commit 1377765): estilos das peças e
+   animações de `src/styles/globals.css`, sob a MIT (LICENSE.txt, nesta pasta). Mudanças do Skopia: classes `sk-*`; sem
+   `filter`; os efeitos do mouse viram efeito de toque; medidas para 667 × 375. As variáveis são declaradas em
+   src/components/sketch/sketch.css. */
+@keyframes sk-check-draw {
+  from {
+    stroke-dashoffset: 100;
+    opacity: 0;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+@keyframes sk-toast-in {
+  from {
+    opacity: 0;
+    transform: rotate(-0.8deg) translateX(100%) scale(0.8);
+  }
+}
+@keyframes sk-modal-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.8) translateY(-20px) rotate(-2deg);
+  }
+  50% {
+    transform: scale(1.03) translateY(5px) rotate(0.5deg);
+  }
+}
+@keyframes sk-flip {
+  0%,
+  15% {
+    transform: rotate(0deg);
+  }
+  42%,
+  58% {
+    transform: rotate(180deg);
+  }
+  85%,
+  100% {
+    transform: rotate(360deg);
+  }
+}
+@keyframes sk-sand-fall {
+  to {
+    stroke-dashoffset: -10;
+  }
+}
+@keyframes sk-shimmer {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+/* ---- papel e contorno ---- */
+.sk-outline {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: 0;
+  overflow: visible;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.sk-outline path {
+  vector-effect: non-scaling-stroke;
+}
+.sk-fill {
+  fill: var(--sk-fill, var(--v2-surface));
+}
+.sk-shadow {
+  fill: var(--sk-shade);
+}
+.sk-line,
+.sk-echo {
+  fill: none;
+  stroke: var(--sk-ink, var(--v2-border));
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+.sk-echo {
+  opacity: 0.35;
+  stroke-width: 1.2;
+}
+
+/* ---- cartão ---- */
+.sk-card {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  padding: 10px 16px;
+  color: var(--v2-foreground);
+  isolation: isolate;
+}
+.sk-card[data-variant="sticky"] {
+  --sk-fill: var(--sk-sticky);
+}
+.sk-card[data-variant="notebook"] {
+  padding-left: 42px;
+}
+.sk-card-title {
+  color: var(--v2-foreground);
+  font: 700 21px/24px var(--v2-font-display);
+}
+.sk-tape {
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  width: 74px;
+  height: 16px;
+  margin-left: -37px;
+  background: var(--sk-tape);
+  opacity: 0.85;
+  pointer-events: none;
+  transform: rotate(-1.5deg);
+}
+/* Furos, margem e pautas do caderno. */
+.sk-ruled {
+  position: absolute;
+  z-index: -1;
+  background:
+    radial-gradient(
+        circle,
+        var(--v2-canvas) 3px,
+        var(--sk-hole) 3.5px,
+        var(--sk-hole) 4px,
+        transparent 4.5px
+      )
+      5px 4px / 14px 26px repeat-y,
+    linear-gradient(var(--sk-margin), var(--sk-margin)) 26px 0 / 1.5px 100% no-repeat,
+    repeating-linear-gradient(transparent 0 27px, var(--sk-rule) 27px 28px);
+  inset: 6px 8px;
+  pointer-events: none;
+}
+
+/* ---- etiqueta ---- */
+.sk-badge {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  padding: 3px 15px;
+  /* As pontas do hexágono não chegam à beirada da caixa. */
+  margin-inline: -4px;
+  color: var(--v2-foreground);
+  font-size: 11px;
+  font-weight: 700;
+  isolation: isolate;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.sk-badge .sk-line {
+  stroke-width: 1.6;
+}
+.sk-badge .sk-echo {
+  display: none;
+}
+.sk-badge[data-variant="active"] {
+  --sk-ink: var(--v2-accent);
+  color: var(--v2-accent);
+}
+.sk-badge[data-variant="danger"] {
+  --sk-fill: var(--sk-danger-fill);
+  --sk-ink: var(--v2-danger);
+  color: var(--v2-danger);
+}
+
+/* ---- botão ---- */
+.sk-btn {
+  --sk-fill: var(--v2-control);
+  position: relative;
+  display: inline-flex;
+  min-width: 44px;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 12px;
+  color: var(--v2-foreground);
+  font: 700 22px/26px var(--v2-font-display);
+  gap: 8px;
+  isolation: isolate;
+  transform: rotate(-0.8deg);
+  transition: transform 0.15s ease;
+  white-space: nowrap;
+}
+.sk-btn[data-variant="primary"] {
+  --sk-fill: var(--sk-selected);
+}
+/* O desenho do kit deixa folga dos lados e em cima: aumentado, ele cobre a área do toque. */
+.sk-btn > .sk-outline {
+  top: -6%;
+  left: -1.5%;
+  width: 106%;
+  height: 112%;
+}
+.sk-star {
+  fill: none;
+  opacity: 0.65;
+  stroke: var(--v2-border);
+  stroke-linejoin: round;
+  stroke-width: 1.2;
+}
+.sk-btn:active:not(:disabled) {
+  transform: translateY(-2px) rotate(-1.5deg);
+}
+.sk-btn:disabled,
+.sk-pill:is(:disabled, :has(:disabled)) {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+.sk-btn:focus-visible,
+.sk-pill:is(:focus-visible, :has(:focus-visible)) {
+  border-radius: 10px;
+  outline: 3px solid var(--v2-focus);
+  outline-offset: 2px;
+}
+
+/* ---- abas e opções ---- */
+.sk-tabs {
+  display: flex;
+  min-width: 0;
+  gap: 8px;
+}
+.sk-pill {
+  --sk-fill: var(--v2-control);
+  position: relative;
+  display: flex;
+  min-width: 44px;
+  min-height: 46px;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  color: var(--v2-foreground);
+  font: 700 20px/22px var(--v2-font-display);
+  isolation: isolate;
+  white-space: nowrap;
+}
+.sk-pill > .sk-outline :is(.sk-line, .sk-echo) {
+  opacity: 0.6;
+}
+.sk-pill > .sk-outline .sk-echo {
+  display: none;
+}
+.sk-pill:is([data-state="active"], :has(:checked)) {
+  --sk-fill: var(--sk-selected);
+}
+.sk-pill:is([data-state="active"], :has(:checked)) .sk-line {
+  opacity: 1;
+}
+.sk-pill:is([data-state="active"], :has(:checked)) .sk-echo {
+  display: inline;
+  opacity: 0.35;
+}
+.sk-option {
+  min-height: 54px;
+  padding-inline: 0;
+  font-size: 18px;
+  letter-spacing: -0.01em;
+  flex-direction: column;
+  cursor: pointer;
+}
+.sk-option > input {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: inherit;
+  inset: 0;
+  opacity: 0;
+}
+
+/* ---- caixa marcada ---- */
+.sk-checkbox {
+  --sk-fill: var(--v2-control);
+  position: relative;
+  display: block;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  isolation: isolate;
+}
+.sk-checkbox[data-checked="true"] {
+  --sk-fill: var(--sk-selected);
+}
+/* O risco escala com a caixa, porque o tracejado que o desenha não anda junto com o traço de espessura fixa. */
+.sk-outline .sk-check-mark {
+  fill: none;
+  stroke: var(--v2-foreground);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 9;
+  vector-effect: none;
+}
+.sk-check-mark[data-draw="true"] {
+  animation: sk-check-draw 0.4s ease;
+  stroke-dasharray: 100;
+}
+
+/* ---- barra ---- */
+.sk-progress {
+  --sk-fill: var(--v2-control);
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 26px;
+  isolation: isolate;
+}
+.sk-progress > span {
+  position: absolute;
+  z-index: -1;
+  top: 3px;
+  bottom: 2px;
+  left: 0;
+  overflow: hidden;
+  /* Fica dentro do contorno nas duas pontas. */
+  border-left: 4px solid transparent;
+  border-right: 3px solid transparent;
+  background-clip: padding-box;
+}
+.sk-progress > span > svg {
+  display: block;
+}
+.sk-scribble {
+  fill: none;
+  stroke: var(--v2-accent);
+  stroke-width: 2.2;
+}
+
+/* ---- carregando ---- */
+.sk-skeleton {
+  --sk-fill: var(--v2-control);
+  position: relative;
+  height: 18px;
+  animation: sk-shimmer 2s ease-in-out infinite;
+  isolation: isolate;
+}
+.sk-skeleton .sk-line {
+  opacity: 0.6;
+  stroke-width: 1.5;
+}
+.sk-spinner {
+  width: 48px;
+  height: 48px;
+  flex: none;
+  animation: sk-flip 2s ease-in-out infinite;
+}
+.sk-sand {
+  fill: var(--v2-foreground);
+  opacity: 0.25;
+}
+.sk-sand-stream {
+  animation: sk-sand-fall 0.6s linear infinite;
+  opacity: 0.35;
+  stroke: var(--v2-foreground);
+  stroke-dasharray: 2 3;
+  stroke-linecap: round;
+  stroke-width: 1.5;
+}
+
+/* ---- aviso e diálogo ---- */
+.sk-toast {
+  --sk-fill: var(--sk-selected);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  animation: sk-toast-in 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+  color: var(--v2-foreground);
+  isolation: isolate;
+}
+.sk-toast > .sk-outline {
+  top: -6%;
+  left: -2.5%;
+  width: 105.5%;
+  height: 112%;
+}
+.sk-overlay {
+  position: fixed;
+  z-index: 50;
+  background: oklch(0 0 0 / 0.6);
+  inset: 0;
+}
+.sk-modal {
+  --sk-fill: var(--sk-sticky);
+  position: fixed;
+  z-index: 50;
+  display: grid;
+  width: calc(100% - 2.5rem);
+  max-width: 420px;
+  height: fit-content;
+  align-items: center;
+  padding: 26px 24px 22px;
+  margin: auto;
+  animation: sk-modal-in 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  color: var(--v2-foreground);
+  column-gap: 18px;
+  grid-template-columns: auto minmax(0, 1fr);
+  inset: 0;
+  isolation: isolate;
+  outline: none;
+}
+.sk-modal-title {
+  font: 700 34px/36px var(--v2-font-display);
+}
+.sk-modal-description {
+  font-size: 16px;
+  line-height: 22px;
+}
+.sk-modal-footer {
+  display: flex;
+  margin-top: 18px;
+  gap: 14px;
+  grid-column: 1 / -1;
+}

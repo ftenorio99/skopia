@@ -37,6 +37,8 @@ describe("parsePreferences — identidade do Cabine v2 (SPEC-63)", () => {
     "cosmic",
     "glass",
     "neobrutal",
+    "sketch",
+    "sketch-board",
   ] as const)("usa a identidade %s salva (CA2; CA1 da SPEC-101)", (identity) => {
     const result = parsePreferences(
       { theme: null, accent: null, panels: null, identity },

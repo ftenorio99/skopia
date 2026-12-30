@@ -1,6 +1,6 @@
 # ADR 0009: componentes de apresentação próprios na identidade Evangelion
 
-**Status:** aceito · **Data:** 2026-12-29 · **Origem:** issue #122, estendido pela #130, pela #138, pela #140 e pela #154
+**Status:** aceito · **Data:** 2026-12-29 · **Origem:** issue #122, estendido pela #130, pela #138, pela #140, pela #154 e pela #164
 
 ## Contexto
 Até aqui, uma identidade do Cabine v2 só trocava tokens e variantes de CSS: o `docs/design.md` proibia árvores de componentes por identidade e movimento sem ação do usuário. O usuário pediu uma identidade feita com os componentes do [Evangelion UI](https://www.ff.bio/ui/evangelion/docs/installation) (dígitos de 7 segmentos, placas de estado, medidor em células, alarmes), com os alarmes piscando e "todas as suas especificidades". Tokens não chegam lá: o kit é código React próprio, copiado para o projeto, sobre a biblioteca `@ui-sdk/react`.
@@ -67,3 +67,13 @@ A `neobrutal` é a quinta identidade com componentes próprios, com as mesmas re
 - **Duas camadas de cor:** as cores vivas do kit só preenchem, sempre com texto ou ícone preto em cima; como texto, vale o `--v2-accent` ajustado. As vivas ficam em `src/components/neobrutal/neobrutal.css`, com o contraste medido em teste próprio.
 - **Algarismos:** a DM Sans não tem algarismos tabulares, e cada um vai numa célula de largura fixa, como na `cosmic`.
 - **Foco:** o anel usa a cor de destaque e fica afastado 2 px do controle. Ele encosta no fundo, no cartão ou no contorno preto, nunca no preenchimento vivo, contra o qual nenhuma cor chegaria a 3:1 nos dois lados.
+
+## Extensão: identidade Caderno (#164, 2026-12-30)
+A Caderno é a sexta identidade com componentes próprios, com as mesmas regras e os mesmos limites:
+
+- **Kit:** [sketchbook-ui](https://github.com/SarthakRawat-1/sketchbook-ui) (MIT, commit `1377765`) em `src/components/sketchbook-ui/`; as peças do skopia em `src/components/sketch/`. Só os arquivos usados e nenhuma dependência nova: o kit não tem nenhuma, e as abas e o diálogo usam o Radix que já está no projeto, porque o Modal do kit traz textos fixos em inglês.
+- **Três papéis, dois códigos:** o usuário pediu branco, grafite e quadro de escola. A identidade tem só dois temas, então são dois códigos com as mesmas peças: `sketch` (Branco e Grafite) e `sketch-board` (Quadro de escola; o claro dele repete o Branco). Assim não há migração nem campo novo, e o cookie continua guardando só a identidade. Em Configurações, os dois viram um cartão só, e o grupo Tema oferece os três papéis (`SKETCH_PAPERS` em `src/lib/preferences/options.ts`).
+- **Contorno:** o kit mede cada elemento com `ResizeObserver` e redesenha o SVG. Aqui o SVG estica com o elemento e o traço mantém a espessura (`vector-effect: non-scaling-stroke`), sem medir nada.
+- **Sem filtros:** a textura de papel do kit é um ruído em filtro SVG. No Chromium, ela muda cada cor em no máximo 4 de 255, e o custo é redesenhar com filtro em toda peça; ficou de fora. As sombras são uma cópia deslocada da forma, sem desfoque, e também são só desenho (exceção à "Escada de luminância", como na `neobrutal`).
+- **Letra manuscrita:** a Caveat só aparece em relógio, números grandes, títulos, abas e botões, com 18 px ou mais; o resto do texto continua na Atkinson. Os algarismos dela não têm a mesma largura e vão em células fixas, como na `cosmic`.
+- **Tokens v1:** o texto secundário e o vermelho do Cabine v1 não passam em 4,5:1 sobre o verde do quadro. O bloco escuro da `sketch-board` redefine os dois, e o teste de contraste lê essa redefinição.

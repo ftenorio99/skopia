@@ -896,7 +896,9 @@ Identidade feita com os componentes do [neobrutalism-components](https://github.
 | Clima | Chart de barras decorativo com as máximas dos 5 dias (`NeobrutalForecastChart`), com a base na menor mínima e a maior na cor viva; barras de amplitude no desenho da Progress. A Recharts, que o kit usa, ficou fora pelo peso |
 | Spotify | Image Card em volta da capa inteira; Progress no tempo e no volume; Button nos controles, com sombra só no principal; "Tocando" como Badge com ponto. O Slider ficou fora, porque o volume muda por botões |
 | Mapa Windy | moldura em Card; Skeleton até o mapa chegar (`NeobrutalWindyBackdrop`) |
-| Configurações e login, ainda sem peças | os elementos das outras identidades, com as cores, a fonte e os raios da `neobrutal` |
+| Configurações | um Card por seção; Toggle Group no tema e nos alertas; Switch, Checkbox, Input e Button sobre os controles nativos (`forms.css`) |
+| Login | Card com Input e Button; borda do campo na cor de erro quando falha |
+| Playlists e Dispositivos | Dialog com contorno e sombra, sem a entrada com zoom; linhas no desenho do Item; "Ativo" como Badge |
 
 - **Regra de cor:** a cor viva (`--main` e `--fill-*`) só preenche, sempre com texto ou ícone preto. Texto colorido usa `--v2-accent` e `--v2-danger`, ajustados para 4,5:1 no fundo, nas linhas do quadriculado e no cartão.
 - **Cor de ação:** com uma cor escolhida em Configurações, os preenchimentos passam ao tom vivo equivalente do kit.
@@ -955,3 +957,4 @@ Identidade feita com os componentes do [neobrutalism-components](https://github.
 - 2026-12-30: Neobrutal na Agenda, nas Tarefas e na Central de Atenção: Calendar, Checkbox e Item, com botões e etiquetas do kit (issue #156).
 - 2026-12-30: Neobrutal no Clima, no Spotify e no Mapa Windy: Chart, Progress, Image Card e Skeleton na espera do mapa (issue #158).
 - 2026-12-30: cartão "Neste aparelho" em Configurações, com "Manter tela acesa" (issue #161, ADR 0010).
+- 2026-12-30: Neobrutal nas Configurações, no login e nos diálogos do Spotify, a última etapa: Card, Toggle Group, Switch, Checkbox, Input, Button e Dialog (issue #160).

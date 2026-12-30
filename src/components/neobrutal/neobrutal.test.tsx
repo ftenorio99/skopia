@@ -37,6 +37,7 @@ const EVENT = {
 } as AgendaEvent;
 const root = (path: string) => resolve(process.cwd(), path);
 const css = readFileSync(root("src/components/neobrutal/neobrutal.css"), "utf8");
+const formsCss = readFileSync(root("src/components/neobrutal/forms.css"), "utf8");
 
 const withIdentity = (children: ReactNode) => (
   <IdentityProvider identity="neobrutal" theme="dark" alertSound userId="u1">
@@ -330,5 +331,28 @@ describe("Clima e Mapa Windy (CA1 e CA2 da #158)", () => {
       rerender(<NeobrutalWindyBackdrop status={status} />);
       expect(skeleton(), `${status}`).toBeNull();
     }
+  });
+});
+
+describe("Configurações, login e diálogos (CA5 da #160)", () => {
+  it.each(THEMES.map(({ code }) => code))(
+    "no tema %s, o texto tem 4,5:1 nos blocos, nos campos e no diálogo",
+    (theme) => {
+      const { foreground, muted, danger, canvas, surface, control, ...rest } =
+        PALETTES.neobrutal[theme];
+      for (const background of [canvas, surface, control, rest["surface-raised"]]) {
+        for (const color of [foreground, muted, danger]) {
+          expect(
+            contrastRatio(resolveColor(color), resolveColor(background)),
+            `${color} em ${background}`,
+          ).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+    },
+  );
+
+  it("o fundo do diálogo é o `--overlay` do kit, por extenso", () => {
+    const veil = formsCss.match(/dialog::backdrop \{\s*background: ([^;]+);/)![1];
+    expect(veil).toBe(variable(IDENTITY, "overlay"));
   });
 });

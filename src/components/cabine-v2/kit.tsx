@@ -67,6 +67,8 @@ type OptionalPieces = {
     onSelect: (value: string) => void;
   }>;
   Option: ComponentType<ComponentProps<"button">>;
+  // Marcas das quatro sessões de foco do ciclo do pomodoro, ao lado de "N sessões".
+  SessionSteps: ComponentType<{ filled: number }>;
   Skeleton: ComponentType<{ className?: string }>;
   Loader: ComponentType<object>;
   Numeral: ComponentType<{ text: string }>;
@@ -164,6 +166,10 @@ const KITS: Partial<Record<Identity, Kit>> = {
       "RailFrame",
       "NightDigits",
     ],
+  ),
+  glass: makeKit(
+    () => import("@/components/glass/pieces"),
+    ["Options", "Skeleton", "Loader", "SessionSteps"],
   ),
 };
 

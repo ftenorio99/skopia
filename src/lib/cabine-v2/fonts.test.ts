@@ -20,7 +20,7 @@ test("a licença OFL da Newsreader fica ao lado da fonte (CA17 da SPEC-65)", () 
 
 test("as fontes de identidade ficam sem preload, e a Newsreader vem do next/font/local (CA15 e CA17 da SPEC-65, CA4 da SPEC-101 e da SPEC-103)", () => {
   const source = readFileSync(resolve(process.cwd(), "src/lib/cabine-v2/fonts.ts"), "utf8");
-  expect(source.match(/^\s+preload: false,$/gm)).toHaveLength(12);
+  expect(source.match(/^\s+preload: false,$/gm)).toHaveLength(13);
   expect(source).toContain('from "next/font/local"');
   expect(source).toContain("./fonts/newsreader-opsz60-wght300-latin.woff2");
 });

@@ -14,6 +14,7 @@ test("aceita só as seis identidades (CA4; CA1 da SPEC-101)", () => {
     "eva",
     "scifi",
     "cosmic",
+    "glass",
   ]) {
     expect(parseIdentityCookie(identity)).toBe(identity);
   }

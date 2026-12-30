@@ -20,6 +20,7 @@ const IDENTITIES = [
   "eva",
   "scifi",
   "cosmic",
+  "glass",
 ] as const;
 const THEMES = ["dark", "light"] as const;
 
@@ -229,6 +230,7 @@ const DISPLAY_FONTS = {
   eva: { family: "Share Tech Mono", weight: "400" },
   scifi: { family: "IBM Plex Mono", weight: "700" },
   cosmic: { family: "Orbitron", weight: "500" },
+  glass: { family: "Geist", weight: "600" },
 } as const;
 const DISPLAY_FAMILIES = [
   "JetBrains Mono",
@@ -424,6 +426,7 @@ const HEADINGS = [
   "Evangelion · Escuro",
   "Sci-Fi · Escuro",
   "Cosmic · Escuro",
+  "Glass · Escuro",
   "Precision Instrument · Claro",
   "Ambient Intelligence · Claro",
   "Personal Cockpit · Claro",
@@ -434,9 +437,10 @@ const HEADINGS = [
   "Evangelion · Claro",
   "Sci-Fi · Claro",
   "Cosmic · Claro",
+  "Glass · Claro",
 ];
 
-test("a amostra mostra as vinte paletas com tipografia, tokens e estados, sem link na navegação (CA18)", async ({
+test("a amostra mostra as vinte e duas paletas com tipografia, tokens e estados, sem link na navegação (CA18)", async ({
   page,
 }) => {
   await page.goto("/cabine-v2");

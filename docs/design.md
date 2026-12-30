@@ -44,7 +44,7 @@ O skopia é um instrumento de mesa: um celular deitado em paisagem, lido de rela
 - **Escada de luminância:** a hierarquia entre superfícies vem só do brilho (fundo, cartão, controle, fio), nunca de sombra.
 - **Um sinal só:** a cor de destaque (`--accent`) marca só estado ativo e foco, nunca decoração. Uma tela usa um destaque por vez.
 - **Poucos controles, grandes:** até dois toques por ação, alvos de toque com pelo menos 44 px.
-- **Nada se mexe sozinho:** sem animação que não responda a uma ação do usuário. Exceção: as identidades `eva`, `scifi` e `cosmic` ([ADR 0009](adr/0009-componentes-por-identidade.md)).
+- **Nada se mexe sozinho:** sem animação que não responda a uma ação do usuário. Exceção: as identidades `eva`, `scifi`, `cosmic` e `glass` ([ADR 0009](adr/0009-componentes-por-identidade.md)).
 
 ## Cores
 
@@ -200,11 +200,12 @@ Contrato visual do Cabine v2 (PRD, F17 e F12; SPEC-63; ADR 0008). Ele convive co
 | Evangelion (#122) | `eva` | console de comando | componentes do Evangelion UI: dígitos de 7 segmentos, placas de estado, medidor em células, alarmes que piscam, âmbar sobre preto ou papel |
 | Sci-Fi (#130) | `scifi` | terminal de nave | componentes do scificn/ui: painéis com cantos chanfrados, linhas de varredura, etiquetas de estado, barra em caracteres, verde fosforescente sobre preto ou papel de impressora |
 | Cosmic (#138) | `cosmic` | painel de HUD | componentes do Cosmic UI: molduras angulares desenhadas em SVG, medidor de sinal, título que se decodifica, azul elétrico sobre azul-noite ou papel de planta técnica |
+| Glass (#140) | `glass` | vidro translúcido | componentes do shadcn-glass-ui: cartões de vidro fumê ou branco sobre luzes coloridas que flutuam, anel de progresso, botão em degradê violeta |
 
 - As três da #101 são recriadas a partir dos design systems Relay, Frame 2 e Frame 3 do Pencil, só com tokens e CSS próprios (nenhuma imagem, logo ou ilustração dos arquivos). Elas herdam a expressão em cartões do `cockpit` (a variante `cockpit:` vale nas quatro), e o que muda vem dos tokens. Só o Relay muda forma de componente, pela variante `relay:` (`relay-visor`, `relay-key`, `relay-key-pressed` em `src/app/globals.css`).
 - A `dock` (#103) é portada do `DESIGN.md` e do `app/globals.css` do Focus Dock (`smart-desk-dock-ui`, commit `460dd40`), o painel que o skopia substitui: escuro = tema Cockpit (`0.07` / `0.13` / `0.2`), claro = Paper Light, raios de 16 e 14 px, fundo quase liso. O texto secundário (`0.55` no original), a borda e o vermelho foram clareados para passar no contraste da Cabine, e as superfícies claras ficam acima do papel (no original, abaixo) para as cores de ação passarem 4,5:1. Também herda a expressão em cartões do `cockpit`. Blue Hour, Warm Desk, as cores ciano e magenta e a Inter do Focus Dock ficaram de fora.
 
-- Uma identidade muda só a apresentação: nunca permissões, regras, dados, integrações nem o significado dos estados. A marca, a ordem de navegação, os controles essenciais e os nomes acessíveis são os mesmos em todas, sem árvores de componentes por identidade. Exceção: a `eva`, a `scifi` e a `cosmic` trocam componentes de apresentação, nunca regras ou dados (ADR 0009, seções "Evangelion", "Sci-Fi" e "Cosmic").
+- Uma identidade muda só a apresentação: nunca permissões, regras, dados, integrações nem o significado dos estados. A marca, a ordem de navegação, os controles essenciais e os nomes acessíveis são os mesmos em todas, sem árvores de componentes por identidade. Exceção: a `eva`, a `scifi`, a `cosmic` e a `glass` trocam componentes de apresentação, nunca regras ou dados (ADR 0009, seções "Evangelion", "Sci-Fi", "Cosmic" e "Glass").
 - A identidade vem do servidor (`user_preferences.identity`). Nula, vale `cockpit`; valor desconhecido também vale `cockpit` e entra no alerta de preferência inválida como "Identidade visual".
 - O tema claro/escuro continua independente da identidade: são seis paletas.
 - Trocar de identidade não reinicia sessão, timer nem reprodução.
@@ -323,6 +324,7 @@ O contraste mínimo é o da cor sobre o canvas ou o cartão. No escuro, o pior c
 | `eva` | Share Tech Mono | `next/font/google`, variável própria (`--font-v2-eva`) | OFL (metadados da Google Fonts) | 400 | `latin` | — |
 | `scifi` | IBM Plex Mono | `next/font/google`, variável própria (`--font-v2-scifi`) | OFL (metadados da Google Fonts) | 500 e 700 | `latin` | — |
 | `cosmic` | Orbitron | `next/font/google`, variável própria (`--font-v2-cosmic`) | OFL (metadados da Google Fonts) | 500 e 700 | `latin` | — |
+| `glass` | Geist | `next/font/google`, variável própria (`--font-v2-glass`) | OFL (metadados da Google Fonts) | 600 | `latin` | — |
 
 - **Glifos PT-BR:** o subconjunto `latin` cobre U+0000–00FF (á, ã, â, à, ç, é, ê, í, ó, õ, ô, ú, ü) nas três fontes.
 - **Carga:** `src/lib/cabine-v2/fonts.ts`, importado pelo layout raiz desde a #65 (o painel Hoje é a primeira tela de `/` com o display), que aplica as três variáveis ao `<html>`. As três têm `preload: false`: cada bloco `[data-identity]` só cita a própria família, e o navegador só baixa uma fonte quando renderiza texto com ela. Assim, o `/` baixa só a fonte da identidade ativa (que o relógio do modo noturno reaproveita desde a #72), o `/login` não baixa nenhuma, e `/settings` e `/cabine-v2` baixam as três (miniaturas e amostra). Conferido por e2e em `e2e/cabine-v2.spec.ts` (CA16 da SPEC-65). Os tamanhos acima são do arquivo `latin`; o navegador baixa os outros subconjuntos só se a página usar aqueles caracteres.
@@ -821,6 +823,42 @@ Identidade feita com os componentes do [Cosmic UI](https://cosmic-ui.com/docs/),
 - **Pausas:** modo noturno, página oculta, painel fora de vista e "Reduzir movimento".
 - **Som:** o kit não tem sons; a conclusão usa o som de sempre.
 
+## Glass (`glass`, #140)
+
+Identidade feita com os componentes do [shadcn-glass-ui](https://artyhoo.github.io/shadcn-glass-ui-library/), copiados para `src/components/glass-ui/` (Apache 2.0; cada arquivo cita a origem e as mudanças). Decisão e limites no [ADR 0009](adr/0009-componentes-por-identidade.md). O escuro é o tema `glass` do kit com vidro fumê no lugar do véu branco, porque nas cores originais o texto secundário dava 2,68:1. O claro é o `light` dele, com os tons de texto escurecidos. A `glass` parte da expressão em cartões do `cockpit`.
+
+| Onde | Componente |
+| --- | --- |
+| Fundo de todas as telas | Animated Background: degradê e quatro luzes em degradê radial, atrás do carrossel, que não andam com ele |
+| Relógio do Hoje e contador da Produtividade | Card forte |
+| Clima, outros fusos, próximo compromisso e Tarefas do dia | Card médio |
+| "Em 15 min", "2 tarefas" e "Atrasada" | Badge, com ponto na de atraso |
+| Contador da Produtividade | Circular Progress em volta do número |
+| Sessões do pomodoro | Stepper decorativo, com ✓ nas feitas, ao lado do texto "N sessões" |
+| Abas Pomodoro e Timer | Tabs |
+| Fases e durações | Segmented Control, como grupo de rádios |
+| Comandos da Produtividade | Button |
+| Item ativo do trilho | o degradê do Icon Button, por CSS |
+| Cabeçalho | Status Indicator decorativo com o pior estado entre as fontes do painel: Ao vivo, Buscando, Desatualizado, Com erro, Sem acesso ou Pausado |
+| Fonte buscando sem dados | Skeleton |
+| Painéis, Configurações e login ainda sem peças | uma folha de vidro só atrás do conteúdo |
+
+- **Regra de cor:** direto sobre o fundo de luzes, só texto principal e secundário. Destaque, erro e cor de ação escolhida ficam sempre sobre vidro, onde passam 4,5:1.
+- **Desfoque:** nenhum cartão, trilho ou cabeçalho usa `backdrop-filter`: sobre o fundo de luzes, a diferença medida foi de 2 em 255. Só o aviso de conclusão usa, numa camada, e sem o efeito ele fica quase opaco.
+- **Cor de ação:** com uma cor escolhida em Configurações, o botão principal, o item do trilho e o anel a seguem.
+
+| Movimento | Efeito | Para |
+| --- | --- | --- |
+| Luzes do fundo | flutuam num ciclo de 8 s (`orb-float`) | nas pausas abaixo e com um diálogo aberto |
+| Entrada no painel | cartões surgem (`fade-in`) | uma vez, em 0,5 s |
+| Botão | onda a partir do toque | em 0,6 s |
+| Skeleton | brilho deslizante enquanto a fonte busca | na resposta e nas pausas abaixo |
+| Compromisso começando | Alert sobre o cartão, com brilho pulsando na borda a cada 2 s (`pulse-glow`) | em 15 s |
+| Pomodoro ou timer concluído | Modal com o mesmo brilho na borda, no lugar do aviso global | em "Reconhecer", "Abrir" ou Esc; sem toque, fica aceso sem pulsar depois de 30 s |
+
+- **Pausas:** modo noturno, página oculta, painel fora de vista e "Reduzir movimento".
+- **Som:** o kit não tem sons; a conclusão usa o som de sempre.
+
 ## Histórico
 
 - 2026-11-24: primeira versão (issue #6).
@@ -855,3 +893,4 @@ Identidade feita com os componentes do [Cosmic UI](https://cosmic-ui.com/docs/),
 - 2026-12-29: Cosmic na Agenda, nas Tarefas e na Central de Atenção: Checkbox, Radar Scan e calendário com as molduras do kit (issue #141).
 - 2026-12-29: Cosmic no Clima, no Spotify e no Mapa Windy: gráfico da previsão, barras em segmentos inclinados e Terminal Typewriter na espera do mapa (issue #143).
 - 2026-12-29: Cosmic em Configurações, no login e nos diálogos do Spotify (issue #145).
+- 2026-12-29: identidade Glass, com componentes do shadcn-glass-ui no fundo, no trilho, no cabeçalho, no Hoje e na Produtividade (issue #140, ADR 0009).

@@ -300,6 +300,32 @@
   stroke-dasharray: 100;
 }
 
+/* ---- símbolo no círculo ---- */
+.sk-avatar {
+  --sk-fill: var(--v2-control);
+  position: relative;
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  isolation: isolate;
+  place-items: center;
+}
+.sk-avatar > svg:not(.sk-outline) {
+  width: 18px;
+}
+.sk-avatar .sk-echo {
+  display: none;
+}
+.sk-avatar[data-type="success"] {
+  color: var(--sk-ok);
+}
+.sk-avatar[data-type="error"] {
+  --sk-fill: var(--sk-danger-fill);
+  --sk-ink: var(--v2-danger);
+  color: var(--v2-danger);
+}
+
 /* ---- barra ---- */
 .sk-progress {
   --sk-fill: var(--v2-control);

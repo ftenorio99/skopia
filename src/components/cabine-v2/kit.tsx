@@ -128,7 +128,16 @@ function makeKit<Name extends keyof OptionalPieces>(
 // Caderno (#164): os dois códigos usam as mesmas peças, e o papel vem dos tokens.
 const SKETCH = makeKit(
   () => import("@/components/sketch/pieces"),
-  ["Options", "Skeleton", "Loader", "SessionSteps", "RailFrame", "NightDigits"],
+  [
+    "Options",
+    "Skeleton",
+    "Loader",
+    "SessionSteps",
+    "RailFrame",
+    "NightDigits",
+    "TaskCheck",
+    "AttentionIcon",
+  ],
 );
 
 // Registro das identidades com componentes próprios: o único ponto de entrada do código de cada kit,

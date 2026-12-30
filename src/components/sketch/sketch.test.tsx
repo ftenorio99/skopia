@@ -13,6 +13,7 @@ import { ACCENTS, SKETCH_PAPERS } from "@/lib/preferences/options";
 
 import { SketchCompletionAlarm, SketchEventAlarm } from "./alarms";
 import { SketchDigits } from "./digits";
+import { SketchAttentionIcon, SketchTaskCheck } from "./panels";
 import {
   SketchCommandButton,
   SketchDial,
@@ -34,6 +35,7 @@ const EVENT = {
 } as AgendaEvent;
 const root = (path: string) => resolve(process.cwd(), path);
 const css = readFileSync(root("src/components/sketch/sketch.css"), "utf8");
+const panelsCss = readFileSync(root("src/components/sketch/panels.css"), "utf8");
 const kitCss = readFileSync(root("src/components/sketchbook-ui/kit.css"), "utf8");
 
 const withIdentity = (children: ReactNode) => (
@@ -170,6 +172,37 @@ describe("peças do kit (CA3, CA4 e CA7 da #164)", () => {
     expect(screen.getByTestId("sketch-loading").children).toHaveLength(2);
   });
 
+  it("a caixa da tarefa é vazia, riscada no Confirmar e marcada depois, fora do leitor de tela (#166)", () => {
+    const { container, rerender } = render(<SketchTaskCheck phase="idle" />);
+    const look = () => {
+      const box = container.querySelector("[data-slot=checkbox]")!;
+      expect(box.getAttribute("aria-hidden")).toBe("true");
+      const draw = box.querySelector(".sk-check-mark")?.getAttribute("data-draw");
+      return `${box.getAttribute("data-checked")} ${draw}`;
+    };
+    expect(look()).toBe("false undefined");
+    for (const [phase, expected] of [
+      ["armed", "true true"],
+      ["pending", "true false"],
+      ["done", "true false"],
+    ] as const) {
+      rerender(<SketchTaskCheck phase={phase} />);
+      expect(look(), phase).toBe(expected);
+    }
+  });
+
+  it.each([
+    ["escalated", "error"],
+    ["awaiting_info", "info"],
+    ["done", "success"],
+  ] as const)("o símbolo de %s é %s, fora do leitor de tela (#166)", (category, type) => {
+    const { container } = render(<SketchAttentionIcon category={category} />);
+    const avatar = container.querySelector("[data-slot=avatar]")!;
+    expect(avatar.getAttribute("data-type")).toBe(type);
+    expect(avatar.getAttribute("aria-hidden")).toBe("true");
+    expect(container.textContent).toBe("");
+  });
+
   it("os desenhos ficam fora do leitor de tela, e o carregamento não fala inglês", () => {
     const { container } = render(<SketchLoader />);
     expect(container.textContent).toBe("");
@@ -225,12 +258,14 @@ describe("contraste das cores próprias (CA2 e CA14 da #164)", () => {
     for (const tone of ["sk-ok", "sk-warn"]) {
       const dot = color(variable(identity, theme, tone));
       expect(contrastRatio(dot, color(palette.canvas)), tone).toBeGreaterThanOrEqual(3);
+      // O símbolo das concluídas na Central de Atenção (#166).
+      expect(contrastRatio(dot, color(palette.control)), tone).toBeGreaterThanOrEqual(3);
     }
   });
 });
 
 it("nada usa filtro nem desfoque (CA9 da #164)", () => {
-  for (const sheet of [css, kitCss]) {
+  for (const sheet of [css, panelsCss, kitCss]) {
     expect(sheet.replace(/\/\*[\s\S]*?\*\//g, "")).not.toMatch(/filter/);
   }
 });

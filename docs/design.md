@@ -943,8 +943,13 @@ Em Configurações há um cartão só, "Caderno", e com ele marcado o grupo Tema
 | Item ativo do trilho | contorno das abas (`SketchRailFrame`) |
 | Cabeçalho | ponto de cor e texto com o pior estado entre as fontes do painel |
 | Fonte buscando sem dados | Skeleton, e a ampulheta do Spinner na Produtividade |
+| Agenda | grade do DatePicker em Card: dia marcado com mancha e contorno picotado, hoje com contorno na cor de destaque, os dois juntos com mancha e contorno inteiro; eventos em Card |
+| Tarefas | Checkbox decorativo no botão de concluir e na concluída (`SketchTaskCheck`); lista na folha de caderno, com furos e margem |
+| Itens da Central de Atenção | Avatar decorativo com um símbolo (`SketchAttentionIcon`): exclamação nas categorias críticas, risco nas concluídas e "i" nas outras |
+| Entre os itens das três listas | Divider tracejado |
+| Filtros, botões e etiquetas da Agenda, das Tarefas e da Central de Atenção | os elementos das outras identidades, com o desenho das Tabs, do Button e do Badge por máscaras de CSS em `src/components/sketch/panels.css` |
 
-As outras telas usam os tokens, o fundo, o trilho e o cabeçalho da identidade, com os componentes da Cabine, até as próximas etapas.
+Clima, Spotify, Mapa Windy, Configurações e login usam os tokens, o fundo, o trilho e o cabeçalho da identidade, com os componentes da Cabine, até as próximas etapas.
 
 - **Letra manuscrita:** Caveat 700 só em relógio, números grandes, títulos, abas e botões, com 18 px ou mais.
 - **Item selecionado e botão principal:** 24% da cor de ação sobre o cartão, com o texto na cor normal. No Quadro de escola, o azul e o violeta não chegam a 4,5:1 sobre o controle nem sobre o adesivo: ali o texto usa a cor normal.
@@ -954,7 +959,7 @@ As outras telas usam os tokens, o fundo, o trilho e o cabeçalho da identidade, 
 | Movimento | Efeito | Para |
 | --- | --- | --- |
 | Botão | sobe 2 px e inclina mais | ao soltar |
-| Sessão de foco concluída | o risco da caixa se desenha em 0,4 s | uma vez |
+| Sessão de foco concluída e toque em "Concluir" | o risco da caixa se desenha em 0,4 s | uma vez |
 | Carregando | a ampulheta vira e o Skeleton pulsa | na resposta |
 | Compromisso começando | Toast com fita entra de lado em 0,6 s, sobre o cartão | em 15 s |
 | Pomodoro ou timer concluído | Modal adesivo quica por 0,5 s, no lugar do aviso global | em "Reconhecer", "Abrir" ou Esc |
@@ -1006,3 +1011,4 @@ As outras telas usam os tokens, o fundo, o trilho e o cabeçalho da identidade, 
 - 2026-12-30: cartão "Neste aparelho" em Configurações, com "Manter tela acesa" (issue #161, ADR 0010).
 - 2026-12-30: Neobrutal nas Configurações, no login e nos diálogos do Spotify, a última etapa: Card, Toggle Group, Switch, Checkbox, Input, Button e Dialog (issue #160).
 - 2026-12-30: identidade Caderno, com componentes do sketchbook-ui no trilho, no cabeçalho, no Hoje e na Produtividade, em três papéis: branco, grafite e quadro de escola (issue #164, ADR 0009).
+- 2026-12-30: Caderno na Agenda, nas Tarefas e na Central de Atenção: DatePicker, Checkbox, Avatar e Divider, com botões e etiquetas do kit (issue #166).

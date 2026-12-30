@@ -1,0 +1,336 @@
+/* Agenda, Tarefas e Central de Atenção na identidade Caderno (#166). Os elementos são os mesmos das outras
+   identidades, achados pelos `data-testid` das telas; só a caixa e o símbolo do item são peças próprias (panels.tsx).
+   O papel e o traço saem de duas máscaras, uma por pseudo-elemento, com os caminhos do kit (sketchbook-ui, MIT): a
+   `-fill` recorta a cor do papel e a `-line` a do traço, que estica com o elemento e mantém a espessura. */
+[data-identity^="sketch"] {
+  --sk-card-fill: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -2 600 505' preserveAspectRatio='none'%3E%3Cpath d='M 15 10 C 20 6, 40 4, 80 3 L 300 2 C 400 1.5, 500 2, 520 3 L 565 4 C 578 5, 588 8, 593 14 L 595 485 C 594 492, 589 496, 582 497 L 540 498 C 500 498.5, 450 498, 400 497.5 L 200 497 C 150 497.5, 100 498, 50 497 L 20 496 C 12 494, 7 489, 5 482 L 4 18 C 5 12, 10 10, 15 10 Z'/%3E%3C/svg%3E");
+  --sk-card-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -2 600 505' preserveAspectRatio='none'%3E%3Cpath d='M 15 10 C 20 6, 40 4, 80 3 L 300 2 C 400 1.5, 500 2, 520 3 L 565 4 C 578 5, 588 8, 593 14 L 595 485 C 594 492, 589 496, 582 497 L 540 498 C 500 498.5, 450 498, 400 497.5 L 200 497 C 150 497.5, 100 498, 50 497 L 20 496 C 12 494, 7 489, 5 482 L 4 18 C 5 12, 10 10, 15 10 Z' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3Cpath d='M 15.5 10.5 C 20.5 6.5, 40.5 4.5, 80.5 3.5 L 300.5 2.5 C 400.5 2, 500.5 2.5, 520.5 3.5 L 565.5 4.5 C 578.5 5.5, 588.5 8.5, 593.5 14.5 L 595.5 485.5 C 594.5 492.5, 589.5 496.5, 582.5 497.5 L 540.5 498.5 C 500.5 499, 450.5 498.5, 400.5 498 L 200.5 497.5 C 150.5 498, 100.5 498.5, 50.5 497.5 L 20.5 496.5 C 12.5 494.5, 7.5 489.5, 5.5 482.5 L 4.5 18.5 C 5.5 12.5, 10.5 10.5, 15.5 10.5 Z' fill='none' stroke='%23000' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round' vector-effect='non-scaling-stroke' opacity='.35'/%3E%3C/svg%3E");
+  --sk-button-fill: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 2.5 96.5 95' preserveAspectRatio='none'%3E%3Cpath d='M 5.5 8.9 C 6.4 6.7, 8.2 5.6, 10 5.6 L 38.6 4.4 C 41.8 4.4, 44.5 5, 47.7 5.6 L 75 6.7 C 78.2 7.2, 80.9 7.8, 84.1 8.9 C 86.4 10, 88.6 12.2, 90 16.7 L 93.2 31.1 C 94.1 38.9, 94.5 46.7, 94.1 53.3 L 93.6 72.2 C 93.2 77.8, 92.3 83.3, 90 86.7 L 84.1 91.1 C 80.9 92.8, 77.3 93.3, 74.1 93.3 L 44.5 94.4 C 40 94.4, 35.5 93.9, 30.9 93.3 L 12.7 92.2 C 10 91.7, 7.3 90, 5.5 86.7 C 3.6 83.3, 2.7 77.8, 2.3 72.2 L 1.8 53.3 C 1.6 44.4, 1.8 35.6, 2.3 27.8 L 3.2 16.7 C 3.6 12.2, 4.5 10, 5.5 8.9 Z'/%3E%3C/svg%3E");
+  --sk-button-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 2.5 96.5 95' preserveAspectRatio='none'%3E%3Cpath d='M 5 8.9 C 5.9 6.1, 7.7 6.1, 9.5 5.8 L 38.2 5 C 41.4 4.7, 44.1 5, 47.3 5.8 L 74.5 7.2 C 77.7 7.8, 80.5 8.3, 83.6 9.4 C 85.9 10.6, 88.2 12.8, 89.5 17.2 L 92.7 31.7 C 93.6 39.4, 94.1 47.2, 93.6 53.9 L 93.2 72.8 C 92.7 78.3, 91.8 83.9, 89.5 87.2 L 83.6 91.7 C 80.5 93.3, 76.8 93.9, 73.6 93.9 L 44.1 95 C 39.5 95, 35 94.4, 30.5 93.9 L 12.3 92.8 C 9.5 92.2, 6.8 90.6, 5 87.2 C 3.2 83.9, 2.5 78.3, 2 72.8 L 1.6 53.9 C 1.4 45, 1.6 36.1, 2 28.3 L 2.9 17.2 C 3.4 12.8, 4.3 10.6, 5 8.9 Z' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3Cpath d='M 5.7 9.4 C 6.6 7.2, 8.4 6.4, 10.2 6.1 L 38.9 5.3 C 42 5, 44.8 5.6, 48 6.1 L 75.2 7.8 C 78.4 8.3, 81.1 8.9, 84.3 10 C 86.6 11.1, 88.9 13.3, 90.2 17.8 L 93.4 32.2 C 94.3 40, 94.8 47.8, 94.3 54.4 L 93.9 73.3 C 93.4 78.9, 92.5 84.4, 90.2 87.8 L 84.3 92.2 C 81.1 93.9, 77.5 94.4, 74.3 94.4 L 44.8 95.6 C 40.2 95.6, 35.7 95, 31.1 94.4 L 12.9 93.3 C 10.2 92.8, 7.5 91.1, 5.7 87.8 C 3.9 84.4, 3 78.9, 2.5 73.3 L 2 54.4 C 1.8 45.6, 2 36.7, 2.5 28.9 L 3.4 17.8 C 3.9 13.3, 4.8 11.1, 5.7 9.4 Z' fill='none' stroke='%23000' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round' vector-effect='non-scaling-stroke' opacity='.35'/%3E%3C/svg%3E");
+  --sk-pill-fill: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 190 44' preserveAspectRatio='none'%3E%3Cpath d='M 8 4 C 18 2, 95 1.5, 182 4 C 188 8, 188 36, 182 40 C 95 42.5, 18 42, 8 40 C 2 36, 2 8, 8 4 Z'/%3E%3C/svg%3E");
+  --sk-pill-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 190 44' preserveAspectRatio='none'%3E%3Cpath d='M 7.5 3.8 C 17.5 1.8, 95 1.3, 182.5 3.8 C 188.2 7.8, 188.2 36.2, 182.5 40.2 C 95 42.7, 17.5 42.2, 7.5 40.2 C 1.8 36.2, 1.8 7.8, 7.5 3.8 Z' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3Cpath d='M 8.2 4.4 C 18.2 2.4, 95 1.9, 181.8 4.4 C 187.6 8.4, 187.6 35.6, 181.8 39.6 C 95 42.1, 18.2 41.6, 8.2 39.6 C 2.4 35.6, 2.4 8.4, 8.2 4.4 Z' fill='none' stroke='%23000' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round' vector-effect='non-scaling-stroke' opacity='.35'/%3E%3C/svg%3E");
+  --sk-tag-fill: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='4 0 94 100' preserveAspectRatio='none'%3E%3Cpath d='M7 50L13 10L88 6L95 48L87 94L12 90Z'/%3E%3C/svg%3E");
+  --sk-tag-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='4 0 94 100' preserveAspectRatio='none'%3E%3Cpath d='M7 50L13 10L88 6L95 48L87 94L12 90Z' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
+  --sk-day-fill: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='1 0 38 32' preserveAspectRatio='none'%3E%3Cpath d='M 6 4 C 18 2, 28 3, 34 5 C 38 8, 38 24, 34 27 C 28 29, 14 30, 6 28 C 2 25, 2 8, 6 4 Z'/%3E%3C/svg%3E");
+  --sk-day-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='1 0 38 32' preserveAspectRatio='none'%3E%3Cpath d='M 6 4 C 18 2, 28 3, 34 5 C 38 8, 38 24, 34 27 C 28 29, 14 30, 6 28 C 2 25, 2 8, 6 4 Z' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
+  --sk-day-dash: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='1 0 38 32' preserveAspectRatio='none'%3E%3Cpath d='M 6 4 C 18 2, 28 3, 34 5 C 38 8, 38 24, 34 27 C 28 29, 14 30, 6 28 C 2 25, 2 8, 6 4 Z' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' vector-effect='non-scaling-stroke' stroke-dasharray='5 4'/%3E%3C/svg%3E");
+  --sk-divider: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 14 600 12' preserveAspectRatio='none'%3E%3Cpath d='M 0 20 L 25 18 M 35 22 L 60 20 M 75 19 L 100 21 M 110 20 L 135 18 M 150 22 L 175 20 M 185 19 L 210 21 M 225 20 L 250 18 M 265 22 L 290 20 M 300 19 L 325 21 M 340 20 L 365 18 M 375 22 L 400 20 M 415 19 L 440 21 M 450 20 L 475 18 M 490 22 L 515 20 M 525 19 L 550 21 M 565 20 L 590 18 L 600 20' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
+}
+[data-identity^="sketch"]
+  :where(
+    [data-testid="agenda-calendar"],
+    [data-testid="tasks-side"],
+    [data-testid="attention-side"],
+    [data-testid="agenda-list"] > ul:not(:empty),
+    :is([data-testid="tasks-list"], [data-testid="attention-list"]) > :is(ul:not(:empty), div),
+    :is([data-testid="tasks-side"], [data-testid="attention-side"]) :is([aria-pressed], a),
+    [data-testid="agenda-month-bar"] button,
+    [data-testid="agenda-day"] button,
+    :is([data-testid="tasks-footer"], [data-testid="attention-footer"])
+      > div:first-child:not(:last-child)
+      button,
+    [data-testid="tasks-list"] button,
+    :is([data-testid="tasks-list"], [data-testid="attention-list"]) li [class*="inset-ring-v2-"],
+    [data-date]
+  ) {
+  position: relative;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  isolation: isolate;
+}
+[data-identity^="sketch"]
+  :where(
+    [data-testid="agenda-calendar"],
+    [data-testid="tasks-side"],
+    [data-testid="attention-side"],
+    [data-testid="agenda-list"] > ul:not(:empty),
+    :is([data-testid="tasks-list"], [data-testid="attention-list"]) > :is(ul:not(:empty), div),
+    :is([data-testid="tasks-side"], [data-testid="attention-side"]) :is([aria-pressed], a),
+    [data-testid="agenda-month-bar"] button,
+    [data-testid="agenda-day"] button,
+    :is([data-testid="tasks-footer"], [data-testid="attention-footer"])
+      > div:first-child:not(:last-child)
+      button,
+    [data-testid="tasks-list"] button,
+    :is([data-testid="tasks-list"], [data-testid="attention-list"]) li [class*="inset-ring-v2-"],
+    [data-date]
+  )::before {
+  position: absolute;
+  z-index: -1;
+  background: var(--sk-paper, var(--v2-surface));
+  content: "";
+  inset: 0;
+  -webkit-mask: var(--sk-mask-fill) 0 0 / 100% 100%;
+  mask: var(--sk-mask-fill) 0 0 / 100% 100%;
+  pointer-events: none;
+}
+[data-identity^="sketch"]
+  :where(
+    [data-testid="agenda-calendar"],
+    [data-testid="tasks-side"],
+    [data-testid="attention-side"],
+    [data-testid="agenda-list"] > ul:not(:empty),
+    :is([data-testid="tasks-list"], [data-testid="attention-list"]) > :is(ul:not(:empty), div),
+    :is([data-testid="tasks-side"], [data-testid="attention-side"]) :is([aria-pressed], a),
+    [data-testid="agenda-month-bar"] button,
+    [data-testid="agenda-day"] button,
+    :is([data-testid="tasks-footer"], [data-testid="attention-footer"])
+      > div:first-child:not(:last-child)
+      button,
+    [data-testid="tasks-list"] button,
+    :is([data-testid="tasks-list"], [data-testid="attention-list"]) li [class*="inset-ring-v2-"],
+    [data-date]
+  )::after {
+  position: absolute;
+  z-index: -1;
+  background: var(--sk-ink, var(--v2-border));
+  content: "";
+  inset: 0;
+  -webkit-mask: var(--sk-mask-line) 0 0 / 100% 100%;
+  mask: var(--sk-mask-line) 0 0 / 100% 100%;
+  pointer-events: none;
+}
+
+/* ---- Card ---- */
+[data-identity^="sketch"]
+  :where(
+    :is(
+      [data-testid="agenda-calendar"],
+      [data-testid="tasks-side"],
+      [data-testid="attention-side"],
+      [data-testid="agenda-list"] > ul:not(:empty),
+      :is([data-testid="tasks-list"], [data-testid="attention-list"]) > :is(ul:not(:empty), div)
+    )
+  ) {
+  --sk-mask-fill: var(--sk-card-fill);
+  --sk-mask-line: var(--sk-card-line);
+}
+[data-identity^="sketch"] [data-testid="agenda-calendar"] {
+  padding: 9px;
+}
+[data-identity^="sketch"] :is([data-testid="tasks-side"], [data-testid="attention-side"]) {
+  padding: 9px 11px;
+}
+[data-identity^="sketch"] [data-testid="agenda-list"] > ul,
+[data-identity^="sketch"] :is([data-testid="tasks-list"], [data-testid="attention-list"]) > ul {
+  padding: 5px 14px;
+}
+[data-identity^="sketch"] [data-testid="attention-side"] {
+  padding-block: 6px;
+}
+/* Folha de caderno: furos e margem. As pautas são os traços entre as tarefas. */
+[data-identity^="sketch"] [data-testid="tasks-list"] > ul {
+  padding-left: 40px;
+}
+[data-identity^="sketch"] [data-testid="tasks-list"] > ul:not(:empty)::before {
+  background:
+    radial-gradient(
+        circle,
+        var(--v2-canvas) 3px,
+        var(--sk-hole) 3.5px,
+        var(--sk-hole) 4px,
+        transparent 4.5px
+      )
+      12px 6px / 14px 26px repeat-y,
+    linear-gradient(var(--sk-margin), var(--sk-margin)) 32px 0 / 1.5px 100% no-repeat,
+    var(--v2-surface);
+}
+/* Os fios curtos da expressão em cartões (`cockpit:`) não existem no kit. */
+[data-identity^="sketch"] [data-testid="agenda-day"] span:has(+ [data-testid="agenda-day-number"]),
+[data-identity^="sketch"]
+  :is([data-testid="tasks-summary"], [data-testid="attention-summary"])
+  div:has(> p)
+  > span[aria-hidden] {
+  display: none;
+}
+
+/* ---- Divider entre os itens ---- */
+[data-identity^="sketch"] :is([data-testid="agenda-list"], [data-testid="tasks-list"]) li,
+[data-identity^="sketch"] [data-testid="attention-list"] li > a {
+  padding: 5px 0;
+  border: 0;
+  background: none;
+}
+[data-identity^="sketch"]
+  :is([data-testid="agenda-list"], [data-testid="tasks-list"], [data-testid="attention-list"])
+  li {
+  position: relative;
+}
+[data-identity^="sketch"]
+  :is([data-testid="agenda-list"], [data-testid="tasks-list"], [data-testid="attention-list"])
+  li
+  + li::before {
+  position: absolute;
+  top: -5px;
+  right: 0;
+  left: 0;
+  height: 6px;
+  background: var(--v2-border);
+  content: "";
+  -webkit-mask: var(--sk-divider) 0 0 / 100% 100%;
+  mask: var(--sk-divider) 0 0 / 100% 100%;
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+/* ---- letra ---- */
+[data-identity^="sketch"]
+  :is([data-testid="agenda-layout"], [data-testid="tasks-layout"], [data-testid="attention-layout"])
+  .font-mono:not([data-date]) {
+  font-family: inherit;
+}
+[data-identity^="sketch"] [data-testid="agenda-month-bar"] {
+  border: 0;
+  gap: 2px;
+}
+[data-identity^="sketch"] [data-testid="agenda-month-bar"] > div {
+  gap: 2px;
+}
+[data-identity^="sketch"] [data-testid="agenda-month-bar"] h3 {
+  font: 700 clamp(18px, 3.2cqw, 30px) / 1.2 var(--v2-font-display);
+  letter-spacing: -0.02em;
+}
+[data-identity^="sketch"]
+  :is(
+    :is(
+      [data-testid="agenda-month-bar"] button,
+      [data-testid="agenda-day"] button,
+      :is([data-testid="tasks-footer"], [data-testid="attention-footer"])
+        > div:first-child:not(:last-child)
+        button,
+      [data-testid="tasks-list"] button
+    ),
+    :is([data-testid="tasks-side"], [data-testid="attention-side"]) :is([aria-pressed], a)
+  ) {
+  font: 700 20px/24px var(--v2-font-display);
+}
+
+[data-identity^="sketch"] [data-testid="agenda-month-bar"] button {
+  padding-inline: 5px;
+}
+/* A letra inclinada passa da própria caixa, e o corte das reticências comeria a ponta. */
+[data-identity^="sketch"]
+  :is(
+    [data-testid="agenda-month-bar"] h3,
+    :is([data-testid="tasks-side"], [data-testid="attention-side"]) :is([aria-pressed], a) .truncate
+  ) {
+  padding-right: 3px;
+}
+
+/* ---- Button e Tabs ---- */
+[data-identity^="sketch"]
+  :where(
+    :is(
+      [data-testid="agenda-month-bar"] button,
+      [data-testid="agenda-day"] button,
+      :is([data-testid="tasks-footer"], [data-testid="attention-footer"])
+        > div:first-child:not(:last-child)
+        button,
+      [data-testid="tasks-list"] button
+    ),
+    :is([data-testid="tasks-side"], [data-testid="attention-side"]) :is([aria-pressed], a)
+  ) {
+  --sk-paper: var(--v2-control);
+  --sk-mask-fill: var(--sk-button-fill);
+  --sk-mask-line: var(--sk-button-line);
+  color: var(--v2-foreground);
+}
+[data-identity^="sketch"]
+  :is([data-testid="tasks-side"], [data-testid="attention-side"])
+  :is([aria-pressed], a) {
+  padding-inline: 16px;
+  --sk-mask-fill: var(--sk-pill-fill);
+  --sk-mask-line: var(--sk-pill-line);
+}
+[data-identity^="sketch"]
+  :is([data-testid="tasks-side"], [data-testid="attention-side"])
+  :is([aria-pressed], a):not([aria-pressed="true"])::after {
+  opacity: 0.5;
+}
+[data-identity^="sketch"]
+  :is(
+    [data-testid="tasks-side"] [aria-pressed="true"],
+    [data-testid="attention-side"] [aria-pressed="true"],
+    [data-testid="tasks-list"] button[class~="bg-v2-accent"]
+  ) {
+  --sk-paper: var(--sk-selected);
+}
+[data-identity^="sketch"] [data-testid="tasks-list"] button {
+  padding-inline: 13px 15px;
+}
+[data-identity^="sketch"] [data-testid="tasks-side"] a {
+  padding-inline: 8px;
+  font-size: 19px;
+  gap: 5px;
+}
+[data-identity^="sketch"] [data-testid="tasks-list"] .sk-checkbox {
+  width: 24px;
+  height: 24px;
+}
+
+/* ---- DatePicker ---- */
+[data-identity^="sketch"] [data-date] {
+  --sk-paper: transparent;
+  --sk-ink: transparent;
+  --sk-mask-fill: var(--sk-day-fill);
+  --sk-mask-line: var(--sk-day-line);
+  color: var(--v2-foreground);
+  font: 700 22px/1 var(--v2-font-display);
+}
+/* Hoje: contorno inteiro. Marcado: mancha e contorno picotado. Os dois: mancha e contorno inteiro. */
+[data-identity^="sketch"] [data-date][aria-current="date"] {
+  --sk-ink: var(--v2-accent);
+}
+[data-identity^="sketch"] [data-date][aria-pressed="true"] {
+  --sk-ink: var(--v2-border);
+  --sk-paper: var(--sk-selected);
+}
+[data-identity^="sketch"] [data-date][aria-pressed="true"]:not([aria-current="date"]) {
+  --sk-mask-line: var(--sk-day-dash);
+}
+[data-identity^="sketch"] [data-date][aria-pressed="true"] > [aria-hidden] {
+  background: var(--v2-foreground);
+}
+
+/* ---- Badge ---- */
+[data-identity^="sketch"]
+  :is([data-testid="tasks-list"], [data-testid="attention-list"])
+  li
+  [class*="inset-ring-v2-"] {
+  --sk-ink: currentcolor;
+  --sk-mask-fill: var(--sk-tag-fill);
+  --sk-mask-line: var(--sk-tag-line);
+  padding: 0 12px;
+  border-radius: 0;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 16px;
+}
+[data-identity^="sketch"]
+  :is([data-testid="tasks-list"], [data-testid="attention-list"])
+  li
+  [class*="inset-ring-v2-danger"] {
+  --sk-paper: var(--sk-danger-fill);
+}
+
+/* No retrato, os três filtros dividem a linha, e o mês tem a largura toda. */
+@media (orientation: portrait) {
+  [data-identity^="sketch"] [data-testid="agenda-month-bar"] h3 {
+    font-size: 26px;
+  }
+  [data-identity^="sketch"]
+    :is([data-testid="tasks-side"], [data-testid="attention-side"])
+    [aria-pressed] {
+    padding-inline: 8px;
+    font-size: 18px;
+    gap: 0;
+  }
+  [data-identity^="sketch"] [data-testid="attention-side"] {
+    padding-inline: 8px;
+  }
+  [data-identity^="sketch"] [data-testid="attention-side"] [aria-pressed] {
+    padding-inline: 5px;
+    letter-spacing: -0.02em;
+  }
+}

@@ -2,6 +2,7 @@
 // (src/components/cabine-v2/kit.tsx).
 import "@/components/neobrutalism/kit.css";
 import "./neobrutal.css";
+import "./forms.css";
 
 export {
   NeobrutalCompletionAlarm as CompletionAlarm,

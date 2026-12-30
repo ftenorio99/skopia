@@ -512,3 +512,18 @@
 .gl-notification-icon > svg {
   width: 20px;
 }
+
+/* ---- gráfico de barras ---- */
+.gl-sparkline {
+  display: flex;
+  align-items: end;
+  gap: 5px;
+}
+.gl-sparkline > span {
+  flex: 1;
+  border-radius: 5px 5px 2px 2px;
+  background: color-mix(in oklab, var(--v2-accent) 45%, transparent);
+}
+.gl-sparkline > [data-max] {
+  background: linear-gradient(to top, var(--progress-from), var(--progress-to));
+}

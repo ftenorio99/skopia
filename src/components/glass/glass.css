@@ -97,36 +97,6 @@ html[data-identity="glass"] main:has(form) {
     transition: none !important;
   }
 }
-/* Painéis que ainda não têm peças (etapa 3): uma folha de vidro atrás do conteúdo, porque as cores de ação
-   não passam no contraste direto sobre as luzes. Os cartões de dentro são só um véu, para o vidro não dobrar. */
-[data-identity="glass"]
-  [aria-roledescription="painel"]:is(
-    [aria-label$=": Clima"],
-    [aria-label$=": Spotify"],
-    [aria-label$=": Mapa Windy"]
-  ) {
-  --v2-surface: var(--v2-control);
-  position: relative;
-  isolation: isolate;
-}
-[data-identity="glass"]
-  [aria-roledescription="painel"]:is(
-    [aria-label$=": Clima"],
-    [aria-label$=": Spotify"],
-    [aria-label$=": Mapa Windy"]
-  )::before {
-  position: absolute;
-  z-index: -1;
-  top: calc(var(--shell-inset-top) - 4px);
-  right: calc(var(--shell-inset-right) - 8px);
-  bottom: calc(var(--shell-inset-bottom) - 4px);
-  left: calc(var(--shell-inset-left) - 4px);
-  border: 1px solid var(--card-border);
-  border-top-color: var(--card-shine);
-  border-radius: 20px;
-  background: var(--card-medium-bg);
-  content: "";
-}
 
 /* ---- trilho e cabeçalho ---- */
 [data-identity="glass"] [data-testid="nav-rail"] {

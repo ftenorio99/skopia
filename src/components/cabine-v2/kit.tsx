@@ -172,7 +172,16 @@ const KITS: Partial<Record<Identity, Kit>> = {
   ),
   glass: makeKit(
     () => import("@/components/glass/pieces"),
-    ["Options", "Skeleton", "Loader", "SessionSteps", "TaskCheck", "AttentionIcon"],
+    [
+      "Options",
+      "Skeleton",
+      "Loader",
+      "SessionSteps",
+      "TaskCheck",
+      "AttentionIcon",
+      "ForecastChart",
+      "WindyBackdrop",
+    ],
   ),
 };
 

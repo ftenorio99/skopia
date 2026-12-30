@@ -125,7 +125,7 @@ test("o grupo Identidade visual vem primeiro, com seis opções, descrições e 
   const groups = screen.getAllByRole("group");
   expect(groups[0].querySelector("legend")?.textContent).toBe("Identidade visual");
   const radios = within(groups[0]).getAllByRole("radio");
-  expect(radios.map((radio) => radio.getAttribute("name"))).toEqual(Array(11).fill("identity"));
+  expect(radios.map((radio) => radio.getAttribute("name"))).toEqual(Array(12).fill("identity"));
   expect(radios.map((radio) => radio.getAttribute("value"))).toEqual([
     "precision",
     "ambient",
@@ -138,6 +138,7 @@ test("o grupo Identidade visual vem primeiro, com seis opções, descrições e 
     "scifi",
     "cosmic",
     "glass",
+    "neobrutal",
   ]);
   const expected = [
     ["Precision Instrument", "Técnica e industrial"],
@@ -151,6 +152,7 @@ test("o grupo Identidade visual vem primeiro, com seis opções, descrições e 
     ["Sci-Fi", "Terminal de fósforo"],
     ["Cosmic", "Painel de HUD"],
     ["Glass", "Vidro translúcido"],
+    ["Neobrutal", "Contorno grosso e cor chapada"],
   ];
   for (const [name, description] of expected) {
     const radio = screen.getByRole("radio", { name });
@@ -180,6 +182,7 @@ test("as miniaturas são decorativas e seguem o tema e a cor do formulário, sem
     "scifi",
     "cosmic",
     "glass",
+    "neobrutal",
   ]);
   for (const thumb of thumbnails) {
     expect(thumb.getAttribute("aria-hidden")).toBe("true");

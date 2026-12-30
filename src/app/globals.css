@@ -11,7 +11,7 @@
 /* SPEC-101, SPEC-103, SPEC-122 e #130: Relay, Estação, Groove, Focus Dock, Evangelion e Sci-Fi herdam a expressão em cartões do Cockpit (borda, superfície,
    raio do token), por isso `cockpit:` também vale nelas; o que muda entre as quatro vem dos
    tokens de cada uma. */
-@custom-variant cockpit (&:where([data-identity="cockpit"], [data-identity="cockpit"] *, [data-identity="relay"], [data-identity="relay"] *, [data-identity="station"], [data-identity="station"] *, [data-identity="groove"], [data-identity="groove"] *, [data-identity="dock"], [data-identity="dock"] *, [data-identity="eva"], [data-identity="eva"] *, [data-identity="scifi"], [data-identity="scifi"] *, [data-identity="cosmic"], [data-identity="cosmic"] *, [data-identity="glass"], [data-identity="glass"] *));
+@custom-variant cockpit (&:where([data-identity="cockpit"], [data-identity="cockpit"] *, [data-identity="relay"], [data-identity="relay"] *, [data-identity="station"], [data-identity="station"] *, [data-identity="groove"], [data-identity="groove"] *, [data-identity="dock"], [data-identity="dock"] *, [data-identity="eva"], [data-identity="eva"] *, [data-identity="scifi"], [data-identity="scifi"] *, [data-identity="cosmic"], [data-identity="cosmic"] *, [data-identity="glass"], [data-identity="glass"] *, [data-identity="neobrutal"], [data-identity="neobrutal"] *));
 /* SPEC-101: só o `relay:` muda forma de componente (teclas e visor); `station:` e `groove:`
    existem para ajustes pontuais e mudam o resto só por token. */
 @custom-variant relay (&:where([data-identity="relay"], [data-identity="relay"] *));
@@ -582,6 +582,49 @@
   --v2-focus: var(--v2-accent);
   --v2-font-display: var(--font-v2-glass, ui-sans-serif), ui-sans-serif, sans-serif;
 }
+/* Neobrutal (#154): contorno preto, sombra dura e cor chapada, do neobrutalism-components (MIT). Claro = a paleta
+   azul do kit, com o fundo dele nas linhas do quadriculado; escuro = as cores do modo escuro que o kit teve até
+   setembro de 2026, com o fundo escurecido. A cor viva de preenchimento fica em src/components/neobrutal/neobrutal.css. */
+[data-identity="neobrutal"].dark {
+  --v2-canvas: oklch(0.21 0.045 271);
+  --v2-surface: oklch(0.2912 0.0633 270.86);
+  --v2-surface-raised: oklch(0.33 0.066 271);
+  --v2-control: oklch(0.2393 0 0);
+  --v2-border: oklch(0 0 0);
+  --v2-foreground: oklch(0.9249 0 0);
+  --v2-muted: oklch(0.82 0.02 270);
+  --v2-accent: oklch(0.78 0.11 259);
+  --v2-on-accent: oklch(0 0 0);
+  --v2-danger: oklch(0.78 0.12 20);
+  --v2-on-danger: oklch(0 0 0);
+  --v2-atmosphere: oklch(0.235 0.05 271);
+  --v2-radius-card: 5px;
+  --v2-radius-control: 5px;
+  --v2-display-weight: 700;
+  --v2-display-tracking: 0;
+  --v2-focus: var(--v2-accent);
+  --v2-font-display: var(--font-v2-neobrutal, ui-sans-serif), ui-sans-serif, sans-serif;
+}
+[data-identity="neobrutal"].light {
+  --v2-canvas: oklch(0.96 0.019 254);
+  --v2-surface: oklch(1 0 0);
+  --v2-surface-raised: oklch(0.9346 0.0304 254.32);
+  --v2-control: oklch(1 0 0);
+  --v2-border: oklch(0 0 0);
+  --v2-foreground: oklch(0 0 0);
+  --v2-muted: oklch(0.42 0.03 260);
+  --v2-accent: oklch(0.48 0.17 259.6);
+  --v2-on-accent: oklch(1 0 0);
+  --v2-danger: oklch(0.485 0.19 25);
+  --v2-on-danger: oklch(1 0 0);
+  --v2-atmosphere: oklch(0.9346 0.0304 254.32);
+  --v2-radius-card: 5px;
+  --v2-radius-control: 5px;
+  --v2-display-weight: 700;
+  --v2-display-tracking: 0;
+  --v2-focus: var(--v2-accent);
+  --v2-font-display: var(--font-v2-neobrutal, ui-sans-serif), ui-sans-serif, sans-serif;
+}
 /* Escada de baixo brilho do modo noturno por identidade (SPEC-72), igual nos dois temas: fundo
    preto e texto com um leve matiz da identidade, nunca mais claro que o #8f8f8f da SPEC-25
    (teto conferido no src/app/globals.test.ts, CA10).
@@ -676,14 +719,23 @@
   --v2-night-muted: oklch(0.575 0.045 300);
   --v2-backdrop: linear-gradient(135deg, var(--v2-canvas), var(--v2-atmosphere), var(--v2-canvas));
 }
-/* As peças da `eva`, da `scifi`, da `cosmic` e da `glass` chegam num pedaço próprio, com a folha de cada uma (kit.tsx). O
+[data-identity="neobrutal"] {
+  --v2-night-canvas: #000000;
+  --v2-night-foreground: oklch(0.64 0.05 259);
+  --v2-night-muted: oklch(0.575 0.045 259);
+  --v2-backdrop:
+    repeating-linear-gradient(0deg, var(--v2-atmosphere) 0 1px, transparent 1px 40px),
+    repeating-linear-gradient(90deg, var(--v2-atmosphere) 0 1px, var(--v2-canvas) 1px 40px);
+}
+/* As peças da `eva`, da `scifi`, da `cosmic`, da `glass` e da `neobrutal` chegam num pedaço próprio, com a folha de cada uma (kit.tsx). O
    carrossel fica escondido até ele chegar, para o HTML do servidor não aparecer sem estilo, e
    aparece de qualquer jeito em 3 s. A folha desliga esta animação. */
 :is(
     [data-identity="eva"],
     [data-identity="scifi"],
     [data-identity="cosmic"],
-    [data-identity="glass"]
+    [data-identity="glass"],
+    [data-identity="neobrutal"]
   )
   [aria-roledescription="carrossel"] {
   animation: eva-reveal 1ms 3s backwards;
@@ -694,7 +746,8 @@ html:is(
     [data-identity="eva"],
     [data-identity="scifi"],
     [data-identity="cosmic"],
-    [data-identity="glass"]
+    [data-identity="glass"],
+    [data-identity="neobrutal"]
   )
   main:has(form) {
   animation: eva-forms-reveal 1ms 3s backwards;

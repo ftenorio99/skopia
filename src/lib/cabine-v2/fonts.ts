@@ -1,6 +1,7 @@
 import {
   Barlow_Condensed,
   Doto,
+  DM_Sans,
   Geist,
   Geist_Mono,
   IBM_Plex_Mono,
@@ -151,6 +152,16 @@ export const glassDisplay = Geist({
   variable: "--font-v2-glass",
 });
 
+// Neobrutal (#154): DM Sans, a fonte do neobrutalism-components, no peso de título dele. OFL. Não tem algarismos
+// tabulares: os relógios põem cada um numa célula de largura fixa (src/components/neobrutal/digits.tsx).
+export const neobrutalDisplay = DM_Sans({
+  subsets: ["latin"],
+  weight: "700",
+  display: "swap",
+  preload: false,
+  variable: "--font-v2-neobrutal",
+});
+
 // Classes que declaram as variáveis de todas as identidades: aplicadas ao <html> no layout raiz.
 export const DISPLAY_FONT_VARIABLES = [
   precisionDisplay.variable,
@@ -166,4 +177,5 @@ export const DISPLAY_FONT_VARIABLES = [
   scifiDisplay.variable,
   cosmicDisplay.variable,
   glassDisplay.variable,
+  neobrutalDisplay.variable,
 ].join(" ");

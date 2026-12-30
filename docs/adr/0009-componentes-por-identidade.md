@@ -1,6 +1,6 @@
 # ADR 0009: componentes de apresentação próprios na identidade Evangelion
 
-**Status:** aceito · **Data:** 2026-12-29 · **Origem:** issue #122, estendido pela #130, pela #138 e pela #140
+**Status:** aceito · **Data:** 2026-12-29 · **Origem:** issue #122, estendido pela #130, pela #138, pela #140 e pela #154
 
 ## Contexto
 Até aqui, uma identidade do Cabine v2 só trocava tokens e variantes de CSS: o `docs/design.md` proibia árvores de componentes por identidade e movimento sem ação do usuário. O usuário pediu uma identidade feita com os componentes do [Evangelion UI](https://www.ff.bio/ui/evangelion/docs/installation) (dígitos de 7 segmentos, placas de estado, medidor em células, alarmes), com os alarmes piscando e "todas as suas especificidades". Tokens não chegam lá: o kit é código React próprio, copiado para o projeto, sobre a biblioteca `@ui-sdk/react`.
@@ -57,3 +57,13 @@ A `glass` é a quarta identidade com componentes próprios, com as mesmas regras
 - **Fundo:** a peça `Page`, no layout raiz, desenha o fundo de luzes atrás de todas as telas. `--v2-canvas` e `--v2-atmosphere` continuam sendo as cores para quando a folha da identidade não chegou, e um teste próprio mede o texto sobre as luzes.
 - **Movimento:** as luzes entram na exceção de "Nada se mexe sozinho", só na `glass`. São degradês que só mudam de `transform`, sem `filter`. Se pesarem no iPhone 8, ficam paradas.
 - **Semântica:** o Segmented Control e o Stepper do kit se anunciam como abas sem painel. O primeiro virou um grupo de rádios, como na `eva`; o segundo, marcas decorativas ao lado do texto "N sessões", para a árvore de acessibilidade ser a das outras identidades.
+
+## Extensão: identidade Neobrutal (#154, 2026-12-30)
+A `neobrutal` é a quinta identidade com componentes próprios, com as mesmas regras e os mesmos limites:
+
+- **Kit:** [neobrutalism-components](https://github.com/ekmas/neobrutalism-components) (MIT, commit `d9bc689`, de Samuel Breznjak) em `src/components/neobrutalism/`; as peças do skopia em `src/components/neobrutal/`. Só os arquivos usados e nenhuma dependência nova: o kit usa o Base UI, e as abas e o diálogo ficaram com o Radix que já está no projeto; a faixa corrida é CSS, sem a `react-fast-marquee`.
+- **Registro:** nenhuma peça nova. As fases da Produtividade são rádios nativos, como na `eva` e na `glass`.
+- **Sombra:** é a única identidade com sombra, exceção à "Escada de luminância" do `docs/design.md`. A sombra dura de 4 px sem desfoque é o desenho do kit e não comunica nada sozinha: estado e hierarquia continuam na cor, no texto e na posição.
+- **Duas camadas de cor:** as cores vivas do kit só preenchem, sempre com texto ou ícone preto em cima; como texto, vale o `--v2-accent` ajustado. As vivas ficam em `src/components/neobrutal/neobrutal.css`, com o contraste medido em teste próprio.
+- **Algarismos:** a DM Sans não tem algarismos tabulares, e cada um vai numa célula de largura fixa, como na `cosmic`.
+- **Foco:** o anel usa a cor de destaque e fica afastado 2 px do controle. Ele encosta no fundo, no cartão ou no contorno preto, nunca no preenchimento vivo, contra o qual nenhuma cor chegaria a 3:1 nos dois lados.

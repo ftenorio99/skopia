@@ -23,6 +23,7 @@ const IDENTITIES = [
   "scifi",
   "cosmic",
   "glass",
+  "neobrutal",
 ] as const;
 const VIEWPORTS = [
   { width: 667, height: 375 },

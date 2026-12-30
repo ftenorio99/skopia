@@ -14,6 +14,7 @@ import { ACCENTS, SKETCH_PAPERS } from "@/lib/preferences/options";
 import { SketchCompletionAlarm, SketchEventAlarm } from "./alarms";
 import { SketchDigits } from "./digits";
 import { SketchAttentionIcon, SketchTaskCheck } from "./panels";
+import { SketchWindyBackdrop } from "./panels-media";
 import {
   SketchCommandButton,
   SketchDial,
@@ -36,6 +37,7 @@ const EVENT = {
 const root = (path: string) => resolve(process.cwd(), path);
 const css = readFileSync(root("src/components/sketch/sketch.css"), "utf8");
 const panelsCss = readFileSync(root("src/components/sketch/panels.css"), "utf8");
+const mediaCss = readFileSync(root("src/components/sketch/panels-media.css"), "utf8");
 const kitCss = readFileSync(root("src/components/sketchbook-ui/kit.css"), "utf8");
 
 const withIdentity = (children: ReactNode) => (
@@ -203,6 +205,17 @@ describe("peças do kit (CA3, CA4 e CA7 da #164)", () => {
     expect(container.textContent).toBe("");
   });
 
+  it("a ampulheta do mapa só aparece carregando, fora do leitor de tela (#168)", () => {
+    const { container, rerender } = render(<SketchWindyBackdrop status="loading" />);
+    const hourglass = () => container.querySelector("[data-slot=spinner]");
+    expect(hourglass()).not.toBeNull();
+    expect(screen.getByTestId("sketch-windy").getAttribute("aria-hidden")).toBe("true");
+    for (const status of ["timeout", null] as const) {
+      rerender(<SketchWindyBackdrop status={status} />);
+      expect(hourglass(), `${status}`).toBeNull();
+    }
+  });
+
   it("os desenhos ficam fora do leitor de tela, e o carregamento não fala inglês", () => {
     const { container } = render(<SketchLoader />);
     expect(container.textContent).toBe("");
@@ -265,7 +278,7 @@ describe("contraste das cores próprias (CA2 e CA14 da #164)", () => {
 });
 
 it("nada usa filtro nem desfoque (CA9 da #164)", () => {
-  for (const sheet of [css, panelsCss, kitCss]) {
+  for (const sheet of [css, panelsCss, mediaCss, kitCss]) {
     expect(sheet.replace(/\/\*[\s\S]*?\*\//g, "")).not.toMatch(/filter/);
   }
 });

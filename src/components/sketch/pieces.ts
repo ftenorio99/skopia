@@ -6,6 +6,7 @@ import "./sketch.css";
 export { SketchCompletionAlarm as CompletionAlarm, SketchEventAlarm as EventAlarm } from "./alarms";
 export { SketchDigits as NightDigits } from "./digits";
 export { SketchAttentionIcon as AttentionIcon, SketchTaskCheck as TaskCheck } from "./panels";
+export { SketchWindyBackdrop as WindyBackdrop } from "./panels-media";
 export {
   SketchCommandButton as CommandButton,
   SketchDial as Dial,

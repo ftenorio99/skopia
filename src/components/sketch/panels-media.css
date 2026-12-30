@@ -1,0 +1,223 @@
+/* Clima, Spotify e Mapa Windy na identidade Caderno (#168). O papel e o traço vêm das máscaras de panels.css. Nada se
+   move aqui, nem na entrada: as suítes desses painéis exigem isso de toda identidade. */
+
+/* ---- Card ---- */
+[data-identity^="sketch"]
+  :where(
+    [data-testid="weather-now"],
+    [data-testid="weather-days"],
+    [data-testid="weather-empty"],
+    [data-testid="spotify-player"],
+    [data-testid="spotify-empty"],
+    [data-testid="windy-empty"]
+  ) {
+  --sk-mask-fill: var(--sk-card-fill);
+  --sk-mask-line: var(--sk-card-line);
+}
+/* Moldura do mapa e da capa: os cantos têm medida fixa, para o traço não passar por baixo do que está dentro. */
+[data-identity^="sketch"] :where([data-testid="spotify-cover"], [data-testid="windy-frame"]) {
+  --sk-mask-fill: var(--sk-frame-fill);
+  --sk-mask-line: var(--sk-frame-line);
+}
+
+/* ---- Button ---- */
+[data-identity^="sketch"]
+  :where(
+    [data-testid="spotify-volume"] button,
+    [data-testid="spotify-footer"] button,
+    [data-testid="windy-bar"] :is(a, button),
+    :is([data-testid="weather-empty"], [data-testid="spotify-empty"], [data-testid="windy-empty"])
+      :is(a, button)
+  ) {
+  --sk-paper: var(--v2-control);
+  --sk-mask-fill: var(--sk-button-fill);
+  --sk-mask-line: var(--sk-button-line);
+}
+[data-identity^="sketch"]
+  :is(
+    [data-testid="spotify-volume"] button,
+    [data-testid="spotify-footer"] button,
+    [data-testid="windy-bar"] :is(a, button),
+    :is([data-testid="weather-empty"], [data-testid="spotify-empty"], [data-testid="windy-empty"])
+      :is(a, button)
+  ) {
+  padding-inline: 13px 15px;
+  color: var(--v2-foreground);
+  font: 700 20px/24px var(--v2-font-display);
+}
+[data-identity^="sketch"] [data-testid="spotify-volume"] button {
+  padding-inline: 0;
+}
+[data-identity^="sketch"]
+  :is(
+    [data-testid="spotify-empty"] > :is(a, button),
+    :is([data-testid="weather-empty"], [data-testid="windy-empty"]) > a
+  ) {
+  --sk-paper: var(--sk-selected);
+}
+
+/* ---- Progress ---- */
+/* O traço vai por fora, para os pontos e as frações continuarem medidos na trilha inteira. */
+[data-identity^="sketch"]
+  :where(
+    [data-testid="weather-track"],
+    [data-testid="spotify-progress-track"],
+    [data-testid="spotify-volume-meter"] > :last-child
+  ) {
+  --sk-paper: var(--v2-control);
+  --sk-mask-fill: var(--sk-progress-fill);
+  --sk-mask-line: var(--sk-progress-line);
+  height: 10px;
+}
+[data-identity^="sketch"]
+  :is(
+    [data-testid="weather-track"],
+    [data-testid="spotify-progress-track"],
+    [data-testid="spotify-volume-meter"] > :last-child
+  )::before,
+[data-identity^="sketch"]
+  :is(
+    [data-testid="weather-track"],
+    [data-testid="spotify-progress-track"],
+    [data-testid="spotify-volume-meter"] > :last-child
+  )::after {
+  inset: -4px -3px;
+}
+[data-identity^="sketch"]
+  :is(
+    [data-testid="weather-segment"],
+    [data-testid="spotify-progress-fill"],
+    [data-testid="spotify-volume-fill"]
+  ) {
+  border-radius: 0;
+  -webkit-mask: var(--sk-scribble) 0 0 / 44px 100%;
+  mask: var(--sk-scribble) 0 0 / 44px 100%;
+}
+
+/* ---- Clima ---- */
+/* O "agora" no cartão adesivo, com a fita no lugar do fio curto da expressão em cartões (`cockpit:`). */
+[data-identity^="sketch"] [data-testid="weather-now"] {
+  --sk-paper: var(--sk-sticky);
+  padding: 14px 18px 12px;
+}
+[data-identity^="sketch"] [data-testid="weather-now"] > span[aria-hidden]:first-child {
+  top: -7px;
+  left: 50%;
+  width: 74px;
+  height: 16px;
+  margin-left: -37px;
+  background: var(--sk-tape);
+  opacity: 0.85;
+  transform: rotate(-1.5deg);
+}
+[data-identity^="sketch"] [data-testid="weather-days"] {
+  padding: 9px 11px;
+}
+[data-identity^="sketch"] :is([data-testid="weather-location"], [data-testid="weather-days"] > p) {
+  color: var(--v2-foreground);
+  font: 700 21px/24px var(--v2-font-display);
+  letter-spacing: 0;
+  text-transform: none;
+}
+[data-identity^="sketch"] [data-testid="weather-layout"] .font-mono,
+[data-identity^="sketch"] [data-testid="spotify-layout"] .font-mono {
+  font-family: inherit;
+}
+/* Hoje, no contorno das abas, que sobra para os lados. */
+[data-identity^="sketch"] [data-testid="weather-day"]:first-child::before,
+[data-identity^="sketch"] [data-testid="weather-day"]:first-child::after {
+  inset: -1px -7px;
+}
+[data-identity^="sketch"] :where([data-testid="weather-day"]:first-child) {
+  --sk-paper: var(--v2-control);
+  --sk-mask-fill: var(--sk-strip-fill);
+  --sk-mask-line: var(--sk-strip-line);
+}
+
+/* ---- Spotify ---- */
+[data-identity^="sketch"] [data-testid="spotify-cover"] {
+  --cover-pad: 20px;
+  padding: 10px;
+}
+[data-identity^="sketch"] [data-testid="spotify-cover"] :is(img, div) {
+  border: 0;
+  border-radius: 4px;
+}
+[data-identity^="sketch"] :where([data-testid="spotify-state"]) {
+  --sk-mask-fill: var(--sk-tag-fill);
+  --sk-mask-line: var(--sk-tag-line);
+}
+[data-identity^="sketch"] [data-testid="spotify-state"] {
+  padding: 2px 14px;
+  color: var(--v2-foreground);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 16px;
+  text-transform: none;
+}
+/* A etiqueta só tem cor com o progresso correndo. */
+[data-identity^="sketch"]
+  [data-testid="spotify-layout"]:has([data-ticking="true"])
+  [data-testid="spotify-state"] {
+  --sk-paper: var(--sk-selected);
+}
+[data-identity^="sketch"] :where([data-testid="spotify-controls"] button) {
+  --sk-paper: var(--v2-control);
+  --sk-mask-fill: var(--sk-round-fill);
+  --sk-mask-line: var(--sk-round-line);
+}
+[data-identity^="sketch"] :is([data-testid="spotify-controls"] button) {
+  color: var(--v2-foreground);
+}
+[data-identity^="sketch"]
+  [data-testid="spotify-controls"]
+  button:is([aria-pressed="true"], :nth-child(3)) {
+  --sk-paper: var(--sk-selected);
+}
+/* Sobe ao toque, como o Button do kit, mas sem transição. */
+[data-identity^="sketch"]
+  [data-testid="spotify-controls"]
+  button:nth-child(3):active:not(:disabled) {
+  transform: translateY(-2px) rotate(-1.5deg);
+}
+[data-identity^="sketch"] [data-testid="spotify-progress"] {
+  padding-top: 4px;
+  gap: 8px;
+}
+
+/* O contorno dos botões não encosta no do cartão. */
+[data-identity^="sketch"] [data-testid="spotify-body"] {
+  padding-bottom: 9px;
+}
+
+/* ---- Mapa Windy ---- */
+[data-identity^="sketch"] [data-testid="windy-bar"] {
+  padding-bottom: 3px;
+}
+[data-identity^="sketch"] [data-testid="windy-frame"] {
+  padding: 9px;
+}
+[data-identity^="sketch"] [data-testid="windy-frame"] > div {
+  border-radius: 6px;
+}
+[data-identity^="sketch"] [data-testid="windy-frame"] iframe {
+  position: relative;
+}
+[data-identity^="sketch"] [data-testid="windy-location"] {
+  color: var(--v2-foreground);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.sketch-windy {
+  position: absolute;
+  display: grid;
+  background: var(--v2-control);
+  color: var(--v2-muted);
+  inset: 0;
+  place-items: center;
+}
+.sketch-windy > svg {
+  width: 56px;
+  height: 56px;
+}

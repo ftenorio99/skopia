@@ -177,11 +177,12 @@ async function tokenColor(locator: Locator, token: string) {
 const style = (locator: Locator, property: string) =>
   locator.evaluate((element, name) => getComputedStyle(element).getPropertyValue(name), property);
 
-// Na `cosmic` o preenchimento de botões e diálogos é o `::after`, que tem a quina cortada (#143, #145).
+// Na `cosmic` o preenchimento de botões e diálogos é o `::after`, que tem a quina cortada (#143, #145); na `sketch`, o papel é
+// o `::before` (#168).
 const fillOf = (locator: Locator, identity: string) =>
   locator.evaluate(
     (element, pseudo) => getComputedStyle(element, pseudo).backgroundColor,
-    identity === "cosmic" ? "::after" : null,
+    identity === "cosmic" ? "::after" : identity.startsWith("sketch") ? "::before" : null,
   );
 
 test.beforeEach(async () => {
@@ -302,10 +303,14 @@ for (const identity of IDENTITIES) {
 
     test("controles circulares e volume conforme capacidade (CA4, CA5)", async ({ page }) => {
       await connect(page);
-      // Na `neobrutal`, o preenchimento é a cor viva do kit (#154, #158).
+      // Na `neobrutal`, o preenchimento é a cor viva do kit (#154, #158); na `sketch`, 24% da cor de ação (#164, #168).
       const accent = await tokenColor(
         panel(page),
-        identity === "neobrutal" ? "--main" : "--v2-accent",
+        identity === "neobrutal"
+          ? "--main"
+          : identity.startsWith("sketch")
+            ? "--sk-selected"
+            : "--v2-accent",
       );
       const buttons = await panel(page)
         .getByTestId("spotify-controls")
@@ -454,8 +459,10 @@ for (const identity of IDENTITIES) {
             dialog.getByRole("button", { name: /^(Tocar|Transferir)/ }).first(),
           ).toBeVisible();
           // Na `glass` o fundo é o vidro do Modal do kit (#152).
+          // Na `sketch` o diálogo ainda é o da Cabine, sem as máscaras dos botões (#168).
+          const sketch = identity.startsWith("sketch");
           const token = { cosmic: "--v2-surface", glass: "--modal-bg" }[identity as string];
-          expect(await fillOf(dialog, identity)).toBe(
+          expect(await fillOf(dialog, sketch ? "" : identity)).toBe(
             await tokenColor(dialog, token ?? "--v2-canvas"),
           );
           const box = await boxOf(dialog, "diálogo");

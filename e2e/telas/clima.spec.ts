@@ -112,6 +112,10 @@ const TYPICAL_STATES: [string, StoredPreferences, boolean][] = [
   ["neobrutal", { identity: "neobrutal" }, false],
   ["tema-claro-neobrutal", { theme: "light", identity: "neobrutal" }, false],
   ["paisagem-neobrutal", { identity: "neobrutal" }, true],
+  ["caderno-grafite", { identity: "sketch" }, false],
+  ["caderno-branco", { theme: "light", identity: "sketch" }, false],
+  ["caderno-quadro", { identity: "sketch-board" }, false],
+  ["paisagem-caderno-quadro", { identity: "sketch-board" }, true],
 ];
 
 for (const [state, preferences, rotate] of TYPICAL_STATES) {

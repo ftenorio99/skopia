@@ -22,6 +22,8 @@ const IDENTITIES = [
   "cosmic",
   "glass",
   "neobrutal",
+  "sketch",
+  "sketch-board",
 ] as const;
 const THEMES = ["dark", "light"] as const;
 
@@ -52,6 +54,14 @@ const V1 = {
     body: "rgb(246, 243, 238)",
   },
 } as const;
+
+// Textos v1 que não passariam no contraste sobre o verde do Quadro de escola: o bloco dele os redefine (#164).
+const V1_OWN: Record<string, Record<string, string>> = {
+  "sketch-board dark": {
+    "--muted-foreground": "oklch(0.82 0.025 140)",
+    "--destructive": "oklch(0.82 0.09 20)",
+  },
+};
 
 const V1_NAMES = [
   "--background",
@@ -123,7 +133,7 @@ async function v1Tokens(page: Page) {
   return rgbOf(page, declared);
 }
 
-function expectedV1(page: Page, theme: "dark" | "light", accent: string | null) {
+function expectedV1(page: Page, theme: "dark" | "light", accent: string | null, identity?: string) {
   const values = V1[theme];
   const accentValue = accent === "blue" ? values.blue : values.green;
   return rgbOf(page, {
@@ -137,6 +147,7 @@ function expectedV1(page: Page, theme: "dark" | "light", accent: string | null) 
     "--border": values["--border"],
     "--destructive": values["--destructive"],
     body: values.body,
+    ...V1_OWN[`${identity} ${theme}`],
   });
 }
 
@@ -152,7 +163,7 @@ test.describe("as telas atuais não mudam (CA8)", () => {
             await page.goto(path);
             expectSameColors(
               await v1Tokens(page),
-              await expectedV1(page, theme, accent),
+              await expectedV1(page, theme, accent, identity),
               `${path} accent=${accent}`,
             );
           }
@@ -233,6 +244,8 @@ const DISPLAY_FONTS = {
   cosmic: { family: "Orbitron", weight: "500" },
   glass: { family: "Geist", weight: "600" },
   neobrutal: { family: "DM Sans", weight: "700" },
+  sketch: { family: "Caveat", weight: "700" },
+  "sketch-board": { family: "Caveat", weight: "700" },
 } as const;
 const DISPLAY_FAMILIES = [
   "JetBrains Mono",
@@ -244,6 +257,7 @@ const DISPLAY_FAMILIES = [
   "IBM Plex Mono",
   "Orbitron",
   "DM Sans",
+  "Caveat",
 ];
 
 test("o display de cada identidade usa a própria fonte e o peso da tabela, e o corpo usa Atkinson (CA14)", async ({
@@ -293,9 +307,9 @@ test("os números display não pulam: 00:00 e 11:11 têm a mesma largura (CA15)"
   const results: string[] = [];
   const failures: string[] = [];
   for (const identity of IDENTITIES) {
-    // A Orbitron e a DM Sans não têm algarismos tabulares: na `cosmic` e na `neobrutal`, cada um vai numa célula
-    // de largura fixa, medida em e2e/cosmic.spec.ts e e2e/neobrutal.spec.ts.
-    if (identity === "cosmic" || identity === "neobrutal") continue;
+    // A Orbitron, a DM Sans e a Caveat não têm algarismos tabulares: na `cosmic`, na `neobrutal` e na `sketch`, cada um
+    // vai numa célula de largura fixa, medida no arquivo de cada uma.
+    if (["cosmic", "neobrutal", "sketch", "sketch-board"].includes(identity)) continue;
     const widths = await sample(page, identity, "dark")
       .getByTestId("display-clock")
       .evaluate((clock) => {
@@ -335,7 +349,7 @@ async function displayFontFiles(page: Page, path: string) {
   const files: Record<string, string[]> = {};
   for (const [, face] of css.matchAll(/@font-face\s*\{([^}]*)\}/g)) {
     const family = face.match(
-      /font-family:\s*"?(JetBrains Mono|Geist Mono|Geist|Newsreader|Doto|Share Tech Mono|IBM Plex Mono|Orbitron|DM Sans)"?\s*[;}]/,
+      /font-family:\s*"?(JetBrains Mono|Geist Mono|Geist|Newsreader|Doto|Share Tech Mono|IBM Plex Mono|Orbitron|DM Sans|Caveat)"?\s*[;}]/,
     )?.[1];
     if (!family) continue;
     const urls = [...face.matchAll(/url\(([^)]+)\)/g)].map((url) => url[1].split("/").at(-1)!);
@@ -389,6 +403,7 @@ test("o / baixa só a fonte display da identidade ativa, e o /login nenhuma (CA1
             "IBM Plex Mono",
             "Orbitron",
             "DM Sans",
+            "Caveat",
           ].includes(face.family.replaceAll('"', "")),
         )
         .filter((face) => face.status === "loaded")
@@ -432,6 +447,8 @@ const HEADINGS = [
   "Cosmic · Escuro",
   "Glass · Escuro",
   "Neobrutal · Escuro",
+  "Caderno · Escuro",
+  "Caderno, quadro · Escuro",
   "Precision Instrument · Claro",
   "Ambient Intelligence · Claro",
   "Personal Cockpit · Claro",
@@ -444,9 +461,11 @@ const HEADINGS = [
   "Cosmic · Claro",
   "Glass · Claro",
   "Neobrutal · Claro",
+  "Caderno · Claro",
+  "Caderno, quadro · Claro",
 ];
 
-test("a amostra mostra as vinte e quatro paletas com tipografia, tokens e estados, sem link na navegação (CA18)", async ({
+test("a amostra mostra as vinte e oito paletas com tipografia, tokens e estados, sem link na navegação (CA18)", async ({
   page,
 }) => {
   await page.goto("/cabine-v2");

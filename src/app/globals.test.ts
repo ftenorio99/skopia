@@ -98,7 +98,9 @@ test("os seis blocos de paleta definem todos os tokens do contrato, com as cores
       expect(isInSrgbGamut(parseOklch(value)), `${identity}/${theme} --v2-${name}`).toBe(true);
     }
     expect(get("focus")).toBe("var(--v2-accent)");
-    expect(get("font-display")).toContain(`var(--font-v2-${identity}`);
+    // Os dois códigos do Caderno dividem a mesma fonte.
+    const font = identity === "sketch-board" ? "sketch" : identity;
+    expect(get("font-display")).toContain(`var(--font-v2-${font}`);
   }
 });
 
@@ -209,10 +211,15 @@ test("cada paleta define --v2-atmosphere em oklch() e cada identidade, um --v2-b
     cosmic: "repeating-linear-gradient(",
     glass: "linear-gradient(",
     neobrutal: "repeating-linear-gradient(",
+    sketch: "repeating-linear-gradient(",
+    "sketch-board": "radial-gradient(",
   };
   for (const { code: identity } of IDENTITIES) {
     const backdrop = token(block(`[data-identity="${identity}"]`), "v2-backdrop") ?? "";
-    expect(backdrop.startsWith(kinds[identity]), `${identity}: ${backdrop}`).toBe(true);
+    expect(
+      backdrop.replace(/\(\s+/g, "(").startsWith(kinds[identity]),
+      `${identity}: ${backdrop}`,
+    ).toBe(true);
     expect(backdrop).not.toMatch(/url\(/);
     // Só o canvas e a atmosfera da própria paleta entram no gradiente.
     const colors = backdrop.match(/var\(--[a-z0-9-]+\)|#[0-9a-f]+|oklch\(|rgb/gi) ?? [];
@@ -254,13 +261,16 @@ test("contraste dos tokens v2 sobre a atmosfera, inclusive as cores explícitas 
 test("os tokens v1 dos painéis têm 4,5:1 sobre o canvas e a atmosfera de cada paleta v2 (CA14)", () => {
   for (const [identity, theme] of PALETTE_CASES) {
     const get = (name: string) => v2Palette(identity, theme)(name) ?? "";
-    const v1 = block(theme === "dark" ? ".dark" : ":root");
+    const base = block(theme === "dark" ? ".dark" : ":root");
+    // O Quadro de escola redefine no próprio bloco os textos v1 que não passariam no verde (#164).
+    const own = block(`[data-identity="${identity}"].${theme}`);
+    const v1 = (name: string) => token(own, name) ?? token(base, name) ?? "";
     const canvas = resolveColor(get("canvas"));
     const backgrounds = { canvas, atmosphere: resolveColor(get("atmosphere"), canvas) };
     const v1Colors: [string, string][] = [
-      ["--foreground", token(v1, "foreground") ?? ""],
-      ["--muted-foreground", token(v1, "muted-foreground") ?? ""],
-      ["--destructive", token(v1, "destructive") ?? ""],
+      ["--foreground", v1("foreground")],
+      ["--muted-foreground", v1("muted-foreground")],
+      ["--destructive", v1("destructive")],
       ...ACCENTS.map(
         ({ code }) =>
           [`--accent ${code}`, EXPECTED[code][theme as "light" | "dark"]] as [string, string],
@@ -301,8 +311,8 @@ test("as variáveis --shell-* existem nas duas formas, e nenhum painel mantém a
 // Arquivos que podem usar os tokens do Cabine v2: os da SPEC-63 e as telas que já adotaram o
 // v2 (SPEC-64: o shell do carrossel e /settings). Os painéis continuam fora (CA33).
 const V2_ALLOWED = [
-  // SPEC-122, #130, #138, #140 e #154: peças das identidades com componentes próprios.
-  /^src\/components\/(eva|evangelion|scifi|scificn|cosmic|cosmic-ui|glass|glass-ui|neobrutal|neobrutalism)\//,
+  // SPEC-122, #130, #138, #140, #154 e #164: peças das identidades com componentes próprios.
+  /^src\/components\/(eva|evangelion|scifi|scificn|cosmic|cosmic-ui|glass|glass-ui|neobrutal|neobrutalism|sketch|sketchbook-ui)\//,
   /^src\/app\/globals\.css$/,
   /^src\/app\/cabine-v2\//,
   /^src\/lib\/cabine-v2\//,
@@ -634,6 +644,8 @@ test("os utilitários do Relay não usam imagem nem filter, e o visor tem contra
     "cosmic",
     "glass",
     "neobrutal",
+    "sketch",
+    "sketch-board",
   ]) {
     expect(cockpit).toContain(`[data-identity="${identity}"] *`);
   }

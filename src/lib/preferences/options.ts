@@ -65,9 +65,37 @@ export const IDENTITIES = [
   { code: "glass", label: "Glass", description: "Vidro translúcido" },
   // Com os componentes do neobrutalism-components (MIT) em src/components/neobrutalism/ (#154, ADR 0009).
   { code: "neobrutal", label: "Neobrutal", description: "Contorno grosso e cor chapada" },
+  // Com os componentes do sketchbook-ui (MIT) em src/components/sketchbook-ui/ (#164, ADR 0009). São dois códigos e um
+  // cartão só em /settings: o segundo é o papel "Quadro de escola".
+  { code: "sketch", label: "Caderno", description: "Papel e traço à mão" },
+  { code: "sketch-board", label: "Caderno, quadro", description: "Giz no quadro de escola" },
 ] as const;
 
 export type Identity = (typeof IDENTITIES)[number]["code"];
+
+// Papéis do Caderno (#164), no lugar de Escuro e Claro em /settings. Cada um é uma identidade com um tema.
+export const SKETCH_PAPERS = [
+  { code: "white", label: "Branco", identity: "sketch", theme: "light" },
+  { code: "graphite", label: "Grafite", identity: "sketch", theme: "dark" },
+  { code: "board", label: "Quadro de escola", identity: "sketch-board", theme: "dark" },
+] as const satisfies readonly { code: string; label: string; identity: Identity; theme: Theme }[];
+
+export function isSketch(identity: Identity): boolean {
+  return identity === "sketch" || identity === "sketch-board";
+}
+
+// Papel em vigor. No tema claro, os dois códigos são o Branco.
+export function sketchPaper(identity: Identity, theme: Theme) {
+  return (
+    SKETCH_PAPERS.find((paper) => paper.identity === identity && paper.theme === theme) ??
+    SKETCH_PAPERS[0]
+  );
+}
+
+// Código do Caderno para quem chega de outra identidade: o escuro cai no Quadro de escola.
+export function sketchIdentityFor(theme: Theme): Identity {
+  return theme === "dark" ? "sketch-board" : "sketch";
+}
 
 export const DEFAULT_IDENTITY: Identity = "cockpit";
 

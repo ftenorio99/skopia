@@ -6,6 +6,7 @@ import * as evaPieces from "@/components/eva/pieces";
 import * as glassPieces from "@/components/glass/pieces";
 import * as neobrutalPieces from "@/components/neobrutal/pieces";
 import * as scifiPieces from "@/components/scifi/pieces";
+import * as sketchPieces from "@/components/sketch/pieces";
 import { IDENTITIES, type Identity } from "@/lib/preferences/options";
 
 import { KitPage, kitOf } from "./kit";
@@ -16,6 +17,8 @@ const PIECES: Partial<Record<Identity, Record<string, unknown>>> = {
   cosmic: cosmicPieces,
   glass: glassPieces,
   neobrutal: neobrutalPieces,
+  sketch: sketchPieces,
+  "sketch-board": sketchPieces,
 };
 
 test("só as identidades com componentes próprios estão no registro (#138)", () => {

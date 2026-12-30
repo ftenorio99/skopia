@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { notFound, redirect } from "next/navigation";
 import { Component, type ReactNode } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
@@ -125,7 +125,7 @@ test("o grupo Identidade visual vem primeiro, com seis opções, descrições e 
   const groups = screen.getAllByRole("group");
   expect(groups[0].querySelector("legend")?.textContent).toBe("Identidade visual");
   const radios = within(groups[0]).getAllByRole("radio");
-  expect(radios.map((radio) => radio.getAttribute("name"))).toEqual(Array(12).fill("identity"));
+  expect(radios.map((radio) => radio.getAttribute("name"))).toEqual(Array(13).fill("identity"));
   expect(radios.map((radio) => radio.getAttribute("value"))).toEqual([
     "precision",
     "ambient",
@@ -139,6 +139,7 @@ test("o grupo Identidade visual vem primeiro, com seis opções, descrições e 
     "cosmic",
     "glass",
     "neobrutal",
+    "sketch",
   ]);
   const expected = [
     ["Precision Instrument", "Técnica e industrial"],
@@ -153,6 +154,7 @@ test("o grupo Identidade visual vem primeiro, com seis opções, descrições e 
     ["Cosmic", "Painel de HUD"],
     ["Glass", "Vidro translúcido"],
     ["Neobrutal", "Contorno grosso e cor chapada"],
+    ["Caderno", "Papel e traço à mão"],
   ];
   for (const [name, description] of expected) {
     const radio = screen.getByRole("radio", { name });
@@ -183,6 +185,8 @@ test("as miniaturas são decorativas e seguem o tema e a cor do formulário, sem
     "cosmic",
     "glass",
     "neobrutal",
+    // No escuro, a miniatura é a do Quadro de escola.
+    "sketch-board",
   ]);
   for (const thumb of thumbnails) {
     expect(thumb.getAttribute("aria-hidden")).toBe("true");
@@ -199,6 +203,57 @@ test("as miniaturas são decorativas e seguem o tema e a cor do formulário, sem
     expect(thumb.getAttribute("data-accent-choice")).toBe("blue");
   }
   expect(action).not.toHaveBeenCalled();
+});
+
+const themeRadios = () =>
+  within(screen.getByRole("group", { name: "Tema" }))
+    .getAllByRole<HTMLInputElement>("radio")
+    .map((radio) => `${radio.closest("label")!.textContent}${radio.checked ? " *" : ""}`);
+
+test("com o Caderno marcado, o Tema oferece os três papéis, e a miniatura acompanha (CA12 da #164)", async () => {
+  const action = renderForm({ identity: "cockpit", theme: "dark" });
+  const card = () => screen.getByRole<HTMLInputElement>("radio", { name: "Caderno" });
+  const thumbnail = () => {
+    const thumb = screen
+      .getByTestId("identity-option-sketch")
+      .querySelector("[data-testid=identity-thumbnail]")!;
+    return `${thumb.getAttribute("data-identity")} ${thumb.classList.contains("dark") ? "dark" : "light"}`;
+  };
+  expect(themeRadios()).toEqual(["Escuro *", "Claro"]);
+
+  // Quem chega com o tema escuro cai no Quadro de escola.
+  fireEvent.click(card());
+  expect(themeRadios()).toEqual(["Branco", "Grafite", "Quadro de escola *"]);
+  for (const [paper, look] of [
+    ["Grafite", "sketch dark"],
+    ["Branco", "sketch light"],
+    ["Quadro de escola", "sketch-board dark"],
+  ]) {
+    fireEvent.click(screen.getByRole("radio", { name: paper }));
+    expect(card().checked, paper).toBe(true);
+    expect(thumbnail(), paper).toBe(look);
+  }
+  fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+  await waitFor(() => expect(action).toHaveBeenCalled());
+  expect(lastFormData(action).get("identity")).toBe("sketch-board");
+  expect(lastFormData(action).get("theme")).toBe("dark");
+});
+
+test.each([
+  ["Quadro de escola", ["Escuro *", "Claro"]],
+  ["Grafite", ["Escuro *", "Claro"]],
+  ["Branco", ["Escuro", "Claro *"]],
+])("sair do Caderno no papel %s mantém o tema equivalente (CA12 da #164)", (paper, expected) => {
+  renderForm({ identity: "sketch", theme: "light" });
+  fireEvent.click(screen.getByRole("radio", { name: paper }));
+  fireEvent.click(screen.getByRole("radio", { name: "Personal Cockpit" }));
+  expect(themeRadios()).toEqual(expected);
+});
+
+test("o código do quadro com o tema claro é o Branco (CA12 da #164)", () => {
+  renderForm({ identity: "sketch-board", theme: "light" });
+  expect(screen.getByRole("radio", { name: "Caderno" })).toHaveProperty("checked", true);
+  expect(themeRadios()).toEqual(["Branco *", "Grafite", "Quadro de escola"]);
 });
 
 test("a opção marcada tem borda de 2 px no acento e a marca de verificação (CA20)", () => {

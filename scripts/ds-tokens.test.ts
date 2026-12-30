@@ -16,11 +16,11 @@ test("docs/design-system/tokens.json bate com o que o make ds-tokens gera", () =
   expect(committed).toBe(serializeDesignSystemTokens());
 });
 
-test("tem 15 tokens de cor × 24 temas, com os valores do código", () => {
+test("tem 15 tokens de cor × 28 temas, com os valores do código", () => {
   const { color, size } = buildDesignSystemTokens();
-  expect(color.themes).toHaveLength(24);
+  expect(color.themes).toHaveLength(28);
   expect(color.tokens).toHaveLength(15);
-  for (const token of color.tokens) expect(Object.keys(token.value)).toHaveLength(24);
+  for (const token of color.tokens) expect(Object.keys(token.value)).toHaveLength(28);
   const canvas = color.tokens.find((token) => token.name === "canvas")!;
   expect(canvas.value["cockpit-escuro"]).toBe(PALETTES.cockpit.dark.canvas);
   expect(canvas.value["ambient-claro"]).toBe(PALETTES.ambient.light.canvas);

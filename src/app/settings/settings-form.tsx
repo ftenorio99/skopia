@@ -23,6 +23,10 @@ import { IdentityThumbnail } from "@/components/cabine-v2/identity-thumbnail";
 import {
   ACCENT_CHOICES,
   IDENTITIES,
+  isSketch,
+  SKETCH_PAPERS,
+  sketchIdentityFor,
+  sketchPaper,
   THEMES,
   type AccentChoice,
   type Identity,
@@ -265,8 +269,11 @@ export function SettingsForm(props: SettingsFormProps) {
       <fieldset>
         <legend className={LEGEND_CLASS}>Identidade visual</legend>
         <div className="grid grid-cols-3 gap-2">
-          {IDENTITIES.map((option) => {
-            const checked = identity === option.code;
+          {/* O Caderno tem dois códigos e um cartão só: o papel fica no grupo Tema (#164). */}
+          {IDENTITIES.filter(({ code }) => code !== "sketch-board").map((option) => {
+            const sketch = isSketch(option.code);
+            const checked = sketch ? isSketch(identity) : identity === option.code;
+            const code = !sketch ? option.code : checked ? identity : sketchIdentityFor(theme);
             const nameId = `identity-name-${option.code}`;
             const descriptionId = `identity-description-${option.code}`;
             return (
@@ -278,14 +285,14 @@ export function SettingsForm(props: SettingsFormProps) {
                 <input
                   type="radio"
                   name="identity"
-                  value={option.code}
+                  value={code}
                   checked={checked}
-                  onChange={() => setIdentity(option.code)}
+                  onChange={() => setIdentity(code)}
                   aria-labelledby={nameId}
                   aria-describedby={descriptionId}
                   className="sr-only"
                 />
-                <IdentityThumbnail identity={option.code} theme={theme} accentChoice={accent} />
+                <IdentityThumbnail identity={code} theme={theme} accentChoice={accent} />
                 {/* Na viewport estreita, a marca fica acima do nome, para o texto ter a largura
                     inteira do cartão. */}
                 <span className="flex flex-col items-start gap-1 min-[600px]:flex-row min-[600px]:gap-1.5">
@@ -314,14 +321,24 @@ export function SettingsForm(props: SettingsFormProps) {
       <fieldset>
         <legend className={LEGEND_CLASS}>Tema</legend>
         <div className="flex flex-wrap gap-2">
-          {THEMES.map((option) => (
+          {(isSketch(identity)
+            ? SKETCH_PAPERS
+            : THEMES.map((option) => ({ ...option, identity, theme: option.code }))
+          ).map((option) => (
             <label key={option.code} className={OPTION_CLASS}>
               <input
                 type="radio"
                 name="theme"
-                value={option.code}
-                checked={theme === option.code}
-                onChange={() => setTheme(option.code)}
+                value={option.theme}
+                checked={
+                  isSketch(identity)
+                    ? sketchPaper(identity, theme).code === option.code
+                    : theme === option.theme
+                }
+                onChange={() => {
+                  setIdentity(option.identity);
+                  setTheme(option.theme);
+                }}
                 className={CONTROL_CLASS}
               />
               {option.label}

@@ -24,6 +24,8 @@ const IDENTITIES = [
   "cosmic",
   "glass",
   "neobrutal",
+  "sketch",
+  "sketch-board",
 ] as const;
 const VIEWPORTS = [
   { width: 667, height: 375 },

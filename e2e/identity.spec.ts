@@ -91,11 +91,11 @@ test("as miniaturas usam a fonte display de cada identidade e seguem tema e cor 
   await setPreferences({ theme: "dark", accent: "green", identity: "cockpit" });
   await page.goto("/settings");
   const thumbnails = page.getByTestId("identity-thumbnail");
-  await expect(thumbnails).toHaveCount(12);
+  await expect(thumbnails).toHaveCount(13);
   const families = await page
     .getByTestId("identity-thumbnail-clock")
     .evaluateAll((els) => els.map((el) => [el.textContent, getComputedStyle(el).fontFamily]));
-  expect(families.map(([text]) => text)).toEqual(Array(12).fill("10:46"));
+  expect(families.map(([text]) => text)).toEqual(Array(13).fill("10:46"));
   expect(families[0][1]).toContain("JetBrains Mono");
   expect(families[1][1]).toContain("Geist");
   expect(families[2][1]).toContain("Newsreader");
@@ -108,6 +108,7 @@ test("as miniaturas usam a fonte display de cada identidade e seguem tema e cor 
   expect(families[9][1]).toContain("Orbitron");
   expect(families[10][1]).toContain("Geist");
   expect(families[11][1]).toContain("DM Sans");
+  expect(families[12][1]).toContain("Caveat");
   for (const thumb of await thumbnails.all()) {
     await expect(thumb).toHaveAttribute("aria-hidden", "true");
   }
@@ -135,6 +136,7 @@ test("as miniaturas usam a fonte display de cada identidade e seguem tema e cor 
     ["cosmic", "light", "blue"],
     ["glass", "light", "blue"],
     ["neobrutal", "light", "blue"],
+    ["sketch", "light", "blue"],
   ]);
   expect(await getPreferenceRows()).toEqual(before);
 });
@@ -357,7 +359,7 @@ test("duplo clique em Salvar depois de trocar a identidade grava uma linha só (
   expect(rows[0].identity).toBe("precision");
 });
 
-test("/settings não rola na horizontal e as doze miniaturas ficam em linhas de três, nas 4 viewports (CA31; CA6 da SPEC-101, da SPEC-103, da SPEC-122, da #130, da #138, da #140 e da #154)", async ({
+test("/settings não rola na horizontal e as treze miniaturas ficam em linhas de três, nas 4 viewports (CA31; CA6 da SPEC-101, da SPEC-103, da SPEC-122, da #130, da #138, da #140, da #154 e da #164)", async ({
   page,
 }) => {
   for (const viewport of VIEWPORTS) {
@@ -375,7 +377,7 @@ test("/settings não rola na horizontal e as doze miniaturas ficam em linhas de 
         cut: el.scrollWidth > el.clientWidth,
       })),
     );
-    expect(rects).toHaveLength(12);
+    expect(rects).toHaveLength(13);
     for (const row of [
       rects.slice(0, 3),
       rects.slice(3, 6),
@@ -389,6 +391,7 @@ test("/settings não rola na horizontal e as doze miniaturas ficam em linhas de 
     expect(rects[3].rect.y).toBeGreaterThan(rects[0].rect.y);
     expect(rects[6].rect.y).toBeGreaterThan(rects[3].rect.y);
     expect(rects[9].rect.y).toBeGreaterThan(rects[6].rect.y);
+    expect(rects[12].rect.y).toBeGreaterThan(rects[9].rect.y);
     expect(rects.some((item) => item.cut)).toBe(false);
     // Nome e descrição cabem no cartão, sem vazar da borda.
     const overflowing = await page

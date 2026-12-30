@@ -71,6 +71,8 @@ const TYPICAL_STATES: [string, Partial<StoredPreferences>, boolean][] = [
   ["paisagem-cosmic", { identity: "cosmic" }, true], // #138
   ["paisagem-glass", { identity: "glass" }, true], // #140
   ["paisagem-neobrutal", { identity: "neobrutal" }, true], // #154
+  ["paisagem-caderno", { identity: "sketch" }, true], // #164
+  ["paisagem-caderno-quadro", { identity: "sketch-board" }, true], // #164
 ];
 
 for (const [state, preferences, rotate] of TYPICAL_STATES) {

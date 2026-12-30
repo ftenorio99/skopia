@@ -1,0 +1,406 @@
+/* Identidade Caderno (#164, ADR 0009): variáveis das peças do sketchbook-ui e arranjo das telas, nos três papéis. Só é
+   baixado com a identidade ativa (src/components/cabine-v2/kit.tsx). O src/components/sketch/sketch.test.tsx mede o
+   contraste das cores daqui. `^="sketch"` pega os dois códigos, `sketch` e `sketch-board`. */
+[data-identity^="sketch"] {
+  /* Item selecionado e botão principal: 24% da cor de ação sobre o cartão, com texto na cor normal. */
+  --sk-selected: color-mix(in srgb, var(--v2-accent) 24%, var(--v2-surface));
+}
+[data-identity^="sketch"].light {
+  --sk-sticky: oklch(0.9739 0.0682 102.2);
+  --sk-tape: oklch(0.9 0.035 105);
+  --sk-shade: oklch(0.285 0 0 / 0.14);
+  --sk-rule: oklch(0.93 0.02 220);
+  --sk-margin: oklch(0.84 0.09 10);
+  --sk-hole: oklch(0.7 0.01 90);
+  --sk-danger-fill: oklch(0.94 0.03 20);
+  --sk-ok: oklch(0.52 0.1 155);
+  --sk-warn: oklch(0.6 0.13 70);
+}
+[data-identity^="sketch"].dark {
+  --sk-sticky: oklch(0.31 0.045 95);
+  --sk-tape: oklch(0.45 0.03 95);
+  --sk-shade: oklch(0 0 0 / 0.4);
+  --sk-rule: oklch(0.31 0.02 230);
+  --sk-margin: oklch(0.42 0.08 15);
+  --sk-hole: oklch(0.5 0.01 85);
+  --sk-danger-fill: oklch(0.3 0.05 25);
+  --sk-ok: oklch(0.78 0.13 155);
+  --sk-warn: oklch(0.82 0.12 85);
+}
+[data-identity="sketch-board"].dark {
+  --sk-sticky: oklch(0.345 0.05 163);
+  --sk-tape: oklch(0.62 0.05 75);
+  --sk-shade: oklch(0 0 0 / 0.28);
+  --sk-rule: oklch(0.37 0.045 163);
+  --sk-margin: oklch(0.5 0.07 20);
+  --sk-hole: oklch(0.6 0.03 150);
+  --sk-danger-fill: oklch(0.33 0.05 20);
+  --sk-ok: oklch(0.84 0.13 150);
+  --sk-warn: oklch(0.88 0.1 95);
+}
+/* Largura do texto igual em qualquer sistema: ver o eva.css. */
+[data-identity^="sketch"] body {
+  text-rendering: geometricPrecision;
+}
+/* Com esta folha no lugar, o carrossel e as páginas aparecem (`eva-reveal` no globals.css). */
+[data-identity^="sketch"] main [aria-roledescription="carrossel"],
+html[data-identity^="sketch"] main:has(form) {
+  animation: none;
+}
+/* Nada se move atrás do modo noturno nem em painel fora de vista: os dois deixam a área `inert`. */
+[data-identity^="sketch"] [inert] :is(*, ::before, ::after) {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-identity^="sketch"] body :is(*, ::before, ::after) {
+    animation: none !important;
+    transition: none !important;
+  }
+  [data-identity^="sketch"] .sk-btn:active:not(:disabled) {
+    transform: rotate(-0.8deg);
+  }
+}
+
+/* ---- algarismos ---- */
+.sketch-digits {
+  display: inline-block;
+  font-family: var(--v2-font-display);
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+.sketch-digits [data-char] {
+  display: inline-block;
+  width: 0.47em;
+  text-align: center;
+}
+.sketch-digits [data-char]::before {
+  content: attr(data-char);
+}
+.sketch-digits [data-char=":"] {
+  width: 0.24em;
+}
+
+/* ---- trilho e cabeçalho ---- */
+[data-identity^="sketch"] [data-testid="nav-rail"] {
+  background: none;
+}
+/* Linha do caderno que separa o trilho, com o mesmo tremido do traço. É `fixed` para não rolar com os itens. */
+[data-identity^="sketch"] [data-testid="nav-rail"]::after {
+  position: fixed;
+  right: 0;
+  bottom: calc(env(safe-area-inset-bottom) + 42px);
+  left: 0;
+  height: 4px;
+  background: var(--v2-border);
+  content: "";
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 4' preserveAspectRatio='none'%3E%3Cpath d='M0 2C16 3.2 32 .9 50 2S84 3.2 100 1.8' fill='none' stroke='%23000' stroke-width='2' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E")
+    0 0 / 100% 100%;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 4' preserveAspectRatio='none'%3E%3Cpath d='M0 2C16 3.2 32 .9 50 2S84 3.2 100 1.8' fill='none' stroke='%23000' stroke-width='2' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E")
+    0 0 / 100% 100%;
+  pointer-events: none;
+}
+@media (width >= 600px) {
+  [data-identity^="sketch"] [data-testid="nav-rail"]::after {
+    top: 0;
+    right: auto;
+    bottom: 0;
+    left: calc(env(safe-area-inset-left) + 53px);
+    width: 4px;
+    height: auto;
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 100' preserveAspectRatio='none'%3E%3Cpath d='M2 0C3.2 16 .9 32 2 50S3.2 84 1.8 100' fill='none' stroke='%23000' stroke-width='2' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 100' preserveAspectRatio='none'%3E%3Cpath d='M2 0C3.2 16 .9 32 2 50S3.2 84 1.8 100' fill='none' stroke='%23000' stroke-width='2' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
+  }
+}
+[data-identity^="sketch"] [data-panel] {
+  background: none;
+  color: var(--v2-foreground);
+  isolation: isolate;
+  outline-offset: -3px;
+}
+/* Item atual: o contorno das abas do kit (SketchRailFrame). Os selos trocam para a cor do texto dele. */
+[data-identity^="sketch"] [data-panel][aria-current="true"] {
+  --sk-fill: var(--sk-selected);
+  --v2-accent: var(--v2-foreground);
+}
+[data-identity^="sketch"] [data-panel] > .sk-outline {
+  top: 2px;
+  left: 1px;
+  width: 42px;
+  height: 40px;
+}
+[data-identity^="sketch"] [data-testid="rail-current-bar"] {
+  display: none;
+}
+[data-identity^="sketch"] [data-testid="shell-brand"] {
+  align-items: center;
+}
+[data-identity^="sketch"] [data-testid="shell-brand"] > :nth-child(3) {
+  padding-inline: 2px 6px;
+  font: 700 28px/36px var(--v2-font-display);
+}
+.sketch-status {
+  display: flex;
+  align-items: center;
+  color: var(--v2-foreground);
+  font-size: 12px;
+  gap: 6px;
+  line-height: 16px;
+}
+.sketch-status::before {
+  width: 9px;
+  height: 9px;
+  flex: none;
+  border-radius: 99px;
+  background: var(--v2-muted);
+  content: "";
+}
+.sketch-status[data-tone="ok"]::before {
+  background: var(--sk-ok);
+}
+.sketch-status[data-tone="warn"]::before {
+  background: var(--sk-warn);
+}
+.sketch-status[data-tone="danger"]::before {
+  background: var(--v2-danger);
+}
+
+/* ---- Hoje ---- */
+.sketch-time {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+}
+.sketch-hero {
+  align-items: center;
+  justify-content: center;
+  padding: 14px 12px 12px;
+  container-type: inline-size;
+}
+.sketch-clock {
+  display: block;
+  /* A letra inclinada pesa para a direita. */
+  padding-right: 0.09em;
+  font-size: min(40cqw, 38cqh, 230px);
+  line-height: 1;
+}
+.sketch-date {
+  margin-top: 2px;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+.sketch-date::first-letter {
+  text-transform: uppercase;
+}
+.sketch-clocks {
+  display: grid;
+  gap: 10px;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+}
+.sketch-tile {
+  padding: 6px 14px;
+}
+.sketch-tile-label {
+  overflow: hidden;
+  color: var(--v2-muted);
+  font-size: 12px;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sketch-tile-value {
+  font: 700 28px/26px var(--v2-font-display);
+}
+.sketch-clocks .sketch-tile-value {
+  margin-left: -3px;
+}
+.sketch-clocks:is([data-count="3"], [data-count="4"]) {
+  gap: 8px;
+}
+.sketch-clocks:is([data-count="3"], [data-count="4"]) .sketch-tile {
+  padding-inline: 8px;
+}
+.sketch-clocks:is([data-count="3"], [data-count="4"]) .sketch-tile-value {
+  font-size: 24px;
+}
+.sketch-weather {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+}
+.sketch-weather > svg:not(.sk-outline) {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  color: var(--v2-accent);
+}
+.sketch-weather-now {
+  min-width: 0;
+  flex: 1;
+}
+.sketch-weather-range {
+  flex: none;
+  color: var(--v2-muted);
+  font-size: 13px;
+  line-height: 18px;
+  text-align: right;
+}
+.sketch-weather-range [data-tone="warn"] {
+  color: var(--v2-foreground);
+  font-weight: 600;
+}
+.sketch-weather-range [data-tone="danger"] {
+  color: var(--v2-danger);
+  font-weight: 600;
+}
+/* Clima sem local ou indisponível. */
+.sketch-time > div:not(.sk-card) {
+  height: auto;
+  min-height: 48px;
+  padding-inline: 14px;
+  border: 2px solid var(--v2-border);
+  border-radius: var(--v2-radius-card);
+  background: var(--v2-surface);
+}
+.sketch-block {
+  gap: 4px;
+}
+.sketch-block-head {
+  display: flex;
+  min-height: 24px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.sketch-block-loading {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+}
+.sketch-event-alarm {
+  position: absolute;
+  z-index: 1;
+  padding: 10px 22px;
+  inset: 0;
+}
+/* Os cantos do Toast são mais redondos que os do cartão, que some atrás dele. */
+.sk-card:has(> .sketch-event-alarm) > .sk-outline {
+  visibility: hidden;
+}
+.sketch-event-alarm > p {
+  overflow: hidden;
+  font-size: 15px;
+  line-height: 22px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sketch-event-alarm > p:first-of-type {
+  font: 700 22px/28px var(--v2-font-display);
+}
+
+/* ---- Produtividade ---- */
+.sketch-prod {
+  display: grid;
+  width: 100%;
+  max-width: 56rem;
+  height: 100%;
+  max-height: 26rem;
+  min-height: 0;
+  margin-inline: auto;
+  grid-template-areas: "dial tabs" "dial body" "dial foot";
+  grid-template-columns: minmax(0, 1fr) clamp(18rem, 47%, 24rem);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 8px 16px;
+}
+.sketch-prod-tabs {
+  z-index: 10;
+  grid-area: tabs;
+}
+.sketch-prod-panel {
+  display: grid;
+  min-height: 0;
+  outline: none;
+  grid-column: 1 / -1;
+  grid-row: 1 / -1;
+  grid-template-columns: subgrid;
+  grid-template-rows: subgrid;
+}
+.sketch-prod [data-testid="productivity-body"] {
+  padding-inline: 0;
+}
+.sketch-prod [data-testid="productivity-body"] > .flex:has(> .sk-btn) {
+  gap: 12px;
+}
+/* A linha de baixo das opções ("25 min") volta para a fonte do corpo. */
+.sketch-prod .sk-option > .font-mono {
+  color: inherit;
+  font: 400 12px/15px var(--font-atkinson-next);
+}
+.sketch-dial {
+  min-height: 0;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 20px;
+  container-type: size;
+  gap: clamp(6px, 3cqh, 16px);
+  grid-area: dial;
+  text-align: center;
+}
+.sketch-dial > p:first-of-type {
+  color: var(--v2-foreground);
+  font: 700 24px/26px var(--v2-font-display);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.sketch-dial > .sketch-dial-clock {
+  padding-right: 0.09em;
+  font-size: min(37cqw, 38cqh, 170px);
+  line-height: 1;
+}
+.sketch-dial > .sketch-dial-clock[data-long="true"] {
+  font-size: min(31cqw, 38cqh, 150px);
+}
+.sketch-dial > .sk-progress {
+  max-width: 380px;
+  flex: none;
+}
+/* As sessões em cima do texto. */
+.sketch-dial div:has(> .sketch-sessions) {
+  flex-direction: column;
+  gap: 4px;
+}
+.sketch-dial .sketch-sessions + span {
+  font-family: inherit;
+  font-size: 13px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.sketch-sessions {
+  display: flex;
+  gap: 10px;
+}
+.sketch-loader {
+  width: min(100%, 18rem);
+  align-items: center;
+  gap: 14px;
+}
+.sk-modal > .sk-checkbox {
+  width: 56px;
+  height: 56px;
+}
+@media (orientation: portrait) {
+  .sketch-prod {
+    max-height: 40rem;
+    grid-template-areas: "tabs" "dial" "body" "foot";
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    row-gap: 12px;
+  }
+}

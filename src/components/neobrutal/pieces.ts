@@ -10,6 +10,10 @@ export {
 export { NeobrutalDigits as NightDigits } from "./digits";
 export { NeobrutalAttentionIcon as AttentionIcon, NeobrutalTaskCheck as TaskCheck } from "./panels";
 export {
+  NeobrutalForecastChart as ForecastChart,
+  NeobrutalWindyBackdrop as WindyBackdrop,
+} from "./panels-media";
+export {
   NeobrutalCommandButton as CommandButton,
   NeobrutalDial as Dial,
   NeobrutalLoader as Loader,

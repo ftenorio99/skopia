@@ -144,10 +144,10 @@ async function expectProtagonist(page: Page, label: string) {
     for (const element of root.querySelectorAll("*")) {
       // A moldura e o contêiner do mapa envolvem o próprio iframe.
       if (element.querySelector("iframe")) continue;
-      // As curvas de nível da `eva`, os terminais da `scifi` e da `cosmic` e o Skeleton da `glass` ficam atrás do mapa (#126, #134, #143, #150).
+      // As curvas de nível da `eva`, os terminais da `scifi` e da `cosmic` e os Skeletons da `glass` e da `neobrutal` ficam atrás do mapa (#126, #134, #143, #150, #158).
       if (
         element.closest(
-          '[data-testid="eva-contours"], [data-testid$="-terminal"], [data-testid="glass-windy"]',
+          '[data-testid="eva-contours"], [data-testid$="-terminal"], [data-testid="glass-windy"], [data-testid="neobrutal-windy"]',
         )
       )
         continue;
@@ -171,11 +171,11 @@ async function expectNothingOverMap(page: Page, label: string) {
     const map = frame.getBoundingClientRect();
     const overlapping = [...root.querySelectorAll("*")]
       .filter((element) => element !== frame && !element.contains(frame))
-      // As curvas de nível da `eva`, os terminais da `scifi` e da `cosmic` e o Skeleton da `glass` ficam atrás do mapa (#126, #134, #143, #150): os pontos abaixo confirmam.
+      // As curvas de nível da `eva`, os terminais da `scifi` e da `cosmic` e os Skeletons da `glass` e da `neobrutal` ficam atrás do mapa (#126, #134, #143, #150, #158): os pontos abaixo confirmam.
       .filter(
         (element) =>
           !element.closest(
-            '[data-testid="eva-contours"], [data-testid$="-terminal"], [data-testid="glass-windy"]',
+            '[data-testid="eva-contours"], [data-testid$="-terminal"], [data-testid="glass-windy"], [data-testid="neobrutal-windy"]',
           ),
       )
       .filter((element) => {
@@ -485,7 +485,8 @@ test("expressão por identidade e mesma árvore de acessibilidade (CA8)", async 
         expect(
           await frame.evaluate((element) => getComputedStyle(element, "::before").clipPath),
         ).toContain("polygon");
-      } else expect(frameStyle.border).toBe("1px");
+        // Na `neobrutal`, o contorno de 2 px do kit (#158).
+      } else expect(frameStyle.border).toBe(identity === "neobrutal" ? "2px" : "1px");
       // Cockpit e as identidades da SPEC-101: o raio da moldura vem do token da identidade.
       expect(frameStyle.radius).toBe(parseFloat(PALETTES[identity].dark["radius-card"]));
       for (const corner of await corners.all()) await expect(corner).toBeHidden();

@@ -355,7 +355,11 @@ for (const identity of IDENTITIES) {
           .getByTestId("weather-segment")
           .evaluate((element) => getComputedStyle(element).backgroundColor);
         expect(background).toBe(
-          await tokenColor(row.getByTestId("weather-segment"), "--v2-accent"),
+          // Na `neobrutal`, o preenchimento é a cor viva do kit (#154, #158).
+          await tokenColor(
+            row.getByTestId("weather-segment"),
+            identity === "neobrutal" ? "--main" : "--v2-accent",
+          ),
         );
       }
       await expect(panel(page).getByTestId("weather-marker")).toHaveCount(1);

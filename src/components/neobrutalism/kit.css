@@ -350,3 +350,20 @@
 .nb-item-media > svg {
   width: 18px;
 }
+
+/* ---- gráfico de barras ---- */
+.nb-chart {
+  display: flex;
+  align-items: end;
+  border-bottom: 2px solid var(--nb-border);
+  gap: 6px;
+}
+.nb-chart > span {
+  flex: 1;
+  border: 2px solid var(--nb-border);
+  border-bottom: 0;
+  background: var(--v2-control);
+}
+.nb-chart > [data-max] {
+  background: var(--main);
+}

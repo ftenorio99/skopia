@@ -1,0 +1,301 @@
+/* Configurações, login e diálogos do Spotify na identidade Glass (#152): Card, Segmented Control, Checkbox,
+   Switch, Input, Button, Badge e Modal do kit sobre os controles nativos, para o formulário, os nomes e o foco
+   serem os mesmos das outras identidades. `html` na frente porque as miniaturas de Configurações também levam
+   `data-identity`. */
+
+/* As luzes do layout raiz aparecem atrás destas telas. */
+html[data-identity="glass"] main:has(form) {
+  background: none;
+}
+
+/* ---- texto ---- */
+html[data-identity="glass"] main:has(form) :is(h1, section h2, form > fieldset > legend),
+html[data-identity="glass"] dialog h2 {
+  color: var(--v2-foreground);
+  font-family: var(--v2-font-display);
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+html[data-identity="glass"] main form > fieldset > legend {
+  font-size: 16px;
+  line-height: 22px;
+}
+html[data-identity="glass"]
+  main
+  form
+  :is(label[for], fieldset fieldset > legend, span[class~="uppercase"][class~="text-v2-muted"]) {
+  color: var(--v2-muted);
+  font: 600 13px/18px var(--v2-font-display);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* ---- Card: um por seção, e o do login ---- */
+html[data-identity="glass"] main form > fieldset,
+html[data-identity="glass"] main:has(form) section,
+html[data-identity="glass"] main form[action="/login"] {
+  min-width: 0;
+  border: 1px solid var(--card-border);
+  border-top-color: var(--card-shine);
+  border-radius: var(--v2-radius-card);
+  background: var(--card-medium-bg);
+  box-shadow: var(--glow-neutral);
+}
+html[data-identity="glass"] main form > fieldset,
+html[data-identity="glass"] main:has(form) section {
+  padding: 14px;
+}
+/* Flutuante, a legenda sai do meio da borda e vira o título do cartão. */
+html[data-identity="glass"] main form > fieldset > legend {
+  float: left;
+  width: 100%;
+  margin-bottom: 12px;
+  padding: 0;
+}
+html[data-identity="glass"] main form > fieldset > legend ~ * {
+  clear: both;
+}
+html[data-identity="glass"] main form > fieldset > div[class~="rounded-v2-card"] {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+html[data-identity="glass"]
+  main
+  form
+  > fieldset
+  :is(ol > li, div > div[class~="rounded-v2-card"], label[data-testid]) {
+  border-color: var(--card-border);
+  background: var(--v2-control);
+}
+html[data-identity="glass"] main form > fieldset label[data-testid]:has(:checked) {
+  border-color: var(--v2-accent);
+  box-shadow: var(--glow-primary);
+}
+/* Nome do painel numa linha só dele: os quatro controles cabem juntos na de baixo. */
+html[data-identity="glass"] main form ol > li > span {
+  flex-basis: 100%;
+}
+html[data-identity="glass"] main form ol > li {
+  gap: 6px;
+  padding-inline: 8px;
+}
+html[data-identity="glass"] main form ol > li :is(label, button) {
+  gap: 8px;
+  padding-inline: 8px;
+}
+/* No retrato, os quatro ficam em duas linhas de dois. */
+@media (orientation: portrait) {
+  html[data-identity="glass"] main form ol > li :is(label, button) {
+    flex: 1 1 40%;
+  }
+}
+/* A resposta do Salvar também fica sobre vidro, por causa da cor de erro. */
+html[data-identity="glass"] main form:not([action="/login"]) > p {
+  padding: 10px 14px;
+  border: 1px solid var(--card-border);
+  border-radius: var(--v2-radius-control);
+  background: var(--card-medium-bg);
+}
+
+/* ---- Checkbox, e a escolha única no mesmo desenho, redonda ---- */
+html[data-identity="glass"] main form label:has(> input:not(.sr-only)) {
+  background: none;
+}
+html[data-identity="glass"] main form input:is([type="radio"], [type="checkbox"]):not(.sr-only) {
+  position: relative;
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  margin: 0;
+  border: 2px solid var(--v2-muted);
+  border-radius: 6px;
+  outline: none;
+  appearance: none;
+  background: var(--v2-control);
+  cursor: inherit;
+}
+html[data-identity="glass"] main form input[type="radio"]:not(.sr-only) {
+  border-radius: 99px;
+}
+html[data-identity="glass"]
+  main
+  form
+  input:is([type="radio"], [type="checkbox"]):not(.sr-only):checked {
+  border-color: transparent;
+  background: linear-gradient(135deg, var(--btn-from), var(--btn-to)) border-box;
+}
+html[data-identity="glass"] main form input[type="radio"]:not(.sr-only):checked::after {
+  position: absolute;
+  border-radius: 99px;
+  background: var(--btn-text);
+  content: "";
+  inset: 4px;
+}
+html[data-identity="glass"] main form ul input[type="checkbox"]:checked::after {
+  position: absolute;
+  top: 1px;
+  left: 5px;
+  width: 6px;
+  height: 11px;
+  border: solid var(--btn-text);
+  border-width: 0 2px 2px 0;
+  content: "";
+  transform: rotate(45deg);
+}
+
+/* ---- Switch: fora da lista de repositórios, a caixa liga e desliga algo ---- */
+html[data-identity="glass"] main form input[type="checkbox"]:not(.sr-only, ul input) {
+  width: 44px;
+  height: 24px;
+  border: 1px solid var(--v2-muted);
+  border-radius: 99px;
+}
+html[data-identity="glass"] main form input[type="checkbox"]:not(.sr-only, ul input)::after {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 99px;
+  background: var(--v2-muted);
+  content: "";
+  transition: transform 0.3s;
+}
+html[data-identity="glass"] main form input[type="checkbox"]:not(.sr-only, ul input):checked {
+  border-color: transparent;
+  box-shadow: var(--glow-primary);
+}
+html[data-identity="glass"]
+  main
+  form
+  input[type="checkbox"]:not(.sr-only, ul input):checked::after {
+  background: var(--btn-text);
+  transform: translateX(20px);
+}
+
+/* ---- Segmented Control: tema e alertas ---- */
+html[data-identity="glass"]
+  main
+  form
+  div:has(> label > input:is([name="theme"], [name="productivityAlertMode"])) {
+  padding: 3px;
+  border: 1px solid var(--card-border);
+  border-radius: 17px;
+  background: var(--v2-control);
+  gap: 3px;
+}
+html[data-identity="glass"]
+  main
+  form
+  label:has(> input:is([name="theme"], [name="productivityAlertMode"])) {
+  position: relative;
+  flex: 1 1 auto;
+  justify-content: center;
+  color: var(--v2-muted);
+  font: 600 14px/20px var(--v2-font-display);
+  text-align: center;
+}
+html[data-identity="glass"]
+  main
+  form
+  label:has(> input:is([name="theme"], [name="productivityAlertMode"]):checked) {
+  background: var(--v2-control);
+  box-shadow: inset 0 0 0 1px var(--v2-accent);
+  color: var(--v2-foreground);
+}
+html[data-identity="glass"]
+  main
+  form
+  input:is([name="theme"], [name="productivityAlertMode"]):not(.sr-only) {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  opacity: 0;
+}
+
+/* ---- Input e Textarea: 16 px para o Safari não dar zoom no foco ---- */
+html[data-identity="glass"]
+  main
+  form
+  :is(input:not([type="radio"], [type="checkbox"], [type="hidden"]), textarea) {
+  border: 1px solid var(--card-border);
+  border-radius: 10px;
+  background: var(--v2-control);
+  color: var(--v2-foreground);
+  font-size: 16px;
+}
+html[data-identity="glass"] main form input[aria-invalid="true"] {
+  border-color: var(--v2-danger);
+}
+
+/* ---- Button ---- */
+html[data-identity="glass"]
+  :is(main:has(form), dialog)
+  :is(button, a[class~="min-h-11"][class*="rounded-v2-control"]) {
+  border: 1px solid var(--card-border);
+  border-radius: var(--v2-radius-control);
+  background: linear-gradient(var(--v2-control), var(--v2-control)), var(--card-medium-bg);
+  color: var(--v2-foreground);
+  font: 600 14px/20px var(--v2-font-display);
+}
+html[data-identity="glass"]
+  :is(main:has(form), dialog)
+  :is(button, a[class~="min-h-11"])[class~="bg-v2-accent"] {
+  border-color: transparent;
+  background: linear-gradient(135deg, var(--btn-from), var(--btn-to)) border-box var(--v2-accent);
+  color: var(--btn-text);
+}
+html[data-identity="glass"]
+  :is(main:has(form), dialog)
+  [class~="bg-v2-accent"][class~="min-h-11"]:not(:disabled) {
+  box-shadow: var(--glow-primary);
+}
+html[data-identity="glass"] main:has(form) button[class*="v2-danger"] {
+  border-color: var(--v2-danger);
+  color: var(--v2-danger);
+}
+
+/* ---- Modal: as listas do Spotify, sem movimento, como nas outras identidades ---- */
+/* Sem o efeito, o vidro fica opaco, e o texto continua legível. */
+html[data-identity="glass"] dialog {
+  border: 1px solid var(--card-border);
+  border-top-color: var(--card-shine);
+  border-radius: 24px;
+  background: var(--alert-bg);
+  box-shadow: var(--glow-neutral);
+}
+@supports ((-webkit-backdrop-filter: blur(24px)) or (backdrop-filter: blur(24px))) {
+  html[data-identity="glass"] dialog {
+    background: var(--modal-bg);
+    -webkit-backdrop-filter: blur(24px);
+    backdrop-filter: blur(24px);
+  }
+}
+/* As cores vão por extenso: no Safari do iPhone 8, o `::backdrop` não herda variáveis. */
+html[data-identity="glass"].dark dialog::backdrop {
+  background: oklch(0 0 0 / 0.45);
+}
+html[data-identity="glass"].light dialog::backdrop {
+  background: oklch(0.279 0.041 260 / 0.3);
+}
+html[data-identity="glass"] dialog > header {
+  padding-inline: 20px 16px;
+}
+html[data-identity="glass"] dialog li {
+  padding-block: 4px;
+}
+/* O nome da playlist é um link de texto, não um botão. */
+html[data-identity="glass"] dialog li > a[class~="min-h-11"] {
+  font-size: 16px;
+  text-decoration-color: var(--v2-accent);
+}
+/* "Ativo" no desenho do Badge. */
+html[data-identity="glass"] dialog li span[class~="text-v2-accent"] {
+  padding: 2px 9px;
+  border-radius: 99px;
+  background: var(--v2-control);
+  font: 600 12px/16px var(--v2-font-display);
+}

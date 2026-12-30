@@ -1,6 +1,6 @@
 /* Clima, Spotify e Mapa Windy na identidade Glass (#150). Como em panels.css, os elementos são os das outras
-   identidades, achados pelos `data-testid` das telas, e o que tem cor de destaque ou de erro fica sobre vidro. Nada se move aqui, nem na
-   entrada: as suítes desses painéis exigem isso de toda identidade. */
+   identidades, achados pelos `data-testid` das telas, e o que tem cor de destaque ou de erro fica sobre
+   vidro. Nada se move aqui, nem na entrada: as suítes desses painéis exigem isso de toda identidade. */
 
 /* ---- Card ---- */
 [data-identity="glass"]

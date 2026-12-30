@@ -848,10 +848,12 @@ Identidade feita com os componentes do [shadcn-glass-ui](https://artyhoo.github.
 | Clima | Sparkline decorativa com as máximas dos 5 dias (`GlassForecastChart`), com a base na menor mínima; barras de amplitude com o degradê da Rainbow Progress, do frio ao quente. A Recharts, que o kit usa, ficou fora pelo peso |
 | Spotify | Progress no tempo e no volume; Button nos controles; "Tocando" como Badge com ponto; capa inteira numa moldura de vidro. O Slider ficou fora, porque o volume muda por botões |
 | Mapa Windy | moldura em cartão; Skeleton até o mapa chegar (`GlassWindyBackdrop`) |
-| Configurações e login, ainda sem peças | uma folha de vidro só atrás do conteúdo |
+| Configurações | um Card por seção; Segmented Control no tema e nos alertas; Switch, Checkbox, Input e Button sobre os controles nativos (`forms.css`). O Select ficou fora: não há lista de escolha única |
+| Login | cartão de vidro com Input e Button; borda do campo na cor de erro quando falha |
+| Playlists e Dispositivos | Modal com desfoque real do painel atrás, sem movimento; "Ativo" como Badge. O Sheet ficou fora, porque entra deslizando pela lateral |
 
 - **Regra de cor:** direto sobre o fundo de luzes, só texto principal e secundário. Destaque, erro e cor de ação escolhida ficam sempre sobre vidro, onde passam 4,5:1.
-- **Desfoque:** nenhum cartão, trilho ou cabeçalho usa `backdrop-filter`: sobre o fundo de luzes, a diferença medida foi de 2 em 255. Só o aviso de conclusão usa, numa camada, e sem o efeito ele fica quase opaco.
+- **Desfoque:** nenhum cartão, trilho ou cabeçalho usa `backdrop-filter`: sobre o fundo de luzes, a diferença medida foi de 2 em 255. Só o aviso de conclusão e os diálogos do Spotify usam, numa camada, e sem o efeito eles ficam opacos.
 - **Cor de ação:** com uma cor escolhida em Configurações, o botão principal, o item do trilho e o anel a seguem.
 
 | Movimento | Efeito | Para |
@@ -903,3 +905,4 @@ Identidade feita com os componentes do [shadcn-glass-ui](https://artyhoo.github.
 - 2026-12-29: identidade Glass, com componentes do shadcn-glass-ui no fundo, no trilho, no cabeçalho, no Hoje e na Produtividade (issue #140, ADR 0009).
 - 2026-12-29: Glass na Agenda, nas Tarefas e na Central de Atenção: Checkbox, ícones da Notification e cartões de vidro no lugar da folha única (issue #148).
 - 2026-12-29: Glass no Clima, no Spotify e no Mapa Windy: Sparkline, Progress e Skeleton na espera do mapa (issue #150).
+- 2026-12-30: Glass nas Configurações, no login e nos diálogos do Spotify, a última etapa: Card, Segmented Control, Switch, Checkbox, Input, Button e Modal (issue #152).

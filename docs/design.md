@@ -951,8 +951,11 @@ Em Configurações há um cartão só, "Caderno", e com ele marcado o grupo Tema
 | Clima | "agora" no Card adesivo com fita; previsão em Card, com a amplitude no Progress com rabisco e hoje no contorno das abas. O kit não tem gráfico |
 | Spotify | capa inteira numa moldura de papel, sem nada por cima; Progress com rabisco no tempo e no volume; controles no círculo do Avatar; "Tocando" em Badge |
 | Mapa Windy | moldura de papel; ampulheta do Spinner até o mapa chegar (`SketchWindyBackdrop`) |
+| Configurações | um Card por seção; Tabs no papel e nos alertas; Switch (sem o deslize), Checkbox, Radio, Input e Button sobre os controles nativos (`forms.css`); Divider entre os painéis |
+| Login | Card adesivo com fita, Input e Button; contorno do campo na cor de erro quando falha |
+| Playlists e Dispositivos | Modal sem a entrada quicando; Divider entre as linhas; "Ativo" em Badge |
 
-Configurações e login usam os tokens, o fundo, o trilho e o cabeçalho da identidade, com os componentes da Cabine, até as próximas etapas.
+O contorno dos campos de texto é a imagem de fundo deles, porque um `input` não aceita pseudo-elemento: as cores vão por extenso em `forms.css`, e um teste as compara com a paleta.
 
 - **Letra manuscrita:** Caveat 700 só em relógio, números grandes, títulos, abas e botões, com 18 px ou mais.
 - **Item selecionado e botão principal:** 24% da cor de ação sobre o cartão, com o texto na cor normal. No Quadro de escola, o azul e o violeta não chegam a 4,5:1 sobre o controle nem sobre o adesivo: ali o texto usa a cor normal.
@@ -1016,3 +1019,4 @@ Configurações e login usam os tokens, o fundo, o trilho e o cabeçalho da iden
 - 2026-12-30: identidade Caderno, com componentes do sketchbook-ui no trilho, no cabeçalho, no Hoje e na Produtividade, em três papéis: branco, grafite e quadro de escola (issue #164, ADR 0009).
 - 2026-12-30: Caderno na Agenda, nas Tarefas e na Central de Atenção: DatePicker, Checkbox, Avatar e Divider, com botões e etiquetas do kit (issue #166).
 - 2026-12-30: Caderno no Clima, no Spotify e no Mapa Windy: Card adesivo, Progress com rabisco, controles desenhados e ampulheta na espera do mapa (issue #168).
+- 2026-12-30: Caderno nas Configurações, no login e nos diálogos do Spotify, a última etapa: Card, Tabs, Switch, Checkbox, Radio, Input, Button e Modal (issue #170).

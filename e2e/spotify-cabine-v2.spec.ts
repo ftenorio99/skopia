@@ -459,10 +459,14 @@ for (const identity of IDENTITIES) {
             dialog.getByRole("button", { name: /^(Tocar|Transferir)/ }).first(),
           ).toBeVisible();
           // Na `glass` o fundo é o vidro do Modal do kit (#152).
-          // Na `sketch` o diálogo ainda é o da Cabine, sem as máscaras dos botões (#168).
-          const sketch = identity.startsWith("sketch");
-          const token = { cosmic: "--v2-surface", glass: "--modal-bg" }[identity as string];
-          expect(await fillOf(dialog, sketch ? "" : identity)).toBe(
+          // Na `sketch` é o papel do Modal do kit, recortado pela máscara (#170).
+          const token = {
+            cosmic: "--v2-surface",
+            glass: "--modal-bg",
+            sketch: "--v2-surface",
+            "sketch-board": "--v2-surface",
+          }[identity as string];
+          expect(await fillOf(dialog, identity)).toBe(
             await tokenColor(dialog, token ?? "--v2-canvas"),
           );
           const box = await boxOf(dialog, "diálogo");

@@ -15,6 +15,8 @@ import { useNightModeActive } from "@/components/night-mode/use-night-mode";
 import { ProductivityAlertObserver } from "@/components/productivity/productivity-alert-observer";
 import { PanelScope } from "@/components/runtime/panel-scope";
 import { RefreshRuntimeProvider } from "@/components/runtime/refresh-runtime-provider";
+import { useKeepScreenOn } from "@/components/wake-lock/use-keep-screen-on";
+import { useScreenWakeLock } from "@/components/wake-lock/use-screen-wake-lock";
 import {
   DEFAULT_IDENTITY,
   DEFAULT_THEME,
@@ -76,6 +78,8 @@ export function PanelDeck({
 }: PanelDeckProps) {
   const [index, setIndex] = useState(() => clampIndex(initialIndex, panels.length));
   const { active, now } = useNightModeActive(nightMode);
+  // No horário do modo noturno, a tela pode apagar (#161).
+  useScreenWakeLock(useKeepScreenOn() && !active);
   const productivityIndex = panels.findIndex((panel) => panel.id === "productivity");
   const isProductivityActive = panels[index]?.id === "productivity";
 

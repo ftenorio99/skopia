@@ -307,13 +307,15 @@ test("um userId de outro usuário no formulário é ignorado (CA28)", async ({ p
   const otherId = await createOtherUser();
   await page.goto("/settings");
   await chooseIdentity(page, "ambient");
-  await page.locator("form").evaluate((form, id) => {
-    const input = document.createElement("input");
-    input.type = "hidden";
-    input.name = "userId";
-    input.value = id;
-    form.append(input);
-  }, otherId);
+  await page
+    .locator("form", { has: page.getByRole("button", { name: "Salvar" }) })
+    .evaluate((form, id) => {
+      const input = document.createElement("input");
+      input.type = "hidden";
+      input.name = "userId";
+      input.value = id;
+      form.append(input);
+    }, otherId);
   await page.getByRole("button", { name: "Salvar" }).click();
   await expect(saved(page)).toBeVisible();
 

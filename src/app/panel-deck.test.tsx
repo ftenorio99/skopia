@@ -227,4 +227,43 @@ describe("PanelDeck", () => {
     fireEvent.keyDown(window, { key: "ArrowRight" });
     expect(current()).toEqual(["1 de 2: Um"]);
   });
+
+  it("a tela acesa solta no início do horário noturno e volta no fim (#161, CA2, CA6)", async () => {
+    const release = vi.fn(async () => {});
+    const request = vi.fn(async () =>
+      Object.assign(new EventTarget(), { released: false, release }),
+    );
+    Object.defineProperty(navigator, "wakeLock", { configurable: true, value: { request } });
+    const deck = (
+      <PanelDeck
+        userId="A"
+        panels={panels}
+        nightMode={{ enabled: true, start: "22:00", end: "06:00" }}
+      />
+    );
+    try {
+      vi.setSystemTime(new Date(2026, 0, 15, 21, 59, 0));
+      const off = render(deck);
+      await act(async () => vi.advanceTimersByTimeAsync(0));
+      expect(request).not.toHaveBeenCalled();
+      off.unmount();
+
+      storage.setItem("skopia:keep-screen-on", "1");
+      render(deck);
+      await act(async () => vi.advanceTimersByTimeAsync(0));
+      expect(request).toHaveBeenCalledTimes(1);
+      expect(release).not.toHaveBeenCalled();
+
+      await act(async () => vi.advanceTimersByTimeAsync(60_000));
+      expect(screen.getByRole("region", { name: "Modo noturno" })).toBeTruthy();
+      expect(release).toHaveBeenCalledTimes(1);
+      await act(async () => vi.advanceTimersByTimeAsync(10 * 60_000));
+      expect(request).toHaveBeenCalledTimes(1);
+
+      await act(async () => vi.advanceTimersByTimeAsync(8 * 3_600_000));
+      expect(request).toHaveBeenCalledTimes(2);
+    } finally {
+      Reflect.deleteProperty(navigator, "wakeLock");
+    }
+  });
 });

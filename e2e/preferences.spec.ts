@@ -290,13 +290,15 @@ test("painéis inválidos no salvar não gravam e mostram o motivo (CA12)", asyn
   );
 
   await page.getByRole("checkbox", { name: "Hoje visível" }).check();
-  await page.locator("form").evaluate((form) => {
-    const extra = document.createElement("input");
-    extra.type = "hidden";
-    extra.name = "order";
-    extra.value = "today";
-    form.append(extra);
-  });
+  await page
+    .locator("form", { has: page.getByRole("button", { name: "Salvar" }) })
+    .evaluate((form) => {
+      const extra = document.createElement("input");
+      extra.type = "hidden";
+      extra.name = "order";
+      extra.value = "today";
+      form.append(extra);
+    });
   await page.getByRole("button", { name: "Salvar" }).click();
   await expect(error).toHaveText("Não foi possível salvar: a ordem dos painéis é inválida.");
 

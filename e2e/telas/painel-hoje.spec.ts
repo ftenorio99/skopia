@@ -126,6 +126,9 @@ const TYPICAL_STATES: [string, StoredPreferences, boolean][] = [
   ["glass", { identity: "glass" }, false],
   ["tema-claro-glass", { theme: "light", identity: "glass" }, false],
   ["paisagem-glass", { identity: "glass" }, true],
+  ["neobrutal", { identity: "neobrutal" }, false],
+  ["tema-claro-neobrutal", { theme: "light", identity: "neobrutal" }, false],
+  ["paisagem-neobrutal", { identity: "neobrutal" }, true],
 ];
 
 for (const [state, preferences, rotate] of TYPICAL_STATES) {

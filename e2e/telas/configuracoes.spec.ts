@@ -289,7 +289,7 @@ test("configuracoes central erro-validacao", async ({ page }, testInfo) => {
   });
 });
 
-// SPEC-101, SPEC-103, SPEC-122, #130, #138 e #140: o seletor com as onze identidades, marcada cada uma das novas, nos dois
+// SPEC-101, SPEC-103, SPEC-122, #130, #138, #140 e #154: o seletor com as doze identidades, marcada cada uma das novas, nos dois
 // temas, em 667 × 375 (o iPhone 8 deitado) no computador.
 for (const identity of [
   "relay",
@@ -300,6 +300,7 @@ for (const identity of [
   "scifi",
   "cosmic",
   "glass",
+  "neobrutal",
 ] as const) {
   for (const theme of ["dark", "light"] as const) {
     test(`configuracoes ${identity}-${theme}`, async ({ page }, testInfo) => {

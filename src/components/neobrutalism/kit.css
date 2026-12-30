@@ -1,0 +1,313 @@
+/* Copiado do neobrutalism-components (https://github.com/ekmas/neobrutalism-components, commit d9bc689): classes de cada
+   componente e animações de `src/styling/globals.css`, sob a MIT (LICENSE.txt, nesta pasta). Mudanças do Skopia:
+   classes `nb-*` no lugar das utilitárias, para o CSS só baixar com a identidade; a estrela dá a volta em 8 s, e não em
+   180 s; medidas para 667 × 375. As variáveis são declaradas em src/components/neobrutal/neobrutal.css. */
+@keyframes nb-marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@keyframes nb-orbit {
+  to {
+    rotate: 360deg;
+  }
+}
+@keyframes nb-pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+@keyframes nb-zoom-in {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+
+/* ---- cartão ---- */
+.nb-card {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  padding: 10px 14px;
+  border: 2px solid var(--nb-border);
+  border-radius: var(--v2-radius-card);
+  background: var(--v2-surface);
+  box-shadow: var(--shadow);
+  color: var(--v2-foreground);
+}
+.nb-card[data-fill="true"] {
+  background: var(--main);
+  color: var(--main-foreground);
+}
+.nb-card-title {
+  color: var(--v2-foreground);
+  font: 700 14px/20px var(--v2-font-display);
+}
+
+/* ---- etiqueta ---- */
+.nb-badge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  padding: 0 7px;
+  border: 2px solid var(--nb-border);
+  border-radius: var(--v2-radius-control);
+  background: var(--v2-control);
+  color: var(--v2-foreground);
+  font: 700 11px/16px var(--v2-font-display);
+  gap: 6px;
+  white-space: nowrap;
+}
+.nb-badge[data-variant="default"] {
+  background: var(--main);
+  color: var(--main-foreground);
+}
+.nb-badge[data-variant="danger"] {
+  background: var(--fill-danger);
+  color: var(--main-foreground);
+}
+.nb-dot {
+  width: 9px;
+  height: 9px;
+  flex: none;
+  border: 1.5px solid var(--nb-border);
+  border-radius: 99px;
+  background: var(--v2-muted);
+}
+.nb-dot[data-tone="ok"] {
+  background: var(--fill-ok);
+}
+.nb-dot[data-tone="warn"] {
+  background: var(--fill-warn);
+}
+.nb-dot[data-tone="danger"] {
+  background: var(--fill-danger);
+}
+
+/* ---- botão ---- */
+.nb-btn {
+  position: relative;
+  display: inline-flex;
+  min-width: 44px;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 12px;
+  border: 2px solid var(--nb-border);
+  border-radius: var(--v2-radius-control);
+  background: var(--v2-control);
+  box-shadow: var(--shadow);
+  color: var(--v2-foreground);
+  font: 700 14px/20px var(--v2-font-display);
+  gap: 8px;
+  transition:
+    transform 0.1s,
+    box-shadow 0.1s;
+  white-space: nowrap;
+}
+.nb-btn[data-variant="default"] {
+  background: var(--main);
+  color: var(--main-foreground);
+}
+.nb-btn:active:not(:disabled) {
+  box-shadow: none;
+  transform: translate(var(--shadow-offset), var(--shadow-offset));
+}
+/* Afundado, o botão ainda responde na área de onde saiu: sem isso, o toque na quina de cima se perde. */
+.nb-btn:active:not(:disabled)::before {
+  position: absolute;
+  content: "";
+  inset: calc(-2px - var(--shadow-offset)) -2px -2px calc(-2px - var(--shadow-offset));
+}
+.nb-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+.nb-btn:focus-visible,
+.nb-tab:focus-visible,
+.nb-toggle:has(:focus-visible) {
+  outline: 3px solid var(--v2-focus);
+  outline-offset: 2px;
+}
+
+/* ---- abas e opções ---- */
+.nb-tabs {
+  display: flex;
+  min-width: 0;
+  padding: 3px;
+  border: 2px solid var(--nb-border);
+  border-radius: var(--v2-radius-control);
+  background: var(--v2-surface);
+  gap: 3px;
+}
+.nb-tab {
+  display: flex;
+  min-width: 44px;
+  min-height: 44px;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 6px;
+  border: 2px solid transparent;
+  border-radius: var(--v2-radius-control);
+  color: var(--v2-foreground);
+  font: 700 14px/20px var(--v2-font-display);
+  white-space: nowrap;
+}
+.nb-tab[data-state="active"] {
+  border-color: var(--nb-border);
+  background: var(--main);
+  color: var(--main-foreground);
+}
+.nb-toggles {
+  display: flex;
+  min-width: 0;
+  gap: 8px;
+}
+.nb-toggle {
+  position: relative;
+  display: flex;
+  min-width: 44px;
+  min-height: 48px;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2px;
+  border: 2px solid var(--nb-border);
+  border-radius: var(--v2-radius-control);
+  background: var(--v2-control);
+  color: var(--v2-foreground);
+  cursor: pointer;
+  font: 700 12.5px/17px var(--v2-font-display);
+  white-space: nowrap;
+}
+.nb-toggle > input {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: inherit;
+  inset: 0;
+  opacity: 0;
+}
+/* Sobre a cor viva, todo texto é preto, também o secundário. */
+.nb-toggle:has(:checked) {
+  --v2-muted: var(--main-foreground);
+  background: var(--main);
+  color: var(--main-foreground);
+}
+.nb-toggle:has(:disabled) {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* ---- barra e estrela ---- */
+.nb-progress {
+  display: block;
+  overflow: hidden;
+  width: 100%;
+  height: 20px;
+  border: 2px solid var(--nb-border);
+  border-radius: var(--v2-radius-control);
+  background: var(--v2-control);
+}
+.nb-progress > span {
+  display: block;
+  height: 100%;
+  background: var(--main);
+}
+/* Vazia ou cheia, a borda da ponta dobraria a da moldura. */
+.nb-progress > span[data-edge="true"] {
+  border-right: 2px solid var(--nb-border);
+}
+.nb-star {
+  display: block;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  fill: var(--main);
+  stroke: var(--v2-foreground);
+  stroke-linejoin: round;
+  stroke-width: 10;
+}
+.nb-star[data-filled="false"] {
+  fill: var(--v2-control);
+}
+
+/* ---- carregando ---- */
+.nb-skeleton {
+  height: 16px;
+  animation: nb-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  border: 2px solid var(--nb-border);
+  border-radius: var(--v2-radius-control);
+  background: var(--v2-control);
+}
+
+/* ---- faixa ---- */
+.nb-marquee {
+  overflow: hidden;
+  border-block: 2px solid var(--nb-border);
+  background: var(--v2-surface);
+  color: var(--v2-foreground);
+  font: 700 15px/26px var(--v2-font-display);
+  white-space: nowrap;
+}
+.nb-marquee > div {
+  display: flex;
+  width: max-content;
+  min-width: 200%;
+  animation: nb-marquee linear infinite;
+}
+.nb-marquee > div > div {
+  display: flex;
+  min-width: 50%;
+  justify-content: space-around;
+}
+.nb-marquee span {
+  padding-inline: 14px;
+}
+
+/* ---- diálogo ---- */
+.nb-overlay {
+  position: fixed;
+  z-index: 50;
+  background: var(--overlay);
+  inset: 0;
+}
+.nb-dialog {
+  position: fixed;
+  z-index: 50;
+  display: grid;
+  width: calc(100% - 2rem);
+  max-width: 420px;
+  height: fit-content;
+  align-items: center;
+  padding: 20px;
+  border: 2px solid var(--nb-border);
+  border-radius: var(--v2-radius-card);
+  margin: auto;
+  animation: nb-zoom-in 0.2s;
+  background: var(--v2-surface);
+  box-shadow: var(--shadow);
+  color: var(--v2-foreground);
+  column-gap: 18px;
+  grid-template-columns: auto minmax(0, 1fr);
+  inset: 0;
+  outline: none;
+}
+.nb-dialog-title {
+  font: 700 28px/34px var(--v2-font-display);
+}
+.nb-dialog-description {
+  font-size: 16px;
+  line-height: 22px;
+}
+.nb-dialog-footer {
+  display: flex;
+  margin-top: 18px;
+  gap: 14px;
+  grid-column: 1 / -1;
+}

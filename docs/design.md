@@ -41,10 +41,10 @@ Fonte da verdade do visual do skopia. Os tokens do cabeçalho e as regras abaixo
 O skopia é um instrumento de mesa: um celular deitado em paisagem, lido de relance e ignorado o resto do tempo. A identidade parte da "Cockpit" do Focus Dock (`DESIGN.md` e `PRODUCT.md` dele), que o dono considera o padrão de refinamento: "glanceable, not engaging", tecnologia calma.
 
 - **Escuro por padrão:** o tema escuro é o padrão; o claro existe para ambiente claro e é escolhido em Configurações (F12, #10). O tema sai do servidor como classe `dark` ou `light` no `<html>`; o login usa sempre o escuro (também no Cabine v2, subseção "Login (Cabine v2)").
-- **Escada de luminância:** a hierarquia entre superfícies vem só do brilho (fundo, cartão, controle, fio), nunca de sombra.
+- **Escada de luminância:** a hierarquia entre superfícies vem só do brilho (fundo, cartão, controle, fio), nunca de sombra. Exceção: a `neobrutal` tem a sombra dura do kit dela, que é só desenho ([ADR 0009](adr/0009-componentes-por-identidade.md)).
 - **Um sinal só:** a cor de destaque (`--accent`) marca só estado ativo e foco, nunca decoração. Uma tela usa um destaque por vez.
 - **Poucos controles, grandes:** até dois toques por ação, alvos de toque com pelo menos 44 px.
-- **Nada se mexe sozinho:** sem animação que não responda a uma ação do usuário. Exceção: as identidades `eva`, `scifi`, `cosmic` e `glass` ([ADR 0009](adr/0009-componentes-por-identidade.md)).
+- **Nada se mexe sozinho:** sem animação que não responda a uma ação do usuário. Exceção: as identidades `eva`, `scifi`, `cosmic`, `glass` e `neobrutal` ([ADR 0009](adr/0009-componentes-por-identidade.md)).
 
 ## Cores
 
@@ -201,11 +201,12 @@ Contrato visual do Cabine v2 (PRD, F17 e F12; SPEC-63; ADR 0008). Ele convive co
 | Sci-Fi (#130) | `scifi` | terminal de nave | componentes do scificn/ui: painéis com cantos chanfrados, linhas de varredura, etiquetas de estado, barra em caracteres, verde fosforescente sobre preto ou papel de impressora |
 | Cosmic (#138) | `cosmic` | painel de HUD | componentes do Cosmic UI: molduras angulares desenhadas em SVG, medidor de sinal, título que se decodifica, azul elétrico sobre azul-noite ou papel de planta técnica |
 | Glass (#140) | `glass` | vidro translúcido | componentes do shadcn-glass-ui: cartões de vidro fumê ou branco sobre luzes coloridas que flutuam, anel de progresso, botão em degradê violeta |
+| Neobrutal (#154) | `neobrutal` | contorno e cor chapada | componentes do neobrutalism-components: contorno preto de 2 px, sombra dura de 4 px, relógio num bloco de cor viva, botão que afunda na sombra |
 
 - As três da #101 são recriadas a partir dos design systems Relay, Frame 2 e Frame 3 do Pencil, só com tokens e CSS próprios (nenhuma imagem, logo ou ilustração dos arquivos). Elas herdam a expressão em cartões do `cockpit` (a variante `cockpit:` vale nas quatro), e o que muda vem dos tokens. Só o Relay muda forma de componente, pela variante `relay:` (`relay-visor`, `relay-key`, `relay-key-pressed` em `src/app/globals.css`).
 - A `dock` (#103) é portada do `DESIGN.md` e do `app/globals.css` do Focus Dock (`smart-desk-dock-ui`, commit `460dd40`), o painel que o skopia substitui: escuro = tema Cockpit (`0.07` / `0.13` / `0.2`), claro = Paper Light, raios de 16 e 14 px, fundo quase liso. O texto secundário (`0.55` no original), a borda e o vermelho foram clareados para passar no contraste da Cabine, e as superfícies claras ficam acima do papel (no original, abaixo) para as cores de ação passarem 4,5:1. Também herda a expressão em cartões do `cockpit`. Blue Hour, Warm Desk, as cores ciano e magenta e a Inter do Focus Dock ficaram de fora.
 
-- Uma identidade muda só a apresentação: nunca permissões, regras, dados, integrações nem o significado dos estados. A marca, a ordem de navegação, os controles essenciais e os nomes acessíveis são os mesmos em todas, sem árvores de componentes por identidade. Exceção: a `eva`, a `scifi`, a `cosmic` e a `glass` trocam componentes de apresentação, nunca regras ou dados (ADR 0009, seções "Evangelion", "Sci-Fi", "Cosmic" e "Glass").
+- Uma identidade muda só a apresentação: nunca permissões, regras, dados, integrações nem o significado dos estados. A marca, a ordem de navegação, os controles essenciais e os nomes acessíveis são os mesmos em todas, sem árvores de componentes por identidade. Exceção: a `eva`, a `scifi`, a `cosmic`, a `glass` e a `neobrutal` trocam componentes de apresentação, nunca regras ou dados (ADR 0009, seções "Evangelion", "Sci-Fi", "Cosmic", "Glass" e "Neobrutal").
 - A identidade vem do servidor (`user_preferences.identity`). Nula, vale `cockpit`; valor desconhecido também vale `cockpit` e entra no alerta de preferência inválida como "Identidade visual".
 - O tema claro/escuro continua independente da identidade: são seis paletas.
 - Trocar de identidade não reinicia sessão, timer nem reprodução.
@@ -325,6 +326,7 @@ O contraste mínimo é o da cor sobre o canvas ou o cartão. No escuro, o pior c
 | `scifi` | IBM Plex Mono | `next/font/google`, variável própria (`--font-v2-scifi`) | OFL (metadados da Google Fonts) | 500 e 700 | `latin` | — |
 | `cosmic` | Orbitron | `next/font/google`, variável própria (`--font-v2-cosmic`) | OFL (metadados da Google Fonts) | 500 e 700 | `latin` | — |
 | `glass` | Geist | `next/font/google`, variável própria (`--font-v2-glass`) | OFL (metadados da Google Fonts) | 600 | `latin` | — |
+| `neobrutal` | DM Sans | `next/font/google`, variável própria (`--font-v2-neobrutal`) | OFL (metadados da Google Fonts) | 700 | `latin` | — |
 
 - **Glifos PT-BR:** o subconjunto `latin` cobre U+0000–00FF (á, ã, â, à, ç, é, ê, í, ó, õ, ô, ú, ü) nas três fontes.
 - **Carga:** `src/lib/cabine-v2/fonts.ts`, importado pelo layout raiz desde a #65 (o painel Hoje é a primeira tela de `/` com o display), que aplica as três variáveis ao `<html>`. As três têm `preload: false`: cada bloco `[data-identity]` só cita a própria família, e o navegador só baixa uma fonte quando renderiza texto com ela. Assim, o `/` baixa só a fonte da identidade ativa (que o relógio do modo noturno reaproveita desde a #72), o `/login` não baixa nenhuma, e `/settings` e `/cabine-v2` baixam as três (miniaturas e amostra). Conferido por e2e em `e2e/cabine-v2.spec.ts` (CA16 da SPEC-65). Os tamanhos acima são do arquivo `latin`; o navegador baixa os outros subconjuntos só se a página usar aqueles caracteres.
@@ -868,6 +870,41 @@ Identidade feita com os componentes do [shadcn-glass-ui](https://artyhoo.github.
 - **Pausas:** modo noturno, página oculta, painel fora de vista e "Reduzir movimento".
 - **Som:** o kit não tem sons; a conclusão usa o som de sempre.
 
+## Neobrutal (`neobrutal`, #154)
+
+Identidade feita com os componentes do [neobrutalism-components](https://github.com/ekmas/neobrutalism-components), copiados para `src/components/neobrutalism/` (MIT; cada arquivo cita a origem e as mudanças). Decisão e limites no [ADR 0009](adr/0009-componentes-por-identidade.md). O claro é a paleta azul do kit; o escuro é o modo escuro que ele teve até setembro de 2026, com o fundo escurecido. O contorno é preto nos dois. A `neobrutal` parte da expressão em cartões do `cockpit`.
+
+| Onde | Componente |
+| --- | --- |
+| Fundo de todas as telas | quadriculado estático de 40 px, só com CSS |
+| Relógio do Hoje | Card preenchido com a cor viva, texto preto |
+| Clima, outros fusos, próximo compromisso, Tarefas do dia e contador da Produtividade | Card |
+| "Em 15 min", "2 tarefas" e "Atrasada" | Badge: cor viva, neutro e vermelho |
+| Tempo da Produtividade | Progress, embaixo do contador |
+| Sessões do pomodoro | Star, cheia nas feitas, ao lado do texto "N sessões" |
+| Abas Pomodoro e Timer | Tabs |
+| Fases e durações | Toggle Group, como grupo de rádios |
+| Comandos da Produtividade | Button |
+| Item ativo do trilho | caixa com contorno e cor viva, por CSS |
+| Cabeçalho | Badge decorativo com o pior estado entre as fontes do painel: Ao vivo, Buscando, Desatualizado, Com erro, Sem acesso ou Pausado |
+| Fonte buscando sem dados | Skeleton |
+| Painéis, Configurações e login ainda sem peças | os elementos das outras identidades, com as cores, a fonte e os raios da `neobrutal` |
+
+- **Regra de cor:** a cor viva (`--main` e `--fill-*`) só preenche, sempre com texto ou ícone preto. Texto colorido usa `--v2-accent` e `--v2-danger`, ajustados para 4,5:1 no fundo, nas linhas do quadriculado e no cartão.
+- **Cor de ação:** com uma cor escolhida em Configurações, os preenchimentos passam ao tom vivo equivalente do kit.
+- **Sombra:** 4 px para a direita e para baixo, sem desfoque; o arranjo reserva esse espaço.
+- **Foco:** anel de 3 px na cor de destaque, a 2 px do controle.
+
+| Movimento | Efeito | Para |
+| --- | --- | --- |
+| Botão | afunda 4 px e cobre a própria sombra | ao soltar |
+| Skeleton | pulsa enquanto a fonte busca | na resposta e nas pausas abaixo |
+| Compromisso começando | Alert em cor viva sobre o cartão, com o nome parado e repetido numa Marquee decorativa | em 15 s |
+| Pomodoro ou timer concluído | Alert Dialog com uma estrela girando, no lugar do aviso global | em "Reconhecer", "Abrir" ou Esc; sem toque, a estrela para depois de 30 s |
+
+- **Pausas:** modo noturno, página oculta, painel fora de vista e "Reduzir movimento".
+- **Som:** o kit não tem sons; a conclusão usa o som de sempre.
+
 ## Histórico
 
 - 2026-11-24: primeira versão (issue #6).
@@ -906,3 +943,4 @@ Identidade feita com os componentes do [shadcn-glass-ui](https://artyhoo.github.
 - 2026-12-29: Glass na Agenda, nas Tarefas e na Central de Atenção: Checkbox, ícones da Notification e cartões de vidro no lugar da folha única (issue #148).
 - 2026-12-29: Glass no Clima, no Spotify e no Mapa Windy: Sparkline, Progress e Skeleton na espera do mapa (issue #150).
 - 2026-12-30: Glass nas Configurações, no login e nos diálogos do Spotify, a última etapa: Card, Segmented Control, Switch, Checkbox, Input, Button e Modal (issue #152).
+- 2026-12-30: identidade Neobrutal, com componentes do neobrutalism-components no trilho, no cabeçalho, no Hoje e na Produtividade (issue #154, ADR 0009).

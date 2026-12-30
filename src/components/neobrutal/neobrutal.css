@@ -1,0 +1,372 @@
+/* Identidade Neobrutal (#154, ADR 0009): ponte entre os tokens --v2-* do Skopia e as variáveis das peças do
+   neobrutalism-components, e o arranjo das telas. Só é baixado com a identidade ativa
+   (src/components/cabine-v2/kit.tsx). O src/components/neobrutal/neobrutal.test.tsx mede o contraste das cores vivas. */
+[data-identity="neobrutal"] {
+  --nb-border: var(--v2-border);
+  --shadow-offset: 4px;
+  --shadow: var(--shadow-offset) var(--shadow-offset) 0 0 var(--nb-border);
+  --overlay: oklch(0 0 0 / 0.8);
+  /* Cores vivas do kit: só preenchem, sempre com texto ou ícone preto em cima. */
+  --main: oklch(0.6747 0.1725 259.61);
+  --main-foreground: oklch(0 0 0);
+  --fill-ok: oklch(0.7978 0.2046 153.05);
+  --fill-warn: oklch(0.8602 0.176 92.29);
+  --fill-danger: oklch(0.6734 0.2142 24.17);
+}
+/* Com uma cor de ação escolhida, o preenchimento usa o tom do kit para ela. */
+[data-identity="neobrutal"][data-accent-choice="green"] {
+  --main: oklch(0.7978 0.2046 153.05);
+}
+[data-identity="neobrutal"][data-accent-choice="blue"] {
+  --main: oklch(0.6747 0.1725 259.61);
+}
+[data-identity="neobrutal"][data-accent-choice="amber"] {
+  --main: oklch(0.8403 0.1724 84.08);
+}
+[data-identity="neobrutal"][data-accent-choice="violet"] {
+  --main: oklch(0.7032 0.1747 295.13);
+}
+[data-identity="neobrutal"][data-accent-choice="cyan"] {
+  --main: oklch(0.7696 0.1393 219.13);
+}
+/* Largura do texto igual em qualquer sistema: ver o eva.css. */
+[data-identity="neobrutal"] body {
+  text-rendering: geometricPrecision;
+}
+/* Com esta folha no lugar, o carrossel e as páginas aparecem (`eva-reveal` no globals.css). */
+[data-identity="neobrutal"] main [aria-roledescription="carrossel"],
+html[data-identity="neobrutal"] main:has(form) {
+  animation: none;
+}
+/* Nada se move atrás do modo noturno nem em painel fora de vista: os dois deixam a área `inert`. */
+[data-identity="neobrutal"] [inert] :is(*, ::before, ::after) {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-identity="neobrutal"] body :is(*, ::before, ::after) {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ---- algarismos ---- */
+.neobrutal-digits {
+  display: inline-block;
+  font-family: var(--v2-font-display);
+  line-height: 1;
+  white-space: nowrap;
+}
+.neobrutal-digits [data-char] {
+  display: inline-block;
+  width: 0.71em;
+  text-align: center;
+}
+.neobrutal-digits [data-char]::before {
+  content: attr(data-char);
+}
+.neobrutal-digits [data-char=":"] {
+  width: 0.3em;
+}
+
+/* ---- trilho e cabeçalho ---- */
+[data-identity="neobrutal"] [data-testid="nav-rail"] {
+  border-top: 2px solid var(--nb-border);
+  background: var(--v2-surface);
+}
+@media (width >= 600px) {
+  [data-identity="neobrutal"] [data-testid="nav-rail"] {
+    border-top: 0;
+    border-right: 2px solid var(--nb-border);
+  }
+}
+[data-identity="neobrutal"] [data-panel] {
+  border-radius: var(--v2-radius-control);
+  background: none;
+  color: var(--v2-foreground);
+  isolation: isolate;
+  outline-offset: -3px;
+}
+/* Item atual: o Button do kit sem sombra, 4 px para dentro, para o anel de foco caber em volta. Os selos trocam para
+   a cor do texto dele. */
+[data-identity="neobrutal"] [data-panel][aria-current="true"] {
+  --v2-accent: var(--main-foreground);
+  --v2-danger: var(--main-foreground);
+  --v2-on-danger: var(--main);
+  color: var(--main-foreground);
+}
+[data-identity="neobrutal"] [data-panel][aria-current="true"]::before {
+  position: absolute;
+  z-index: -1;
+  border: 2px solid var(--nb-border);
+  border-radius: var(--v2-radius-control);
+  background: var(--main);
+  content: "";
+  inset: 4px;
+}
+/* Selo de canto dentro da caixa, sem encostar no contorno. */
+[data-identity="neobrutal"]
+  [data-panel][aria-current="true"]
+  [data-testid="rail-badge"]:is([data-kind="soon"], [data-kind="overdue"]) {
+  translate: -3px 3px;
+}
+[data-identity="neobrutal"] [data-testid="rail-current-bar"] {
+  display: none;
+}
+[data-identity="neobrutal"] [data-testid="shell-brand"] {
+  font-family: var(--v2-font-display);
+}
+
+/* ---- Hoje ---- */
+.neobrutal-time {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+}
+.neobrutal-hero {
+  align-items: center;
+  justify-content: center;
+  padding: 16px 12px;
+  container-type: inline-size;
+}
+.neobrutal-clock {
+  display: block;
+  font-size: min(28.5cqw, 34cqh, 184px);
+  font-weight: 700;
+  line-height: 1;
+}
+.neobrutal-date {
+  margin-top: 6px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+  text-align: center;
+}
+.neobrutal-date::first-letter {
+  text-transform: uppercase;
+}
+.neobrutal-clocks {
+  display: grid;
+  gap: 12px;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+}
+.neobrutal-tile {
+  padding: 6px 12px;
+}
+.neobrutal-tile-label {
+  overflow: hidden;
+  color: var(--v2-muted);
+  font-size: 12px;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.neobrutal-tile-value {
+  font: 700 20px/24px var(--v2-font-display);
+}
+.neobrutal-clocks .neobrutal-tile-value {
+  margin-left: -1px;
+}
+.neobrutal-clocks:is([data-count="3"], [data-count="4"]) {
+  gap: 8px;
+}
+.neobrutal-clocks:is([data-count="3"], [data-count="4"]) .neobrutal-tile {
+  padding-inline: 6px;
+}
+.neobrutal-clocks:is([data-count="3"], [data-count="4"]) .neobrutal-tile-value {
+  font-size: 17px;
+}
+.neobrutal-weather {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+}
+.neobrutal-icon-box {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border: 2px solid var(--nb-border);
+  border-radius: var(--v2-radius-control);
+  background: var(--main);
+  color: var(--main-foreground);
+  place-items: center;
+}
+.neobrutal-weather-now {
+  min-width: 0;
+  flex: 1;
+}
+.neobrutal-weather-range {
+  flex: none;
+  color: var(--v2-muted);
+  font-size: 13px;
+  line-height: 18px;
+  text-align: right;
+}
+.neobrutal-weather-range [data-tone="warn"] {
+  color: var(--v2-foreground);
+  font-weight: 600;
+}
+.neobrutal-weather-range [data-tone="danger"] {
+  color: var(--v2-danger);
+  font-weight: 600;
+}
+.neobrutal-skeleton-icon {
+  width: 34px;
+  height: 34px;
+  flex: none;
+}
+/* Clima sem local ou indisponível. */
+.neobrutal-time > div:not(.nb-card) {
+  height: auto;
+  min-height: 48px;
+  padding-inline: 12px;
+  border: 2px solid var(--nb-border);
+  border-radius: var(--v2-radius-card);
+  background: var(--v2-surface);
+  box-shadow: var(--shadow);
+}
+.neobrutal-block {
+  gap: 6px;
+}
+.neobrutal-block-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.neobrutal-block-loading {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+}
+.neobrutal-event-alarm {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  overflow: hidden;
+  flex-direction: column;
+  justify-content: center;
+  border-radius: 3px;
+  background: var(--main);
+  color: var(--main-foreground);
+  inset: 0;
+}
+.neobrutal-event-alarm > p {
+  overflow: hidden;
+  padding-inline: 14px;
+  font-size: 14px;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.neobrutal-event-alarm > p:first-child {
+  font: 700 14px/20px var(--v2-font-display);
+}
+.neobrutal-event-alarm > .nb-marquee {
+  margin-top: 6px;
+}
+
+/* ---- Produtividade ---- */
+.neobrutal-prod {
+  display: grid;
+  width: 100%;
+  max-width: 56rem;
+  height: 100%;
+  max-height: 26rem;
+  min-height: 0;
+  margin-inline: auto;
+  grid-template-areas: "dial tabs" "dial body" "dial foot";
+  grid-template-columns: minmax(0, 1fr) clamp(18rem, 47%, 24rem);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 8px 16px;
+}
+.neobrutal-prod-tabs {
+  z-index: 10;
+  grid-area: tabs;
+}
+.neobrutal-prod-panel {
+  display: grid;
+  min-height: 0;
+  outline: none;
+  grid-column: 1 / -1;
+  grid-row: 1 / -1;
+  grid-template-columns: subgrid;
+  grid-template-rows: subgrid;
+}
+.neobrutal-prod [data-testid="productivity-body"] {
+  padding-inline: 0;
+}
+.neobrutal-prod [data-testid="productivity-body"] > .flex:has(> .nb-btn) {
+  gap: 14px;
+}
+.neobrutal-dial {
+  min-height: 0;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 18px;
+  container-type: size;
+  gap: clamp(8px, 4cqh, 18px);
+  grid-area: dial;
+  text-align: center;
+}
+.neobrutal-dial > p:first-child {
+  color: var(--v2-foreground);
+  font: 700 16px/20px var(--v2-font-display);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.neobrutal-dial-clock {
+  font-size: min(25cqw, 34cqh, 132px);
+  font-weight: 700;
+  line-height: 1;
+}
+.neobrutal-dial-clock[data-long="true"] {
+  font-size: min(21cqw, 34cqh, 112px);
+}
+.neobrutal-dial > .nb-progress {
+  max-width: 380px;
+  flex: none;
+}
+/* As estrelas em cima do texto. */
+.neobrutal-dial div:has(> .neobrutal-stars) {
+  flex-direction: column;
+  gap: 6px;
+}
+.neobrutal-dial .neobrutal-stars + span {
+  font-family: inherit;
+  font-size: 13px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.neobrutal-stars {
+  display: flex;
+  gap: 8px;
+}
+.neobrutal-loader {
+  width: min(100%, 18rem);
+  align-items: center;
+  gap: 14px;
+}
+.neobrutal-star {
+  width: 64px;
+  height: 64px;
+  fill: var(--fill-warn);
+  stroke-width: 7;
+}
+.neobrutal-spin {
+  animation: nb-orbit 8s linear infinite;
+}
+@media (orientation: portrait) {
+  .neobrutal-prod {
+    max-height: 40rem;
+    grid-template-areas: "tabs" "dial" "body" "foot";
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    row-gap: 12px;
+  }
+}

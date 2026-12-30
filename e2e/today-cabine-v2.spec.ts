@@ -13,7 +13,7 @@ type Rect = { x: number; y: number; width: number; height: number };
 
 const NOW = new Date("2026-01-15T10:30:00-03:00");
 const NO_SESSION = { cookies: [], origins: [] };
-// A `eva`, a `scifi`, a `cosmic` e a `glass` têm telas próprias, conferidas nos arquivos de cada uma.
+// A `eva`, a `scifi`, a `cosmic`, a `glass` e a `neobrutal` têm telas próprias, conferidas nos arquivos de cada uma.
 const IDENTITIES = [
   "precision",
   "ambient",

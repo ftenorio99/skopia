@@ -183,6 +183,10 @@ const KITS: Partial<Record<Identity, Kit>> = {
       "WindyBackdrop",
     ],
   ),
+  neobrutal: makeKit(
+    () => import("@/components/neobrutal/pieces"),
+    ["Options", "Skeleton", "Loader", "SessionSteps", "NightDigits"],
+  ),
 };
 
 export function kitOf(identity: Identity): Kit | null {

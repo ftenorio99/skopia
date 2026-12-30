@@ -38,6 +38,7 @@ const root = (path: string) => resolve(process.cwd(), path);
 const css = readFileSync(root("src/components/sketch/sketch.css"), "utf8");
 const panelsCss = readFileSync(root("src/components/sketch/panels.css"), "utf8");
 const mediaCss = readFileSync(root("src/components/sketch/panels-media.css"), "utf8");
+const formsCss = readFileSync(root("src/components/sketch/forms.css"), "utf8");
 const kitCss = readFileSync(root("src/components/sketchbook-ui/kit.css"), "utf8");
 
 const withIdentity = (children: ReactNode) => (
@@ -277,8 +278,45 @@ describe("contraste das cores próprias (CA2 e CA14 da #164)", () => {
   });
 });
 
+describe("Configurações, login e diálogos (CA5 da #170)", () => {
+  it.each(SKETCH_PAPERS)(
+    "$label: texto e campo legíveis, com as cores da paleta no desenho do campo",
+    ({ identity, theme }) => {
+      const { foreground, muted, danger, border, canvas, surface, control } =
+        PALETTES[identity][theme];
+      const sticky = variable(identity, theme, "sk-sticky");
+      for (const background of [canvas, surface, control, sticky]) {
+        for (const text of [foreground, muted, danger]) {
+          expect(
+            contrastRatio(resolveColor(text), resolveColor(background)),
+            `${text} em ${background}`,
+          ).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+      for (const ink of [border, danger]) {
+        for (const background of [surface, control, sticky]) {
+          expect(
+            contrastRatio(resolveColor(ink), resolveColor(background)),
+            `contorno ${ink} em ${background}`,
+          ).toBeGreaterThanOrEqual(3);
+        }
+      }
+      const selector =
+        identity === "sketch-board"
+          ? 'html[data-identity="sketch-board"].dark {'
+          : `html[data-identity^="sketch"].${theme} {`;
+      const block = formsCss.split(selector)[1].split("\n}")[0];
+      const drawing = (name: string) => block.match(new RegExp(`--${name}: ([^\\n]+)`))![1];
+      expect(drawing("sk-field")).toContain(`fill='${control}'`);
+      expect(drawing("sk-field")).toContain(`stroke='${border}'`);
+      expect(drawing("sk-field-invalid")).toContain(`fill='${control}'`);
+      expect(drawing("sk-field-invalid")).toContain(`stroke='${danger}'`);
+    },
+  );
+});
+
 it("nada usa filtro nem desfoque (CA9 da #164)", () => {
-  for (const sheet of [css, panelsCss, mediaCss, kitCss]) {
+  for (const sheet of [css, panelsCss, mediaCss, formsCss, kitCss]) {
     expect(sheet.replace(/\/\*[\s\S]*?\*\//g, "")).not.toMatch(/filter/);
   }
 });

@@ -2,6 +2,7 @@
 // do registro (src/components/cabine-v2/kit.tsx).
 import "@/components/sketchbook-ui/kit.css";
 import "./sketch.css";
+import "./forms.css";
 
 export { SketchCompletionAlarm as CompletionAlarm, SketchEventAlarm as EventAlarm } from "./alarms";
 export { SketchDigits as NightDigits } from "./digits";

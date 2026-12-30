@@ -22,7 +22,7 @@ import { openMeteoForecast, resetOpenMeteo, setOpenMeteoState } from "./open-met
 import { connectThroughOAuth, resetFakeSpotify, setFakeSpotifyState } from "./spotify";
 import { resetWindy, setWindyState } from "./windy";
 
-// Identidade Caderno (#164, #166, #168): os três papéis com os componentes do sketchbook-ui, movimento do kit e código carregado só
+// Identidade Caderno (#164, #166, #168, #170): os três papéis com os componentes do sketchbook-ui, movimento do kit e código carregado só
 // com ela ativa.
 
 test.use({ timezoneId: "America/Sao_Paulo" });
@@ -860,4 +860,185 @@ test("Mapa Windy: ampulheta só até o mapa chegar (#168, CA1, CA5, CA6)", async
   await windy.getByRole("button", { name: "Tentar novamente" }).click();
   await expect(windy.getByRole("status")).toHaveCount(0);
   await expect(backdrop).toHaveCount(0);
+});
+
+// Configurações, login e diálogos (#170).
+
+// Sem rolagem horizontal, com alvos de 44 px (o campo vale pelo rótulo em volta), textos inteiros nos botões e
+// manuscrito de 18 px ou mais.
+async function expectForm(root: Locator) {
+  expect(
+    await root.evaluate((element) => {
+      const problems: string[] = [];
+      if (document.documentElement.scrollWidth > window.innerWidth) problems.push("rolagem");
+      for (const item of element.querySelectorAll<HTMLElement>(
+        "button, a[class~='min-h-11'], input:not([type=hidden]), textarea",
+      )) {
+        const target = item.closest("label") ?? item;
+        const { width, height } = target.getBoundingClientRect();
+        const name = item.getAttribute("aria-label") ?? item.textContent ?? item.id;
+        if (width < 43.5 || height < 43.5) problems.push(`alvo ${name} ${width}×${height}`);
+        if (item.tagName === "BUTTON" && item.scrollWidth > item.clientWidth + 1) {
+          problems.push(`cortado ${name}`);
+        }
+      }
+      for (const item of element.querySelectorAll<HTMLElement>("*")) {
+        // A miniatura de uma identidade tem a letra dela.
+        if (item.closest("[data-identity]:not(html)") || !item.textContent?.trim()) continue;
+        const { fontFamily, fontSize } = getComputedStyle(item);
+        if (/^"?Caveat/.test(fontFamily) && parseFloat(fontSize) < 18) {
+          problems.push(`letra ${item.textContent} ${fontSize}`);
+        }
+      }
+      return problems;
+    }),
+  ).toEqual([]);
+}
+const maskOf = (locator: Locator, pseudo = "::after") =>
+  locator.evaluate((element, name) => getComputedStyle(element, name).maskImage, pseudo);
+const paperOf = (locator: Locator) =>
+  locator.evaluate((element) => getComputedStyle(element, "::before").backgroundColor);
+
+for (const { name, identity, theme } of PAPERS) {
+  test(`Configurações no papel ${name}: cartões e controles do kit, em toda largura (#170, CA1, CA4)`, async ({
+    page,
+  }) => {
+    await setPreferences({ identity, theme, clocks: CLOCKS });
+    await page.goto("/settings");
+    const main = page.getByRole("main");
+    const night = page.getByRole("checkbox", { name: "Ativar modo noturno" });
+    await expect(night).toHaveCSS("width", "46px");
+    await page.evaluate(() => document.fonts.ready);
+    for (const viewport of VIEWPORTS) {
+      await page.setViewportSize(viewport);
+      await expectForm(main);
+    }
+    const cards = main.locator("form > fieldset, section");
+    const frames = await cards.evaluateAll((all) =>
+      all.map((card) => {
+        const { maskImage, content } = getComputedStyle(card, "::after");
+        return maskImage.includes("svg") && content === '""';
+      }),
+    );
+    expect(frames.length).toBeGreaterThan(8);
+    expect(frames.every(Boolean)).toBe(true);
+    // Switch e Radio: marcado e desmarcado têm desenhos diferentes, não só cores.
+    const today = page.getByRole("radio", { name: "Hoje inicial" });
+    const agenda = page.getByRole("radio", { name: "Agenda inicial" });
+    expect(await maskOf(today)).not.toBe(await maskOf(agenda));
+    expect(await maskOf(page.getByRole("checkbox", { name: "Hoje visível" }))).not.toBe(
+      await maskOf(night),
+    );
+    // Tabs: o rádio cobre a opção inteira, e o papel da escolhida é outro.
+    await expect(page.getByRole("radio", { name })).toHaveCSS("opacity", "0");
+    const option = (text: string) => main.locator("label").filter({ hasText: text });
+    const other = PAPERS.find((paper) => paper.name !== name)!.name;
+    expect(await paperOf(option(name))).not.toBe(await paperOf(option(other)));
+    await expect(page.getByLabel("Nome do local")).toHaveCSS("background-image", /svg/);
+  });
+}
+
+test("Configurações: toque, teclado, Salvar e erro como sempre (#170, CA2)", async ({ page }) => {
+  await setPreferences({ identity: "sketch-board" });
+  await page.goto("/settings");
+  const night = page.getByRole("checkbox", { name: "Ativar modo noturno" });
+  const before = await night.isChecked();
+  await page.getByText("Ativar modo noturno").click();
+  expect(await night.isChecked()).toBe(!before);
+  await night.press("Space");
+  expect(await night.isChecked()).toBe(before);
+  await page.getByRole("radio", { name: "Quadro de escola" }).focus();
+  await page.keyboard.press("ArrowUp");
+  const graphite = page.getByRole("radio", { name: "Grafite" });
+  await expect(graphite).toBeChecked();
+  // O foco pelo teclado aparece no rótulo, porque o rádio é transparente.
+  expect(
+    await graphite.evaluate((input) => getComputedStyle(input.closest("label")!).outlineWidth),
+  ).toBe("3px");
+  const focus = page.getByLabel("Foco", { exact: true });
+  const minutes = await focus.inputValue();
+  await focus.fill("999");
+  const save = page.getByRole("button", { name: "Salvar", exact: true });
+  await save.click();
+  await expect(page.locator("form > [role=alert]")).toBeVisible();
+  await focus.fill(minutes);
+  await save.click();
+  await expect(page.getByText("Preferências salvas.")).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("data-identity", "sketch");
+});
+
+for (const { name, identity } of PAPERS.slice(1)) {
+  test(`login no papel ${name}: adesivo com fita e campo na cor de erro, sem corte (#170, CA1, CA2, CA4)`, async ({
+    browser,
+  }) => {
+    const baseURL = "http://127.0.0.1:3100";
+    const context = await browser.newContext({
+      storageState: { cookies: [], origins: [] },
+      baseURL,
+    });
+    await context.addCookies([{ name: "skopia-identity", value: identity, url: baseURL }]);
+    const page = await context.newPage();
+    await page.route("**/api/auth/sign-in/email", (route) =>
+      route.fulfill({ status: 401, json: { message: "não" } }),
+    );
+    await page.goto("/login");
+    const tape = page.locator('[data-login-ornament="rule"]');
+    await expect(tape).toBeVisible();
+    await expect(tape).toHaveAttribute("aria-hidden", "true");
+    const email = page.getByLabel("E-mail");
+    const drawing = () => email.evaluate((input) => getComputedStyle(input).backgroundImage);
+    const calm = await drawing();
+    expect(calm).toContain("svg");
+    await email.fill("alguem@exemplo.com");
+    await page.getByLabel("Senha").fill("errada");
+    await page.getByLabel("Senha").press("Enter");
+    await expect(page.locator("form").getByRole("alert")).toHaveText("E-mail ou senha incorretos.");
+    expect(await drawing()).not.toBe(calm);
+    for (const viewport of VIEWPORTS) {
+      await page.setViewportSize(viewport);
+      await expectForm(page.getByRole("main"));
+      expect(
+        await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight),
+      ).toBeLessThanOrEqual(0);
+      // A fita prende o cartão: cruza a borda de cima, sem chegar ao nome do app nem ao primeiro campo.
+      const box = (await tape.boundingBox())!;
+      const card = (await page.locator("form").boundingBox())!;
+      const label = (await page.getByText("E-mail", { exact: true }).boundingBox())!;
+      expect(box.y).toBeLessThan(card.y);
+      expect(box.y + box.height).toBeGreaterThan(card.y);
+      expect(box.y + box.height).toBeLessThanOrEqual(label.y);
+    }
+    await context.close();
+  });
+}
+
+test("Spotify: playlists e dispositivos no Modal do kit, sem movimento (#170, CA1, CA2, CA4)", async ({
+  page,
+}) => {
+  await clearSpotify();
+  await resetFakeSpotify();
+  await setPreferences({ identity: "sketch-board" });
+  await openPanel(page, "Spotify");
+  await connectThroughOAuth(
+    page,
+    slide(page, "Spotify").getByRole("link", { name: "Conectar Spotify" }),
+  );
+  await openPanel(page, "Spotify");
+  for (const name of ["Playlists", "Dispositivos"]) {
+    const opener = slide(page, "Spotify").getByRole("button", { name });
+    await opener.click();
+    const dialog = page.getByRole("dialog", { name });
+    await expect(dialog.getByRole("listitem").first()).toBeVisible();
+    expect(await maskOf(dialog)).toContain("svg");
+    expect(await animationOf(dialog)).toBe("none");
+    for (const viewport of VIEWPORTS) {
+      await page.setViewportSize(viewport);
+      await expectForm(dialog);
+    }
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(opener).toBeFocused();
+  }
+  await clearSpotify();
+  await resetFakeSpotify();
 });

@@ -1,0 +1,421 @@
+/* Configurações, login e diálogos do Spotify na identidade Caderno (#170): Card, Tabs, Checkbox, Radio, Switch, Input,
+   Button, Badge e Modal do kit sobre os controles nativos, para o formulário, os nomes e o foco serem os mesmos das outras
+   identidades. O papel e o traço vão por máscaras, como em panels.css. `html` na frente porque as miniaturas de
+   Configurações também levam `data-identity`. */
+html[data-identity^="sketch"] {
+  --sk-box-fill: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='1 1 98 98' preserveAspectRatio='none'%3E%3Cpath d='M 12.5 8.75 C 15 6.25, 20 5, 25 5 L 70 6.25 C 77.5 6.25, 85 7.5, 90 10 C 93.75 12.5, 95 17.5, 95 22.5 L 93.75 72.5 C 93.75 80, 92.5 85, 88.75 88.75 L 75 92.5 C 67.5 93.75, 60 95, 52.5 95 L 30 93.75 C 22.5 93.75, 15 92.5, 10 88.75 C 6.25 85, 5 77.5, 5 70 L 6.25 25 C 6.25 17.5, 7.5 12.5, 12.5 8.75 Z'/%3E%3C/svg%3E");
+  --sk-box-off: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='1 1 98 98' preserveAspectRatio='none'%3E%3Cpath d='M 11.25 9.5 C 13.75 7, 18.75 5.75, 23.75 5.75 L 68.75 7 C 76.25 7, 83.75 8.25, 88.75 10.75 C 92.5 13.25, 93.75 18.25, 93.75 23.25 L 92.5 72 C 92.5 79.5, 91.25 84.5, 87.5 88.25 L 73.75 92 C 66.25 93.25, 58.75 94.5, 51.25 94.5 L 28.75 93.25 C 21.25 93.25, 13.75 92, 8.75 88.25 C 5 84.5, 3.75 79.5, 3.75 72 L 5 24.5 C 5 17, 6.25 12, 11.25 9.5 Z' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3Cpath d='M 12.5 10 C 15 7.5, 20 6.25, 25 6.25 L 70 7.5 C 77.5 7.5, 85 8.75, 90 11.25 C 93.75 13.75, 95 18.75, 95 23.75 L 93.75 72.5 C 93.75 80, 92.5 85, 88.75 88.75 L 75 92.5 C 67.5 93.75, 60 95, 52.5 95 L 30 93.75 C 22.5 93.75, 15 92.5, 10 88.75 C 6.25 85, 5 77.5, 5 70 L 6.25 25 C 6.25 17.5, 7.5 12.5, 12.5 10 Z' fill='none' stroke='%23000' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round' vector-effect='non-scaling-stroke' opacity='.35'/%3E%3C/svg%3E");
+  --sk-box-on: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='1 1 98 98' preserveAspectRatio='none'%3E%3Cpath d='M 11.25 9.5 C 13.75 7, 18.75 5.75, 23.75 5.75 L 68.75 7 C 76.25 7, 83.75 8.25, 88.75 10.75 C 92.5 13.25, 93.75 18.25, 93.75 23.25 L 92.5 72 C 92.5 79.5, 91.25 84.5, 87.5 88.25 L 73.75 92 C 66.25 93.25, 58.75 94.5, 51.25 94.5 L 28.75 93.25 C 21.25 93.25, 13.75 92, 8.75 88.25 C 5 84.5, 3.75 79.5, 3.75 72 L 5 24.5 C 5 17, 6.25 12, 11.25 9.5 Z' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3Cpath d='M 12.5 10 C 15 7.5, 20 6.25, 25 6.25 L 70 7.5 C 77.5 7.5, 85 8.75, 90 11.25 C 93.75 13.75, 95 18.75, 95 23.75 L 93.75 72.5 C 93.75 80, 92.5 85, 88.75 88.75 L 75 92.5 C 67.5 93.75, 60 95, 52.5 95 L 30 93.75 C 22.5 93.75, 15 92.5, 10 88.75 C 6.25 85, 5 77.5, 5 70 L 6.25 25 C 6.25 17.5, 7.5 12.5, 12.5 10 Z' fill='none' stroke='%23000' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round' vector-effect='non-scaling-stroke' opacity='.35'/%3E%3Cpath d='M 25 47.5 L 27.5 50 L 30 53.75 L 33.75 57.5 L 37.5 60 L 41.25 62.5 L 45 60 L 50 55 L 55 48.75 L 60 42.5 L 65 36.25 L 70 30 L 73.75 26.25 L 75 25' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
+  --sk-radio-on: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='4 4 92 91' preserveAspectRatio='none'%3E%3Cpath d='M 92 50 C 94 35.3, 80.24 18.5, 56.3 10 C 33.2 7, 9 22.7, 6 54.2 C 7 68.9, 21.44 82.76, 45.8 92 C 65.96 93, 81.5 79.4, 93 50 Z' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3Ccircle cx='50' cy='50' r='21'/%3E%3C/svg%3E");
+  --sk-switch-fill: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='2 3 76 40' preserveAspectRatio='none'%3E%3Cpath d='M 25 4.5 C 18.5 4.5, 12.5 5.5, 8.5 8.5 C 4.5 11.5, 3.5 15.5, 3.5 20 L 3.5 26 C 3.5 30.5, 4.5 34.5, 8.5 37.5 C 12.5 40.5, 18.5 41.5, 25 41.5 L 55 41.5 C 61.5 41.5, 67.5 40.5, 71.5 37.5 C 75.5 34.5, 76.5 30.5, 76.5 26 L 76.5 20 C 76.5 15.5, 75.5 11.5, 71.5 8.5 C 67.5 5.5, 61.5 4.5, 55 4.5 L 25 4.5 Z'/%3E%3C/svg%3E");
+  --sk-switch-off: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='2 3 76 40' preserveAspectRatio='none'%3E%3Cpath d='M 25 4.5 C 18.5 4.5, 12.5 5.5, 8.5 8.5 C 4.5 11.5, 3.5 15.5, 3.5 20 L 3.5 26 C 3.5 30.5, 4.5 34.5, 8.5 37.5 C 12.5 40.5, 18.5 41.5, 25 41.5 L 55 41.5 C 61.5 41.5, 67.5 40.5, 71.5 37.5 C 75.5 34.5, 76.5 30.5, 76.5 26 L 76.5 20 C 76.5 15.5, 75.5 11.5, 71.5 8.5 C 67.5 5.5, 61.5 4.5, 55 4.5 L 25 4.5 Z' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3Cpath d='M 23 7 C 26 7.2, 29 8, 32 10 C 35 12, 37 15, 38 18 C 38.5 21, 39 24, 38.5 27 C 38 30, 36 33, 33 35 C 30 37, 27 38, 24 38.5 C 21 39, 18 38.5, 15 37 C 12 35, 9 32, 8 29 C 7 26, 7 23, 7.5 20 C 8 17, 9.5 14, 12 11 C 14.5 8.5, 18 7, 23 7 Z' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
+  --sk-switch-on: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='2 3 76 40' preserveAspectRatio='none'%3E%3Cpath d='M 25 4.5 C 18.5 4.5, 12.5 5.5, 8.5 8.5 C 4.5 11.5, 3.5 15.5, 3.5 20 L 3.5 26 C 3.5 30.5, 4.5 34.5, 8.5 37.5 C 12.5 40.5, 18.5 41.5, 25 41.5 L 55 41.5 C 61.5 41.5, 67.5 40.5, 71.5 37.5 C 75.5 34.5, 76.5 30.5, 76.5 26 L 76.5 20 C 76.5 15.5, 75.5 11.5, 71.5 8.5 C 67.5 5.5, 61.5 4.5, 55 4.5 L 25 4.5 Z' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3Cg transform='translate(34 0)'%3E%3Cpath d='M 23 7 C 26 7.2, 29 8, 32 10 C 35 12, 37 15, 38 18 C 38.5 21, 39 24, 38.5 27 C 38 30, 36 33, 33 35 C 30 37, 27 38, 24 38.5 C 21 39, 18 38.5, 15 37 C 12 35, 9 32, 8 29 C 7 26, 7 23, 7.5 20 C 8 17, 9.5 14, 12 11 C 14.5 8.5, 18 7, 23 7 Z' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3C/g%3E%3C/svg%3E");
+}
+/* O campo não aceita pseudo-elemento: o contorno é o fundo dele, com as cores do papel por extenso. O
+   sketch.test.tsx confere que são as da paleta. */
+html[data-identity^="sketch"].light {
+  --sk-field: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 280 44' preserveAspectRatio='none'%3E%3Cpath d='M 8 4 C 18 2, 140 1.5, 272 4 C 278 8, 278 36, 272 40 C 140 42.5, 18 42, 8 40 C 2 36, 2 8, 8 4 Z' fill='oklch(0.9765 0.0098 87.5)'/%3E%3Cpath d='M 7.5 3.8 C 17.5 1.8, 140 1.3, 272.5 3.8 C 278.2 7.8, 278.2 36.2, 272.5 40.2 C 140 42.7, 17.5 42.2, 7.5 40.2 C 1.8 36.2, 1.8 7.8, 7.5 3.8 Z' fill='none' stroke='oklch(0.285 0 0)' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
+  --sk-field-invalid: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 280 44' preserveAspectRatio='none'%3E%3Cpath d='M 8 4 C 18 2, 140 1.5, 272 4 C 278 8, 278 36, 272 40 C 140 42.5, 18 42, 8 40 C 2 36, 2 8, 8 4 Z' fill='oklch(0.9765 0.0098 87.5)'/%3E%3Cpath d='M 7.5 3.8 C 17.5 1.8, 140 1.3, 272.5 3.8 C 278.2 7.8, 278.2 36.2, 272.5 40.2 C 140 42.7, 17.5 42.2, 7.5 40.2 C 1.8 36.2, 1.8 7.8, 7.5 3.8 Z' fill='none' stroke='oklch(0.5 0.19 27)' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
+}
+html[data-identity^="sketch"].dark {
+  --sk-field: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 280 44' preserveAspectRatio='none'%3E%3Cpath d='M 8 4 C 18 2, 140 1.5, 272 4 C 278 8, 278 36, 272 40 C 140 42.5, 18 42, 8 40 C 2 36, 2 8, 8 4 Z' fill='oklch(0.3 0.009 80)'/%3E%3Cpath d='M 7.5 3.8 C 17.5 1.8, 140 1.3, 272.5 3.8 C 278.2 7.8, 278.2 36.2, 272.5 40.2 C 140 42.7, 17.5 42.2, 7.5 40.2 C 1.8 36.2, 1.8 7.8, 7.5 3.8 Z' fill='none' stroke='oklch(0.88 0.012 90)' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
+  --sk-field-invalid: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 280 44' preserveAspectRatio='none'%3E%3Cpath d='M 8 4 C 18 2, 140 1.5, 272 4 C 278 8, 278 36, 272 40 C 140 42.5, 18 42, 8 40 C 2 36, 2 8, 8 4 Z' fill='oklch(0.3 0.009 80)'/%3E%3Cpath d='M 7.5 3.8 C 17.5 1.8, 140 1.3, 272.5 3.8 C 278.2 7.8, 278.2 36.2, 272.5 40.2 C 140 42.7, 17.5 42.2, 7.5 40.2 C 1.8 36.2, 1.8 7.8, 7.5 3.8 Z' fill='none' stroke='oklch(0.77 0.12 25)' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
+}
+html[data-identity="sketch-board"].dark {
+  --sk-field: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 280 44' preserveAspectRatio='none'%3E%3Cpath d='M 8 4 C 18 2, 140 1.5, 272 4 C 278 8, 278 36, 272 40 C 140 42.5, 18 42, 8 40 C 2 36, 2 8, 8 4 Z' fill='oklch(0.345 0.05 163)'/%3E%3Cpath d='M 7.5 3.8 C 17.5 1.8, 140 1.3, 272.5 3.8 C 278.2 7.8, 278.2 36.2, 272.5 40.2 C 140 42.7, 17.5 42.2, 7.5 40.2 C 1.8 36.2, 1.8 7.8, 7.5 3.8 Z' fill='none' stroke='oklch(0.9 0.012 110)' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
+  --sk-field-invalid: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 280 44' preserveAspectRatio='none'%3E%3Cpath d='M 8 4 C 18 2, 140 1.5, 272 4 C 278 8, 278 36, 272 40 C 140 42.5, 18 42, 8 40 C 2 36, 2 8, 8 4 Z' fill='oklch(0.345 0.05 163)'/%3E%3Cpath d='M 7.5 3.8 C 17.5 1.8, 140 1.3, 272.5 3.8 C 278.2 7.8, 278.2 36.2, 272.5 40.2 C 140 42.7, 17.5 42.2, 7.5 40.2 C 1.8 36.2, 1.8 7.8, 7.5 3.8 Z' fill='none' stroke='oklch(0.82 0.09 20)' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
+}
+html[data-identity^="sketch"]
+  :where(
+    main form > fieldset,
+    main:has(form) section,
+    main form[action="/login"],
+    dialog,
+    main form label[data-testid],
+    main form label:has(> input:is([name="theme"], [name="productivityAlertMode"])),
+    main form input:is([type="radio"], [type="checkbox"]):not(.sr-only),
+    :is(main:has(form), dialog) :is(button, a[class~="min-h-11"][class*="rounded-v2-control"]),
+    dialog li span[class~="text-v2-accent"],
+    main form li [class*="inset-ring-v2-"]
+  ) {
+  position: relative;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  isolation: isolate;
+  --sk-paper: var(--v2-surface);
+  --sk-ink: var(--v2-border);
+}
+html[data-identity^="sketch"]
+  :where(
+    main form > fieldset,
+    main:has(form) section,
+    main form[action="/login"],
+    dialog,
+    main form label[data-testid],
+    main form label:has(> input:is([name="theme"], [name="productivityAlertMode"])),
+    main form input:is([type="radio"], [type="checkbox"]):not(.sr-only),
+    :is(main:has(form), dialog) :is(button, a[class~="min-h-11"][class*="rounded-v2-control"]),
+    dialog li span[class~="text-v2-accent"],
+    main form li [class*="inset-ring-v2-"]
+  )::before {
+  position: absolute;
+  z-index: -1;
+  background: var(--sk-paper);
+  content: "";
+  inset: 0;
+  -webkit-mask: var(--sk-mask-fill) 0 0 / 100% 100%;
+  mask: var(--sk-mask-fill) 0 0 / 100% 100%;
+  pointer-events: none;
+}
+html[data-identity^="sketch"]
+  :where(
+    main form > fieldset,
+    main:has(form) section,
+    main form[action="/login"],
+    dialog,
+    main form label[data-testid],
+    main form label:has(> input:is([name="theme"], [name="productivityAlertMode"])),
+    main form input:is([type="radio"], [type="checkbox"]):not(.sr-only),
+    :is(main:has(form), dialog) :is(button, a[class~="min-h-11"][class*="rounded-v2-control"]),
+    dialog li span[class~="text-v2-accent"],
+    main form li [class*="inset-ring-v2-"]
+  )::after {
+  position: absolute;
+  z-index: -1;
+  background: var(--sk-ink);
+  content: "";
+  inset: 0;
+  -webkit-mask: var(--sk-mask-line) 0 0 / 100% 100%;
+  mask: var(--sk-mask-line) 0 0 / 100% 100%;
+  pointer-events: none;
+}
+
+html[data-identity^="sketch"] main:has(form) {
+  background: var(--v2-backdrop);
+}
+
+/* ---- letra ---- */
+html[data-identity^="sketch"] main:has(form) :is(h1, form > fieldset > legend, section h2),
+html[data-identity^="sketch"] dialog h2 {
+  color: var(--v2-foreground);
+  font: 700 26px/30px var(--v2-font-display);
+  letter-spacing: 0;
+  text-transform: none;
+}
+html[data-identity^="sketch"] main:has(form) h1 {
+  font-size: 34px;
+  line-height: 38px;
+}
+html[data-identity^="sketch"]
+  main
+  form
+  :is(label[for], fieldset fieldset > legend, span[class~="uppercase"][class~="text-v2-muted"]) {
+  color: var(--v2-foreground);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 18px;
+  text-transform: none;
+}
+html[data-identity^="sketch"] main form .font-mono {
+  font-family: inherit;
+}
+
+/* ---- Card: um por seção, o do login e o dos diálogos ---- */
+html[data-identity^="sketch"]
+  :where(main form > fieldset, main:has(form) section, main form[action="/login"], dialog) {
+  --sk-mask-fill: var(--sk-frame-fill);
+  --sk-mask-line: var(--sk-frame-line);
+}
+html[data-identity^="sketch"] :is(main form > fieldset, main:has(form) section) {
+  min-width: 0;
+  padding: 14px 16px 18px;
+}
+/* Flutuante, a legenda sai do meio do contorno e vira o título do cartão. */
+html[data-identity^="sketch"] main form > fieldset > legend {
+  float: left;
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 0;
+}
+html[data-identity^="sketch"] main form > fieldset > legend ~ * {
+  clear: both;
+}
+html[data-identity^="sketch"] main form > fieldset > div[class~="rounded-v2-card"] {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+/* A fita do Card adesivo, no lugar do fio curto da expressão em cartões (`cockpit:`). */
+html[data-identity^="sketch"] main form[action="/login"] {
+  --sk-paper: var(--sk-sticky);
+}
+html[data-identity^="sketch"] main form[action="/login"] {
+  padding-top: 20px;
+}
+html[data-identity^="sketch"] main div:has(> [data-login-ornament="rule"]) {
+  position: relative;
+}
+html[data-identity^="sketch"] main [data-login-ornament="rule"] {
+  position: absolute;
+  z-index: 1;
+  bottom: -32px;
+  display: block;
+  width: 74px;
+  height: 16px;
+  background: var(--sk-tape);
+  opacity: 0.85;
+  transform: rotate(-1.5deg);
+}
+@media (max-height: 420px) {
+  html[data-identity^="sketch"] main [data-login-ornament="rule"] {
+    bottom: -20px;
+  }
+}
+
+/* ---- Divider: entre os painéis, os relógios, os repositórios e as linhas dos diálogos ---- */
+html[data-identity^="sketch"] :is(main form ol, main form ul, dialog ul) > li,
+html[data-identity^="sketch"] main form div > div[class~="rounded-v2-card"],
+html[data-identity^="sketch"] main:has(form) div[class~="border-t"] {
+  position: relative;
+  border: 0;
+  background: none;
+}
+html[data-identity^="sketch"] :is(main form ol > li, dialog li) {
+  padding: 6px 0;
+}
+html[data-identity^="sketch"] main form div > div[class~="rounded-v2-card"] {
+  padding: 4px 0;
+}
+html[data-identity^="sketch"]
+  :is(
+    main form ol > li + li,
+    dialog li + li,
+    main form div > div[class~="rounded-v2-card"] + div,
+    main:has(form) div[class~="border-t"]
+  )::before {
+  position: absolute;
+  top: -6px;
+  right: 0;
+  left: 0;
+  height: 6px;
+  background: var(--v2-border);
+  content: "";
+  -webkit-mask: var(--sk-divider) 0 0 / 100% 100%;
+  mask: var(--sk-divider) 0 0 / 100% 100%;
+  opacity: 0.5;
+  pointer-events: none;
+}
+/* Nome do painel numa linha só dele: os quatro controles cabem juntos na de baixo. */
+html[data-identity^="sketch"] main form ol > li > span {
+  flex-basis: 100%;
+}
+html[data-identity^="sketch"] main form ol > li {
+  gap: 4px 6px;
+}
+html[data-identity^="sketch"] main form ol > li :is(label, button) {
+  gap: 8px;
+}
+html[data-identity^="sketch"] main form ol > li label {
+  padding-inline: 4px;
+}
+/* No retrato, os quatro ficam em duas linhas de dois. */
+@media (orientation: portrait) {
+  html[data-identity^="sketch"] main form ol > li :is(label, button) {
+    flex: 1 1 40%;
+  }
+}
+
+/* ---- identidades: um papel cada, e a escolhida com a mancha ---- */
+html[data-identity^="sketch"] main form :where(label[data-testid]) {
+  --sk-mask-fill: var(--sk-frame-fill);
+  --sk-mask-line: var(--sk-frame-line);
+}
+html[data-identity^="sketch"] main form label[data-testid] {
+  padding: 9px;
+}
+html[data-identity^="sketch"] main form label[data-testid]:not(:has(:checked))::after {
+  opacity: 0.5;
+}
+html[data-identity^="sketch"] main form label[data-testid]:has(:checked) {
+  --sk-paper: var(--sk-selected);
+  --v2-muted: var(--v2-foreground);
+}
+
+/* ---- Checkbox, Radio e Switch ---- */
+html[data-identity^="sketch"] main form label:has(> input:not(.sr-only)) {
+  background: none;
+}
+html[data-identity^="sketch"] main form input:is([type="radio"], [type="checkbox"]):not(.sr-only) {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  margin: 0;
+  outline: none;
+  appearance: none;
+  cursor: inherit;
+  --sk-paper: var(--v2-control);
+  --sk-mask-fill: var(--sk-box-fill);
+  --sk-mask-line: var(--sk-box-off);
+}
+html[data-identity^="sketch"]
+  main
+  form
+  input:is([type="radio"], [type="checkbox"]):not(.sr-only):checked {
+  --sk-paper: var(--sk-selected);
+  --sk-mask-line: var(--sk-box-on);
+}
+html[data-identity^="sketch"] main form input[type="radio"]:not(.sr-only) {
+  --sk-mask-fill: var(--sk-round-fill);
+  --sk-mask-line: var(--sk-round-line);
+}
+html[data-identity^="sketch"] main form input[type="radio"]:not(.sr-only):checked {
+  --sk-mask-line: var(--sk-radio-on);
+}
+/* Fora da lista de repositórios, a caixa liga e desliga algo. A bola não desliza. */
+html[data-identity^="sketch"] main form input[type="checkbox"]:not(.sr-only, ul input) {
+  width: 46px;
+  height: 25px;
+  --sk-mask-fill: var(--sk-switch-fill);
+  --sk-mask-line: var(--sk-switch-off);
+}
+html[data-identity^="sketch"] main form input[type="checkbox"]:not(.sr-only, ul input):checked {
+  --sk-mask-line: var(--sk-switch-on);
+}
+
+/* ---- Tabs: tema, papel e alertas ---- */
+html[data-identity^="sketch"]
+  main
+  form
+  label:has(> input:is([name="theme"], [name="productivityAlertMode"])) {
+  flex: 1 1 auto;
+  justify-content: center;
+  font: 700 20px/24px var(--v2-font-display);
+  text-align: center;
+  --sk-paper: var(--v2-control);
+  --sk-mask-fill: var(--sk-pill-fill);
+  --sk-mask-line: var(--sk-pill-line);
+}
+html[data-identity^="sketch"]
+  main
+  form
+  label:has(> input:is([name="theme"], [name="productivityAlertMode"])):not(:has(:checked))::after {
+  opacity: 0.5;
+}
+html[data-identity^="sketch"]
+  main
+  form
+  label:has(> input:is([name="theme"], [name="productivityAlertMode"])):has(:checked) {
+  --sk-paper: var(--sk-selected);
+}
+/* O rádio cobre a opção inteira, sem desenho próprio. */
+html[data-identity^="sketch"]
+  main
+  form
+  input:is([name="theme"], [name="productivityAlertMode"]):not(.sr-only) {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  opacity: 0;
+}
+
+/* ---- Input e Textarea: 16 px para o Safari não dar zoom no foco ---- */
+html[data-identity^="sketch"]
+  main
+  form
+  :is(input:not([type="radio"], [type="checkbox"], [type="hidden"]), textarea) {
+  padding-inline: 14px;
+  border: 0;
+  background: var(--sk-field) 0 0 / 100% 100% no-repeat;
+  color: var(--v2-foreground);
+  font-size: 16px;
+}
+html[data-identity^="sketch"] main form textarea {
+  padding-block: 12px;
+}
+html[data-identity^="sketch"] main form input[aria-invalid="true"] {
+  background-image: var(--sk-field-invalid);
+}
+
+/* ---- Button ---- */
+html[data-identity^="sketch"]
+  :is(main:has(form), dialog)
+  :is(button, a[class~="min-h-11"][class*="rounded-v2-control"]) {
+  padding-inline: 14px 16px;
+  color: var(--v2-foreground);
+  font: 700 20px/24px var(--v2-font-display);
+  --sk-paper: var(--v2-control);
+  --sk-mask-fill: var(--sk-button-fill);
+  --sk-mask-line: var(--sk-button-line);
+}
+/* Na largura toda, os cantos têm medida fixa. */
+html[data-identity^="sketch"]
+  :is(main:has(form), dialog)
+  :is(button, a[class~="min-h-11"][class*="rounded-v2-control"])[class~="w-full"] {
+  --sk-mask-fill: var(--sk-strip-fill);
+  --sk-mask-line: var(--sk-strip-line);
+}
+html[data-identity^="sketch"]
+  :is(main:has(form), dialog)
+  :is(button, a[class~="min-h-11"])[class~="bg-v2-accent"] {
+  --sk-paper: var(--sk-selected);
+}
+html[data-identity^="sketch"]
+  :is(main:has(form), dialog)
+  :is(button, a[class~="min-h-11"][class*="rounded-v2-control"])[class*="v2-danger"] {
+  color: var(--v2-danger);
+  --sk-ink: var(--v2-danger);
+}
+/* Sobe ao toque, como o Button do kit. */
+html[data-identity^="sketch"] main:has(form) :is(button, a)[class~="bg-v2-accent"] {
+  scale: none;
+  transition: transform 0.15s;
+}
+html[data-identity^="sketch"]
+  main:has(form)
+  :is(button, a)[class~="bg-v2-accent"]:active:not(:disabled) {
+  transform: translateY(-2px) rotate(-0.4deg);
+}
+
+/* ---- Modal: as listas do Spotify, sem a entrada quicando, como nas outras identidades ---- */
+/* A cor vai por extenso: no Safari do iPhone 8, o `::backdrop` não herda variáveis. */
+html[data-identity^="sketch"] dialog::backdrop {
+  background: oklch(0 0 0 / 0.6);
+}
+html[data-identity^="sketch"] dialog > header {
+  padding: 10px 16px 6px;
+  border: 0;
+}
+html[data-identity^="sketch"] dialog > div {
+  padding: 4px 18px 16px;
+}
+html[data-identity^="sketch"] dialog ul {
+  border: 0;
+}
+/* O nome da playlist é um link de texto, não um botão. */
+html[data-identity^="sketch"] dialog li > a[class~="min-h-11"] {
+  font-size: 16px;
+  text-decoration-color: var(--v2-accent);
+}
+
+/* ---- Badge ---- */
+html[data-identity^="sketch"]
+  :is(dialog li span[class~="text-v2-accent"], main form li [class*="inset-ring-v2-"]) {
+  padding: 0 12px;
+  border-radius: 0;
+  color: var(--v2-foreground);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  gap: 5px;
+  --sk-mask-fill: var(--sk-tag-fill);
+  --sk-mask-line: var(--sk-tag-line);
+}
+html[data-identity^="sketch"] dialog li span[class~="text-v2-accent"] {
+  --sk-paper: var(--sk-selected);
+}
+html[data-identity^="sketch"] dialog li span[class~="text-v2-accent"] > span {
+  background: var(--sk-ok);
+}

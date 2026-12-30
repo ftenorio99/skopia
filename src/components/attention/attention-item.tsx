@@ -1,3 +1,4 @@
+import { useKit } from "@/components/cabine-v2/kit";
 import type { AttentionItem as Item } from "@/lib/attention/types";
 import { categoryTone, itemAccessibleName, itemTag, relativeAge } from "@/lib/attention/view";
 import {
@@ -47,6 +48,7 @@ export function AttentionItemLink({
   repoName: string;
   now: number;
 }) {
+  const kit = useKit();
   const tone = ATTENTION_TONE_CLASS[categoryTone(item.category)];
   return (
     <a
@@ -60,6 +62,7 @@ export function AttentionItemLink({
         aria-hidden="true"
         className={`hidden h-8 w-[3px] shrink-0 precision:block ${tone.bar}`}
       />
+      {kit?.AttentionIcon && <kit.AttentionIcon category={item.category} />}
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate text-sm text-v2-foreground" title={item.title}>
           {item.title}

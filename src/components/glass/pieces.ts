@@ -4,6 +4,7 @@ import "@/components/glass-ui/kit.css";
 import "./glass.css";
 
 export { GlassCompletionAlarm as CompletionAlarm, GlassEventAlarm as EventAlarm } from "./alarms";
+export { GlassAttentionIcon as AttentionIcon, GlassTaskCheck as TaskCheck } from "./panels";
 export {
   GlassCommandButton as CommandButton,
   GlassDial as Dial,

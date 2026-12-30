@@ -97,18 +97,23 @@ html[data-identity="glass"] main:has(form) {
     transition: none !important;
   }
 }
-/* Painéis que ainda não têm peças (etapas 2 e 3): uma folha de vidro atrás do conteúdo, porque as cores de ação
+/* Painéis que ainda não têm peças (etapa 3): uma folha de vidro atrás do conteúdo, porque as cores de ação
    não passam no contraste direto sobre as luzes. Os cartões de dentro são só um véu, para o vidro não dobrar. */
 [data-identity="glass"]
-  [aria-roledescription="painel"]:not([aria-label$=": Hoje"], [aria-label$=": Produtividade"]) {
+  [aria-roledescription="painel"]:is(
+    [aria-label$=": Clima"],
+    [aria-label$=": Spotify"],
+    [aria-label$=": Mapa Windy"]
+  ) {
   --v2-surface: var(--v2-control);
   position: relative;
   isolation: isolate;
 }
 [data-identity="glass"]
-  [aria-roledescription="painel"]:not(
-    [aria-label$=": Hoje"],
-    [aria-label$=": Produtividade"]
+  [aria-roledescription="painel"]:is(
+    [aria-label$=": Clima"],
+    [aria-label$=": Spotify"],
+    [aria-label$=": Mapa Windy"]
   )::before {
   position: absolute;
   z-index: -1;

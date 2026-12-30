@@ -185,7 +185,17 @@ const KITS: Partial<Record<Identity, Kit>> = {
   ),
   neobrutal: makeKit(
     () => import("@/components/neobrutal/pieces"),
-    ["Options", "Skeleton", "Loader", "SessionSteps", "NightDigits", "TaskCheck", "AttentionIcon"],
+    [
+      "Options",
+      "Skeleton",
+      "Loader",
+      "SessionSteps",
+      "NightDigits",
+      "TaskCheck",
+      "AttentionIcon",
+      "ForecastChart",
+      "WindyBackdrop",
+    ],
   ),
 };
 

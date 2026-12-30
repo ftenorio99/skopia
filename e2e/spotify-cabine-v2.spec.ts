@@ -300,7 +300,11 @@ for (const identity of IDENTITIES) {
 
     test("controles circulares e volume conforme capacidade (CA4, CA5)", async ({ page }) => {
       await connect(page);
-      const accent = await tokenColor(panel(page), "--v2-accent");
+      // Na `neobrutal`, o preenchimento é a cor viva do kit (#154, #158).
+      const accent = await tokenColor(
+        panel(page),
+        identity === "neobrutal" ? "--main" : "--v2-accent",
+      );
       const buttons = await panel(page)
         .getByTestId("spotify-controls")
         .getByRole("button")
@@ -318,6 +322,8 @@ for (const identity of IDENTITIES) {
         // Na `eva`, na `scifi` e na `cosmic` os botões são retos ou de quina cortada, como os dos kits (#126, #134, #143).
         const radius = parseFloat(await style(control, "border-top-left-radius"));
         if (["eva", "scifi", "cosmic"].includes(identity)) expect(radius).toBe(0);
+        // Na `neobrutal`, o raio de 5 px do Button do kit (#158).
+        else if (identity === "neobrutal") expect(radius).toBe(5);
         else expect(radius).toBeGreaterThanOrEqual(box.width / 2 - 0.5);
       }
       expect(await fillOf(button(page, "Pausar"), identity)).toBe(accent);

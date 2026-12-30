@@ -10,9 +10,11 @@ import type { AgendaEvent } from "@/lib/agenda/types";
 import { contrastRatio, resolveColor } from "@/lib/cabine-v2/contrast";
 import { PALETTES } from "@/lib/cabine-v2/tokens";
 import { ACCENTS, THEMES } from "@/lib/preferences/options";
+import type { WeatherDay } from "@/lib/weather/types";
 
 import { COMPLETION_SPIN_MS, NeobrutalCompletionAlarm, NeobrutalEventAlarm } from "./alarms";
 import { NeobrutalDigits } from "./digits";
+import { NeobrutalForecastChart, NeobrutalWindyBackdrop } from "./panels-media";
 import { NeobrutalAttentionIcon, NeobrutalTaskCheck } from "./panels";
 import {
   NeobrutalCommandButton,
@@ -289,6 +291,44 @@ describe("Tarefas e Central de Atenção (CA1 e CA2 da #156)", () => {
       expect(icon.getAttribute("data-type"), category).toBe(type);
       expect(icon.getAttribute("aria-hidden")).toBe("true");
       cleanup();
+    }
+  });
+});
+
+describe("Clima e Mapa Windy (CA1 e CA2 da #158)", () => {
+  const day = (min: number | null, max: number | null) =>
+    ({ date: "2026-01-15", condition: "clear", min, max }) as WeatherDay;
+  const heights = () =>
+    [...screen.getByTestId("neobrutal-forecast").children].map((bar) => [
+      (bar as HTMLElement).style.height,
+      bar.hasAttribute("data-max"),
+    ]);
+
+  it("as barras vão da menor mínima à maior máxima, também abaixo de zero", () => {
+    render(<NeobrutalForecastChart days={[day(-10, 0), day(-5, 10), day(-10, -10)]} />);
+    expect(heights()).toEqual([
+      ["50%", false],
+      ["100%", true],
+      ["16%", false],
+    ]);
+    expect(screen.getByTestId("neobrutal-forecast").getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("dia sem máxima fica fora, e com menos de duas barras não há gráfico", () => {
+    render(<NeobrutalForecastChart days={[day(1, 5), day(1, null), day(null, 5)]} />);
+    expect(heights()).toHaveLength(2);
+    cleanup();
+    render(<NeobrutalForecastChart days={[day(1, 5), day(1, null)]} />);
+    expect(screen.queryByTestId("neobrutal-forecast")).toBeNull();
+  });
+
+  it("o Skeleton só aparece carregando", () => {
+    const { container, rerender } = render(<NeobrutalWindyBackdrop status="loading" />);
+    const skeleton = () => container.querySelector("[data-slot=skeleton]");
+    expect(skeleton()).not.toBeNull();
+    for (const status of ["timeout", null] as const) {
+      rerender(<NeobrutalWindyBackdrop status={status} />);
+      expect(skeleton(), `${status}`).toBeNull();
     }
   });
 });

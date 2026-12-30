@@ -1,0 +1,189 @@
+/* Clima, Spotify e Mapa Windy na identidade Neobrutal (#158). Como em panels.css, os elementos são os das outras
+   identidades, achados pelos `data-testid` das telas. Nada se move aqui, nem na entrada: as suítes desses painéis
+   exigem isso de toda identidade. */
+
+/* ---- Card ---- */
+[data-identity="neobrutal"]
+  :is(
+    [data-testid="weather-now"],
+    [data-testid="weather-days"],
+    [data-testid="weather-empty"],
+    [data-testid="spotify-player"],
+    [data-testid="spotify-cover"],
+    [data-testid="spotify-empty"],
+    [data-testid="windy-frame"],
+    [data-testid="windy-empty"]
+  ) {
+  border: 2px solid var(--nb-border);
+  background: var(--v2-surface);
+  box-shadow: var(--shadow);
+}
+/* A sombra ocupa 4 px do espaço até a barra de baixo. */
+[data-identity="neobrutal"] [data-testid="windy-bar"] {
+  padding-top: 4px;
+}
+
+/* ---- Clima ---- */
+[data-identity="neobrutal"] [data-testid="weather-now"] {
+  padding: 10px 14px;
+}
+/* O fio curto da expressão em cartões (`cockpit:`) não existe no kit. */
+[data-identity="neobrutal"] [data-testid="weather-now"] > span[aria-hidden]:first-child {
+  display: none;
+}
+@media (orientation: landscape) {
+  [data-identity="neobrutal"] [data-testid="weather-now"] {
+    align-self: stretch;
+  }
+}
+[data-identity="neobrutal"]
+  :is([data-testid="weather-location"], [data-testid="weather-days"] > p) {
+  color: var(--v2-foreground);
+  font: 700 14px/20px var(--v2-font-display);
+  letter-spacing: 0;
+  text-transform: none;
+}
+[data-identity="neobrutal"] [data-testid="weather-now"] > .nb-chart {
+  width: 100%;
+  min-height: 0;
+  max-height: 88px;
+  flex: 1 1 40px;
+}
+
+/* ---- Progress ---- */
+/* O contorno vai por fora, para os pontos e as frações continuarem medidos na trilha inteira. */
+[data-identity="neobrutal"]
+  :is(
+    [data-testid="weather-track"],
+    [data-testid="spotify-progress-track"],
+    [data-testid="spotify-volume-meter"] > :last-child
+  ) {
+  height: 8px;
+  border-radius: 1px;
+  background: var(--v2-control);
+  outline: 2px solid var(--nb-border);
+}
+[data-identity="neobrutal"]
+  :is(
+    [data-testid="weather-segment"],
+    [data-testid="spotify-progress-fill"],
+    [data-testid="spotify-volume-fill"]
+  ) {
+  border-radius: 0;
+  background: var(--main);
+}
+[data-identity="neobrutal"] [data-testid="spotify-progress"] {
+  padding-top: 2px;
+  gap: 6px;
+}
+
+/* ---- Spotify ---- */
+[data-identity="neobrutal"] [data-testid="spotify-header"] h2 {
+  font-family: var(--v2-font-display);
+}
+/* "Tocando" no desenho do Badge; o ponto só acende com o progresso correndo. */
+[data-identity="neobrutal"] [data-testid="spotify-state"] {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 7px;
+  border: 2px solid var(--nb-border);
+  border-radius: var(--v2-radius-control);
+  background: var(--v2-control);
+  color: var(--v2-foreground);
+  font: 700 11px/16px var(--v2-font-display);
+  gap: 6px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+[data-identity="neobrutal"] [data-testid="spotify-state"]::before {
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid var(--nb-border);
+  border-radius: 99px;
+  background: var(--v2-muted);
+  content: "";
+}
+[data-identity="neobrutal"]
+  [data-testid="spotify-layout"]:has([data-ticking="true"])
+  [data-testid="spotify-state"]::before {
+  background: var(--fill-ok);
+}
+/* Button: os da linha de controles e os avisos, com o principal e os ligados na cor viva. */
+[data-identity="neobrutal"]
+  :is(
+    [data-testid="spotify-controls"] button,
+    [data-testid="spotify-volume"] button,
+    [data-testid="spotify-footer"] button,
+    :is([data-testid="spotify-empty"], [data-testid="weather-empty"]) > :is(a, button)
+  ) {
+  border: 2px solid var(--nb-border);
+  border-radius: var(--v2-radius-control);
+  font-family: var(--v2-font-display);
+  font-weight: 700;
+}
+[data-identity="neobrutal"]
+  :is(
+    [data-testid="spotify-controls"] button:is([aria-pressed="true"], :nth-child(3)),
+    [data-testid="spotify-empty"] > :is(a, button)
+  ) {
+  background: var(--main);
+  color: var(--main-foreground);
+}
+/* O principal tem a sombra e afunda nela, como o Button do kit, mas sem transição. */
+[data-identity="neobrutal"] [data-testid="spotify-controls"] button:nth-child(3) {
+  position: relative;
+  box-shadow: var(--shadow);
+}
+[data-identity="neobrutal"]
+  [data-testid="spotify-controls"]
+  button:nth-child(3):active:not(:disabled) {
+  box-shadow: none;
+  transform: translate(var(--shadow-offset), var(--shadow-offset));
+}
+[data-identity="neobrutal"]
+  [data-testid="spotify-controls"]
+  button:nth-child(3):active:not(:disabled)::before {
+  position: absolute;
+  content: "";
+  inset: calc(-2px - var(--shadow-offset)) -2px -2px calc(-2px - var(--shadow-offset));
+}
+[data-identity="neobrutal"] [data-testid="spotify-body"] {
+  padding-bottom: 9px;
+}
+/* Image Card: a capa fica inteira, sem nada por cima, como pede o Spotify. */
+[data-identity="neobrutal"] [data-testid="spotify-cover"] {
+  --cover-pad: 20px;
+  padding: 6px;
+  border-radius: var(--v2-radius-card);
+}
+[data-identity="neobrutal"] [data-testid="spotify-cover"] :is(img, div) {
+  border: 0;
+  border-radius: 2px;
+}
+
+/* ---- Mapa Windy ---- */
+.neobrutal-windy {
+  position: absolute;
+  display: grid;
+  background: var(--v2-control);
+  color: var(--v2-muted);
+  inset: 0;
+  place-items: center;
+}
+.neobrutal-windy-skeleton {
+  position: absolute;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+  inset: 0;
+}
+.neobrutal-windy-icon {
+  position: relative;
+  width: 44px;
+}
+[data-identity="neobrutal"] [data-testid="windy-frame"] iframe {
+  position: relative;
+}
+[data-identity="neobrutal"] [data-testid="windy-frame"] > div {
+  border-radius: 2px;
+}

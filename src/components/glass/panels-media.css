@@ -1,0 +1,185 @@
+/* Clima, Spotify e Mapa Windy na identidade Glass (#150). Como em panels.css, os elementos são os das outras
+   identidades, achados pelos `data-testid` das telas, e o que tem cor de destaque ou de erro fica sobre vidro. Nada se move aqui, nem na
+   entrada: as suítes desses painéis exigem isso de toda identidade. */
+
+/* ---- Card ---- */
+[data-identity="glass"]
+  :is(
+    [data-testid="weather-now"],
+    [data-testid="weather-days"],
+    [data-testid="weather-empty"],
+    [data-testid="spotify-player"],
+    [data-testid="spotify-cover"],
+    [data-testid="spotify-empty"],
+    [data-testid="windy-frame"],
+    [data-testid="windy-empty"]
+  ) {
+  border: 1px solid var(--card-border);
+  border-top-color: var(--card-shine);
+  background: var(--card-medium-bg);
+  box-shadow: var(--glow-neutral);
+}
+/* Barras de estado e avisos soltos. */
+[data-identity="glass"]
+  :is(
+    [data-testid="weather-footer"],
+    [data-testid="spotify-status"] > p,
+    [data-testid="spotify-notices"],
+    [data-testid="spotify-empty"] + p,
+    [data-testid="windy-bar"]
+  ) {
+  padding: 4px 14px;
+  border: 1px solid var(--card-border);
+  border-radius: var(--v2-radius-control);
+  background: var(--card-medium-bg);
+}
+[data-identity="glass"] [data-testid="weather-footer"] {
+  width: fit-content;
+  max-width: 100%;
+  min-height: 0;
+  justify-self: end;
+}
+[data-identity="glass"] [data-testid="windy-bar"] {
+  padding: 0 4px 0 12px;
+}
+@media (orientation: portrait) {
+  [data-identity="glass"] [data-testid="windy-bar"] {
+    padding-block: 8px 0;
+  }
+}
+[data-identity="glass"] [data-testid="weather-days"] > p {
+  font-family: var(--v2-font-display);
+}
+
+/* ---- Clima ---- */
+[data-identity="glass"] [data-testid="weather-now"] {
+  padding: 12px 16px;
+}
+/* O fio curto da expressão em cartões (`cockpit:`) não existe no kit. */
+[data-identity="glass"] [data-testid="weather-now"] > span[aria-hidden]:first-child {
+  display: none;
+}
+@media (orientation: landscape) {
+  [data-identity="glass"] [data-testid="weather-now"] {
+    align-self: stretch;
+  }
+}
+[data-identity="glass"] [data-testid="weather-now"] > .gl-sparkline {
+  width: 100%;
+  min-height: 0;
+  max-height: 88px;
+  flex: 1 1 40px;
+}
+/* Rainbow Progress: do frio ao quente. */
+[data-identity="glass"].dark {
+  --rainbow-cold: oklch(0.72 0.12 240);
+  --rainbow-mid: oklch(0.72 0.14 303);
+  --rainbow-warm: oklch(0.82 0.13 75);
+}
+[data-identity="glass"].light {
+  --rainbow-cold: oklch(0.6 0.14 240);
+  --rainbow-mid: oklch(0.55 0.18 303);
+  --rainbow-warm: oklch(0.64 0.16 50);
+}
+[data-identity="glass"] [data-testid="weather-segment"] {
+  background: linear-gradient(90deg, var(--rainbow-cold), var(--rainbow-mid), var(--rainbow-warm))
+    var(--v2-accent);
+}
+
+/* ---- Progress ---- */
+[data-identity="glass"]
+  :is(
+    [data-testid="weather-track"],
+    [data-testid="spotify-progress-track"],
+    [data-testid="spotify-volume-meter"] > :last-child
+  ) {
+  height: 8px;
+  background: var(--progress-track);
+}
+[data-identity="glass"]
+  :is([data-testid="spotify-progress-fill"], [data-testid="spotify-volume-fill"]) {
+  background: linear-gradient(90deg, var(--progress-from), var(--progress-to)) var(--v2-accent);
+}
+[data-identity="glass"] [data-testid="spotify-progress-fill"] {
+  box-shadow: var(--glow-primary);
+}
+
+/* ---- Spotify ---- */
+[data-identity="glass"] [data-testid="spotify-body"] {
+  padding-bottom: 9px;
+}
+[data-identity="glass"] [data-testid="spotify-header"] h2 {
+  font-family: var(--v2-font-display);
+}
+/* "Tocando" no desenho do Badge; o ponto só acende com o progresso correndo. */
+[data-identity="glass"] [data-testid="spotify-state"] {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 99px;
+  background: var(--v2-control);
+  color: var(--v2-foreground);
+  font: 600 11px/16px var(--v2-font-display);
+  gap: 6px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+[data-identity="glass"] [data-testid="spotify-state"]::before {
+  width: 7px;
+  height: 7px;
+  border-radius: 99px;
+  background: var(--v2-muted);
+  content: "";
+}
+[data-identity="glass"]
+  [data-testid="spotify-layout"]:has([data-ticking="true"])
+  [data-testid="spotify-state"]::before {
+  background: var(--status-online);
+  box-shadow: 0 0 8px var(--status-online);
+}
+/* O principal, os ligados e a ação dos avisos em degradê. */
+[data-identity="glass"]
+  :is(
+    [data-testid="spotify-controls"] button:is([aria-pressed="true"], :nth-child(3)),
+    [data-testid="spotify-empty"] > :is(a, button)
+  ) {
+  background: linear-gradient(135deg, var(--btn-from), var(--btn-to)) var(--v2-accent);
+  box-shadow: var(--glow-primary);
+  color: var(--btn-text);
+}
+[data-identity="glass"] [data-testid="spotify-empty"] > :is(a, button) {
+  padding-inline: 20px;
+  font-family: var(--v2-font-display);
+}
+/* A capa fica inteira, sem nada por cima, como pede o Spotify: o vidro vai em volta dela. */
+[data-identity="glass"] [data-testid="spotify-cover"] {
+  --cover-pad: 18px;
+  padding: 8px;
+  border-radius: 16px;
+}
+[data-identity="glass"] [data-testid="spotify-cover"] :is(img, div) {
+  border: 0;
+}
+
+/* ---- Mapa Windy ---- */
+.glass-windy {
+  position: absolute;
+  display: grid;
+  background: var(--v2-control);
+  color: var(--v2-muted);
+  inset: 0;
+  place-items: center;
+}
+.glass-windy-skeleton {
+  position: absolute;
+  height: auto;
+  border-radius: 0;
+  inset: 0;
+}
+.glass-windy-icon {
+  position: relative;
+  width: 44px;
+}
+[data-identity="glass"] [data-testid="windy-frame"] iframe {
+  position: relative;
+}

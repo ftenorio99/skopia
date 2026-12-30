@@ -6,6 +6,10 @@ import "./glass.css";
 export { GlassCompletionAlarm as CompletionAlarm, GlassEventAlarm as EventAlarm } from "./alarms";
 export { GlassAttentionIcon as AttentionIcon, GlassTaskCheck as TaskCheck } from "./panels";
 export {
+  GlassForecastChart as ForecastChart,
+  GlassWindyBackdrop as WindyBackdrop,
+} from "./panels-media";
+export {
   GlassCommandButton as CommandButton,
   GlassDial as Dial,
   GlassLoader as Loader,

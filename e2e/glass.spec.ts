@@ -10,6 +10,7 @@ import {
 import {
   clearPreferences,
   clearProductivity,
+  clearSpotify,
   closeDb,
   setPreferences,
   setTimerRow,
@@ -18,8 +19,10 @@ import {
 import { resetGitHub, setGitHubState } from "./github";
 import { kairoEvent, kairoTask, resetKairo, setKairoState } from "./kairo";
 import { openMeteoForecast, resetOpenMeteo, setOpenMeteoState } from "./open-meteo";
+import { connectThroughOAuth, resetFakeSpotify, setFakeSpotifyState } from "./spotify";
+import { resetWindy, setWindyState } from "./windy";
 
-// Identidade Glass (#140, #148): telas com os componentes do shadcn-glass-ui, fundo de luzes, movimento do kit e
+// Identidade Glass (#140, #148, #150): telas com os componentes do shadcn-glass-ui, fundo de luzes, movimento do kit e
 // código carregado só com ela ativa.
 
 test.use({ timezoneId: "America/Sao_Paulo" });
@@ -403,20 +406,12 @@ test("o código e a folha do kit só são baixados com a Glass ativa (CA10)", as
   }
 });
 
-test("os painéis sem peças ficam sobre uma folha de vidro só (#140, desenho técnico)", async ({
-  page,
-}) => {
+test("nenhum painel usa a folha de vidro única (#150, CA1)", async ({ page }) => {
   await openToday(page);
-  const sheet = (name: string) =>
-    page
-      .locator(`[aria-label$=" de 8: ${name}"]`)
-      .evaluate((element) => getComputedStyle(element, "::before").content);
-  for (const name of ["Hoje", "Produtividade", "Agenda", "Tarefas", "Atenção"]) {
-    expect(await sheet(name), name).toBe("none");
-  }
-  for (const name of ["Clima", "Spotify", "Mapa Windy"]) {
-    expect(await sheet(name), name).toBe('""');
-  }
+  const sheets = await page
+    .locator('[aria-roledescription="painel"]')
+    .evaluateAll((panels) => panels.map((panel) => getComputedStyle(panel, "::before").content));
+  expect(sheets).toEqual(Array(8).fill("none"));
 });
 
 // Agenda, Tarefas e Central de Atenção (#148).
@@ -425,14 +420,17 @@ const slide = (page: Page, name: string) => page.locator(`[aria-label$=" de 8: $
 
 async function openPanel(
   page: Page,
-  name: "Agenda" | "Tarefas" | "Atenção",
+  name: "Agenda" | "Tarefas" | "Atenção" | "Clima" | "Spotify" | "Mapa Windy",
   attentionRepos = ATTENTION_REPOS,
 ) {
   await setPreferences({ identity: "glass", attentionRepos, weatherLocation: BRASILIA });
   await page.goto("/");
   await page.getByRole("button", { name: `Ir para o painel ${name}` }).click();
   await expect(slide(page, name)).toBeInViewport({ ratio: 1 });
-  await expect(source(page)).not.toHaveAttribute("data-state", "loading");
+  // O Mapa Windy não tem fonte de dados, então fica sem o estado no cabeçalho.
+  if (name !== "Mapa Windy") {
+    await expect(source(page)).not.toHaveAttribute("data-state", "loading");
+  }
   await page.evaluate(() => document.fonts.ready);
 }
 
@@ -588,4 +586,80 @@ test("Agenda: dia marcado e hoje com desenhos diferentes, e o texto de sempre (#
   await expect(agenda.locator('[aria-current="date"]')).toHaveAttribute("data-date", "2026-01-15");
   const looks = [await look("2026-01-20"), await look("2026-01-15"), await look("2026-01-16")];
   expect(new Set(looks).size).toBe(3);
+});
+
+// Clima, Spotify e Mapa Windy (#150). O tamanho, os alvos e os piores casos na `glass` estão nas suítes de cada
+// painel (`weather`, `spotify` e `windy-cabine-v2`).
+
+test("Clima: gráfico das máximas decorativo, com os textos de sempre (#150, CA1, CA2, CA7)", async ({
+  page,
+}) => {
+  await openPanel(page, "Clima");
+  const weather = slide(page, "Clima");
+  await expect(weather.getByTestId("weather-temperature")).toHaveText("28°");
+  const chart = weather.getByTestId("glass-forecast");
+  await expect(chart).toHaveAttribute("aria-hidden", "true");
+  await expect(chart.locator("[data-max]")).toHaveCount(1);
+  expect((await chart.boundingBox())!.height).toBeGreaterThanOrEqual(24);
+  expect(await bareColorText(weather)).toEqual([]);
+});
+
+test("Spotify: ponto aceso só tocando, capa livre e avisos sobre vidro (#150, CA1, CA5, CA7)", async ({
+  page,
+}) => {
+  await clearSpotify();
+  await resetFakeSpotify();
+  await openPanel(page, "Spotify");
+  const spotify = slide(page, "Spotify");
+  expect(await bareColorText(spotify)).toEqual([]);
+  await connectThroughOAuth(page, spotify.getByRole("link", { name: "Conectar Spotify" }));
+  const state = spotify.getByTestId("spotify-state");
+  const dot = () =>
+    state.evaluate((element) => getComputedStyle(element, "::before").backgroundColor);
+  await expect(state).toHaveText("Tocando");
+  const lit = await dot();
+  expect(await bareColorText(spotify)).toEqual([]);
+  // O elemento no centro e nos cantos da capa é a própria imagem.
+  const image = spotify.getByTestId("spotify-cover").getByRole("img");
+  await expect(image).toBeVisible();
+  expect(
+    await image.evaluate((element) => {
+      const { left, top, width, height } = element.getBoundingClientRect();
+      return [0.05, 0.5, 0.95].every(
+        (at) => document.elementFromPoint(left + width * at, top + height * at) === element,
+      );
+    }),
+  ).toBe(true);
+
+  await setFakeSpotifyState({ isPlaying: false });
+  await openPanel(page, "Spotify");
+  await expect(state).toHaveText("Pausado");
+  expect(await dot()).not.toBe(lit);
+  await clearSpotify();
+  await resetFakeSpotify();
+});
+
+test("Mapa Windy: Skeleton só até o mapa chegar (#150, CA1, CA5, CA6, CA7)", async ({ page }) => {
+  await page.clock.install();
+  await setWindyState({ hang: true });
+  await openPanel(page, "Mapa Windy");
+  const windy = slide(page, "Mapa Windy");
+  const backdrop = windy.getByTestId("glass-windy");
+  const skeleton = backdrop.locator("[data-slot=skeleton]");
+  await expect(backdrop).toHaveAttribute("data-status", "loading");
+  await expect(backdrop).toHaveAttribute("aria-hidden", "true");
+  expect(await animationOf(skeleton)).toBe("gl-skeleton-loading");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  expect(await animationOf(skeleton)).toBe("none");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.clock.runFor(16_000);
+  await expect(backdrop).toHaveAttribute("data-status", "timeout");
+  await expect(skeleton).toHaveCount(0);
+  await expect(windy.getByRole("alert")).toBeVisible();
+  expect(await bareColorText(windy)).toEqual([]);
+
+  await resetWindy();
+  await windy.getByRole("button", { name: "Tentar novamente" }).click();
+  await expect(windy.getByRole("status")).toHaveCount(0);
+  await expect(backdrop).toHaveCount(0);
 });

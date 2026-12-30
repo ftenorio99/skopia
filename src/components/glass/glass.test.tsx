@@ -10,8 +10,10 @@ import type { AgendaEvent } from "@/lib/agenda/types";
 import { contrastRatio, resolveColor } from "@/lib/cabine-v2/contrast";
 import { EXPLICIT_ACCENTS, PALETTES } from "@/lib/cabine-v2/tokens";
 import { THEMES } from "@/lib/preferences/options";
+import type { WeatherDay } from "@/lib/weather/types";
 
 import { COMPLETION_PULSE_MS, GlassCompletionAlarm, GlassEventAlarm } from "./alarms";
+import { GlassForecastChart, GlassWindyBackdrop } from "./panels-media";
 import { GlassAttentionIcon, GlassTaskCheck } from "./panels";
 import {
   GlassCommandButton,
@@ -36,6 +38,7 @@ const EVENT = {
 const root = (path: string) => resolve(process.cwd(), path);
 const css = readFileSync(root("src/components/glass/glass.css"), "utf8");
 const panelsCss = readFileSync(root("src/components/glass/panels.css"), "utf8");
+const mediaCss = readFileSync(root("src/components/glass/panels-media.css"), "utf8");
 const kitCss = readFileSync(root("src/components/glass-ui/kit.css"), "utf8");
 
 const withIdentity = (children: ReactNode) => (
@@ -293,10 +296,48 @@ describe("Tarefas e Central de Atenção (CA1 e CA2 da #148)", () => {
   });
 });
 
+describe("Clima e Mapa Windy (CA1 e CA2 da #150)", () => {
+  const day = (min: number | null, max: number | null) =>
+    ({ date: "2026-01-15", condition: "clear", min, max }) as WeatherDay;
+  const heights = () =>
+    [...screen.getByTestId("glass-forecast").children].map((bar) => [
+      (bar as HTMLElement).style.height,
+      bar.hasAttribute("data-max"),
+    ]);
+
+  it("as barras vão da menor mínima à maior máxima, também abaixo de zero", () => {
+    render(<GlassForecastChart days={[day(-10, 0), day(-5, 10), day(-10, -10)]} />);
+    expect(heights()).toEqual([
+      ["50%", false],
+      ["100%", true],
+      ["12%", false],
+    ]);
+    expect(screen.getByTestId("glass-forecast").getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("dia sem máxima fica fora, e com menos de duas barras não há gráfico", () => {
+    render(<GlassForecastChart days={[day(1, 5), day(1, null), day(null, 5)]} />);
+    expect(heights()).toHaveLength(2);
+    cleanup();
+    render(<GlassForecastChart days={[day(1, 5), day(1, null)]} />);
+    expect(screen.queryByTestId("glass-forecast")).toBeNull();
+  });
+
+  it("o Skeleton só aparece carregando", () => {
+    const { container, rerender } = render(<GlassWindyBackdrop status="loading" />);
+    const skeleton = () => container.querySelector("[data-slot=skeleton]");
+    expect(skeleton()).not.toBeNull();
+    for (const status of ["timeout", null] as const) {
+      rerender(<GlassWindyBackdrop status={status} />);
+      expect(skeleton(), `${status}`).toBeNull();
+    }
+  });
+});
+
 it("só a caixa da conclusão tem `backdrop-filter`, com o prefixo do Safari (CA9 da #140)", () => {
   const rules = kitCss.match(/^\s*(-webkit-)?backdrop-filter:.*$/gm)!.map((rule) => rule.trim());
   expect(rules).toEqual(["-webkit-backdrop-filter: blur(24px);", "backdrop-filter: blur(24px);"]);
-  for (const sheet of [css, panelsCss]) {
+  for (const sheet of [css, panelsCss, mediaCss]) {
     expect(sheet).not.toMatch(/(^|[\s;-])(backdrop-)?filter:/);
   }
 });

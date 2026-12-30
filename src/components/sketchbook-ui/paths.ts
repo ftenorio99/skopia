@@ -1,6 +1,6 @@
 // Copiado do sketchbook-ui (https://github.com/SarthakRawat-1/sketchbook-ui, commit 1377765), caminhos SVG de `Card.tsx`,
-// `Button.tsx`, `Checkbox.tsx`, `Progress.tsx`, `Toast.tsx`, `Skeleton.tsx`, `Tabs.tsx`, `Spinner.tsx` e `Badge.tsx`, sob
-// a MIT (LICENSE.txt, nesta pasta). Mudanças do Skopia: os caminhos proporcionais ao tamanho foram calculados numa caixa
+// `Button.tsx`, `Checkbox.tsx`, `Progress.tsx`, `Toast.tsx`, `Skeleton.tsx`, `Tabs.tsx`, `Spinner.tsx`, `Badge.tsx` e
+// `Avatar.tsx`, sob a MIT (LICENSE.txt, nesta pasta). Mudanças do Skopia: os caminhos proporcionais ao tamanho foram calculados numa caixa
 // de 100 × 100, que o Outline estica, no lugar de medir o elemento; o hexágono da etiqueta tem as pontas nos lados.
 
 // Preenchimento, traço principal e traço de reforço, na caixa `width` × `height`.
@@ -94,6 +94,16 @@ export const BADGE: SketchShape = {
   fill: HEXAGON,
   line: HEXAGON,
   echo: HEXAGON,
+};
+
+const CIRCLE =
+  "M 92 50 C 94 35.3, 80.24 18.5, 56.3 10 C 33.2 7, 9 22.7, 6 54.2 C 7 68.9, 21.44 82.76, 45.8 92 C 65.96 93, 81.5 79.4, 93 50 Z";
+export const AVATAR: SketchShape = {
+  width: 100,
+  height: 100,
+  fill: CIRCLE,
+  line: CIRCLE,
+  echo: CIRCLE,
 };
 
 export const BUTTON_STAR =

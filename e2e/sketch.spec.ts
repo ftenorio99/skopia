@@ -1,6 +1,13 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import {
+  ATTENTION_REPOS,
+  MAXIMUM_REPOS,
+  attentionPanel,
+  maximumAttention,
+  typicalAttention,
+} from "./attention";
+import {
   clearPreferences,
   clearProductivity,
   closeDb,
@@ -8,10 +15,11 @@ import {
   setTimerRow,
   type StoredPreferences,
 } from "./db";
+import { resetGitHub, setGitHubState } from "./github";
 import { kairoEvent, kairoTask, resetKairo, setKairoState } from "./kairo";
 import { openMeteoForecast, resetOpenMeteo, setOpenMeteoState } from "./open-meteo";
 
-// Identidade Caderno (#164): os três papéis com os componentes do sketchbook-ui, movimento do kit e código carregado só
+// Identidade Caderno (#164, #166): os três papéis com os componentes do sketchbook-ui, movimento do kit e código carregado só
 // com ela ativa.
 
 test.use({ timezoneId: "America/Sao_Paulo" });
@@ -497,4 +505,208 @@ test("o código e a folha do kit só são baixados com o Caderno ativo (CA10)", 
       expect(mark.test(code), `${identity} ${mark}`).toBe(expected);
     }
   }
+});
+
+// Agenda, Tarefas e Central de Atenção (#166).
+
+const slide = (page: Page, name: string) => page.locator(`[aria-label$=" de 8: ${name}"]`);
+
+async function openPanel(
+  page: Page,
+  name: "Agenda" | "Tarefas" | "Atenção",
+  preferences: StoredPreferences = {},
+) {
+  await setPreferences({
+    identity: "sketch-board",
+    attentionRepos: ATTENTION_REPOS,
+    weatherLocation: BRASILIA,
+    ...preferences,
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: `Ir para o painel ${name}` }).click();
+  await expect(slide(page, name)).toBeInViewport({ ratio: 1 });
+  await expect(source(page)).not.toHaveAttribute("data-state", "loading");
+  await page.evaluate(() => document.fonts.ready);
+}
+
+for (const [index, viewport] of VIEWPORTS.entries()) {
+  const { name: paper, identity, theme } = PAPERS[index % 3];
+  test(`Agenda, Tarefas e Atenção cabem em ${viewport.width}×${viewport.height} no papel ${paper} (#166, CA1, CA4, CA5)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await setKairoState({
+      events: [1, 2, 3, 4].map((n) => ({
+        ...event(`1${n}:00`, "Reunião ".repeat(20)),
+        id: `e${n}`,
+        startDate: "2026-09-30",
+        endDate: "2026-09-30",
+      })),
+      tasks: [
+        OVERDUE,
+        DUE_TODAY,
+        ...["t3", "t4"].map((id) =>
+          kairoTask(id, { title: "Longa ".repeat(30), dueDate: "2026-09-30" }),
+        ),
+      ],
+    });
+    // O máximo tem contagens de dois dígitos em cada categoria e "99+" no total.
+    await setGitHubState(maximumAttention());
+    // Setembro tem o nome de mês mais longo.
+    await page.clock.setFixedTime(new Date("2026-09-30T10:30:00-03:00"));
+    for (const name of ["Agenda", "Tarefas", "Atenção"] as const) {
+      await openPanel(page, name, { identity, theme, attentionRepos: MAXIMUM_REPOS });
+      const panel = slide(page, name);
+      await expect(panel.getByRole("listitem")).toHaveCount(4);
+      await expectFits(page, panel);
+      const look = await panel.evaluate((element) => {
+        const all = [...element.querySelectorAll<HTMLElement>("*")];
+        const frames = element.querySelectorAll<HTMLElement>(
+          "[data-testid$='-side'], [data-testid='agenda-calendar'], [data-testid$='-list'] > ul",
+        );
+        return {
+          // Papel e traço recortados pelos caminhos do kit.
+          drawn: [...frames].every((frame) =>
+            ["::before", "::after"].every((part) =>
+              getComputedStyle(frame, part).maskImage.includes("svg"),
+            ),
+          ),
+          frames: frames.length,
+          // O papel inteiro na área visível, sem encostar no trilho.
+          hidden: [...frames].filter((frame) => {
+            const { left, right, top, bottom } = frame.getBoundingClientRect();
+            const rail = document.querySelector("[data-testid=nav-rail]")!.getBoundingClientRect();
+            const portrait = rail.width > rail.height;
+            return (
+              left < (portrait ? 0 : rail.right) ||
+              right > window.innerWidth ||
+              top < element.getBoundingClientRect().top ||
+              bottom > (portrait ? rail.top : window.innerHeight)
+            );
+          }).length,
+          // Os itens ficam dentro do papel.
+          spill: [...frames].filter((frame) =>
+            [...frame.querySelectorAll("li, button, a, p")].some((item) => {
+              const [inner, outer] = [item.getBoundingClientRect(), frame.getBoundingClientRect()];
+              return (
+                inner.left < outer.left ||
+                inner.right > outer.right ||
+                inner.top < outer.top ||
+                inner.bottom > outer.bottom
+              );
+            }),
+          ).length,
+          filtered: all.filter((item) => {
+            const { filter, backdropFilter } = getComputedStyle(item);
+            return filter !== "none" || backdropFilter !== "none";
+          }).length,
+          // Rótulos fixos nunca saem com reticências; os títulos de tarefa e de compromisso podem.
+          cut: [
+            ...element.querySelectorAll(
+              "h3, [aria-pressed] *, [data-testid^='attention-count-'] *, [class*='inset-ring-v2-']",
+            ),
+          ]
+            .filter((item) => item.scrollWidth > item.clientWidth + 1 && item.clientWidth > 0)
+            .map((item) => item.textContent),
+          moving: element.getAnimations({ subtree: true }).length,
+        };
+      });
+      expect(look, name).toEqual({
+        drawn: true,
+        frames: 2,
+        hidden: 0,
+        spill: 0,
+        filtered: 0,
+        cut: [],
+        moving: 0,
+      });
+      for (const target of await panel.locator("button:visible, a:visible").all()) {
+        const box = await target.boundingBox();
+        expect(Math.round(box!.width), await target.innerText()).toBeGreaterThanOrEqual(44);
+        expect(Math.round(box!.height), await target.innerText()).toBeGreaterThanOrEqual(44);
+      }
+    }
+    await resetGitHub();
+  });
+}
+
+test("Tarefas: caixa vazia, riscada no Confirmar e marcada na concluída (#166, CA1, CA2)", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(NOW);
+  await setKairoState({ tasks: [OVERDUE, DUE_TODAY] });
+  await openPanel(page, "Tarefas");
+  const tasks = slide(page, "Tarefas");
+  await expect(tasks.getByTestId("tasks-pending-count")).toHaveText("2");
+  const item = tasks.getByRole("listitem").filter({ hasText: "Enviar relatório" });
+  const check = item.locator("[data-slot=checkbox]");
+  await expect(check).toHaveAttribute("aria-hidden", "true");
+  await expect(check).toHaveAttribute("data-checked", "false");
+  const paper = (button: Locator) =>
+    button.evaluate((element) => getComputedStyle(element, "::before").backgroundColor);
+  const idle = await paper(item.getByRole("button", { name: "Concluir" }));
+  await item.getByRole("button", { name: "Concluir" }).click();
+  await expect(check).toHaveAttribute("data-checked", "true");
+  expect(await animationOf(check.locator(".sk-check-mark"))).toBe("sk-check-draw");
+  const confirm = item.getByRole("button", { name: "Confirmar" });
+  expect(await paper(confirm)).not.toBe(idle);
+  // O filtro ativo tem o mesmo preenchimento do "Confirmar".
+  expect(await paper(tasks.locator('[aria-pressed="true"]'))).toBe(await paper(confirm));
+  await confirm.click();
+  await expect(tasks.getByTestId("tasks-pending-count")).toHaveText("1");
+  await tasks.getByRole("button", { name: /^Concluídas/ }).click();
+  await expect(check).toHaveAttribute("data-checked", "true");
+  expect(await animationOf(check.locator(".sk-check-mark"))).toBe("none");
+});
+
+test("Atenção: cada item com o símbolo do tipo, fora do leitor de tela (#166, CA1, CA2)", async ({
+  page,
+}) => {
+  await setGitHubState(typicalAttention());
+  await openPanel(page, "Atenção");
+  const attention = attentionPanel(page);
+  await expect(attention.getByTestId("attention-total")).toHaveText("7");
+  const symbol = (tag: string) =>
+    attention
+      .getByRole("listitem")
+      .filter({ has: page.getByText(tag, { exact: true }) })
+      .locator("[data-slot=avatar]")
+      .first();
+  await expect(symbol("Escalonada")).toHaveAttribute("data-type", "error");
+  await expect(symbol("Escalonada")).toHaveAttribute("aria-hidden", "true");
+  await expect(symbol("Spec para aprovar")).toHaveAttribute("data-type", "info");
+  await attention.getByRole("button", { name: /^Concluído/ }).click();
+  await expect(attention.locator("[data-slot=avatar]").first()).toHaveAttribute(
+    "data-type",
+    "success",
+  );
+  await resetGitHub();
+});
+
+test("Agenda: marcado, hoje e os dois juntos com desenhos diferentes (#166, CA1, CA2)", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(NOW);
+  await setKairoState({ events: [event("10:45")] });
+  await openPanel(page, "Agenda");
+  const agenda = slide(page, "Agenda");
+  await expect(agenda.getByTestId("agenda-day-number")).toHaveText("15");
+  const look = (date: string) =>
+    agenda.locator(`[data-date="${date}"]`).evaluate((element) => {
+      const paper = getComputedStyle(element, "::before").backgroundColor;
+      const { backgroundColor, maskImage } = getComputedStyle(element, "::after");
+      return `${paper} ${backgroundColor} ${maskImage}`;
+    });
+  const both = await look("2026-01-15");
+  await agenda.getByRole("button", { name: "20 de Janeiro 2026" }).click();
+  await expect(agenda.getByTestId("agenda-day-number")).toHaveText("20");
+  await expect(agenda.locator('[data-date="2026-01-20"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(agenda.locator('[aria-current="date"]')).toHaveAttribute("data-date", "2026-01-15");
+  const looks = [
+    both,
+    await look("2026-01-20"),
+    await look("2026-01-15"),
+    await look("2026-01-16"),
+  ];
+  expect(new Set(looks).size).toBe(4);
 });

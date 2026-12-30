@@ -948,8 +948,11 @@ Em Configurações há um cartão só, "Caderno", e com ele marcado o grupo Tema
 | Itens da Central de Atenção | Avatar decorativo com um símbolo (`SketchAttentionIcon`): exclamação nas categorias críticas, risco nas concluídas e "i" nas outras |
 | Entre os itens das três listas | Divider tracejado |
 | Filtros, botões e etiquetas da Agenda, das Tarefas e da Central de Atenção | os elementos das outras identidades, com o desenho das Tabs, do Button e do Badge por máscaras de CSS em `src/components/sketch/panels.css` |
+| Clima | "agora" no Card adesivo com fita; previsão em Card, com a amplitude no Progress com rabisco e hoje no contorno das abas. O kit não tem gráfico |
+| Spotify | capa inteira numa moldura de papel, sem nada por cima; Progress com rabisco no tempo e no volume; controles no círculo do Avatar; "Tocando" em Badge |
+| Mapa Windy | moldura de papel; ampulheta do Spinner até o mapa chegar (`SketchWindyBackdrop`) |
 
-Clima, Spotify, Mapa Windy, Configurações e login usam os tokens, o fundo, o trilho e o cabeçalho da identidade, com os componentes da Cabine, até as próximas etapas.
+Configurações e login usam os tokens, o fundo, o trilho e o cabeçalho da identidade, com os componentes da Cabine, até as próximas etapas.
 
 - **Letra manuscrita:** Caveat 700 só em relógio, números grandes, títulos, abas e botões, com 18 px ou mais.
 - **Item selecionado e botão principal:** 24% da cor de ação sobre o cartão, com o texto na cor normal. No Quadro de escola, o azul e o violeta não chegam a 4,5:1 sobre o controle nem sobre o adesivo: ali o texto usa a cor normal.
@@ -1012,3 +1015,4 @@ Clima, Spotify, Mapa Windy, Configurações e login usam os tokens, o fundo, o t
 - 2026-12-30: Neobrutal nas Configurações, no login e nos diálogos do Spotify, a última etapa: Card, Toggle Group, Switch, Checkbox, Input, Button e Dialog (issue #160).
 - 2026-12-30: identidade Caderno, com componentes do sketchbook-ui no trilho, no cabeçalho, no Hoje e na Produtividade, em três papéis: branco, grafite e quadro de escola (issue #164, ADR 0009).
 - 2026-12-30: Caderno na Agenda, nas Tarefas e na Central de Atenção: DatePicker, Checkbox, Avatar e Divider, com botões e etiquetas do kit (issue #166).
+- 2026-12-30: Caderno no Clima, no Spotify e no Mapa Windy: Card adesivo, Progress com rabisco, controles desenhados e ampulheta na espera do mapa (issue #168).

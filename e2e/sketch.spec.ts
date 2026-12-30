@@ -10,6 +10,7 @@ import {
 import {
   clearPreferences,
   clearProductivity,
+  clearSpotify,
   closeDb,
   setPreferences,
   setTimerRow,
@@ -18,8 +19,10 @@ import {
 import { resetGitHub, setGitHubState } from "./github";
 import { kairoEvent, kairoTask, resetKairo, setKairoState } from "./kairo";
 import { openMeteoForecast, resetOpenMeteo, setOpenMeteoState } from "./open-meteo";
+import { connectThroughOAuth, resetFakeSpotify, setFakeSpotifyState } from "./spotify";
+import { resetWindy, setWindyState } from "./windy";
 
-// Identidade Caderno (#164, #166): os três papéis com os componentes do sketchbook-ui, movimento do kit e código carregado só
+// Identidade Caderno (#164, #166, #168): os três papéis com os componentes do sketchbook-ui, movimento do kit e código carregado só
 // com ela ativa.
 
 test.use({ timezoneId: "America/Sao_Paulo" });
@@ -513,7 +516,7 @@ const slide = (page: Page, name: string) => page.locator(`[aria-label$=" de 8: $
 
 async function openPanel(
   page: Page,
-  name: "Agenda" | "Tarefas" | "Atenção",
+  name: "Agenda" | "Tarefas" | "Atenção" | "Clima" | "Spotify" | "Mapa Windy",
   preferences: StoredPreferences = {},
 ) {
   await setPreferences({
@@ -525,7 +528,10 @@ async function openPanel(
   await page.goto("/");
   await page.getByRole("button", { name: `Ir para o painel ${name}` }).click();
   await expect(slide(page, name)).toBeInViewport({ ratio: 1 });
-  await expect(source(page)).not.toHaveAttribute("data-state", "loading");
+  // O Mapa Windy não tem fonte de dados, então fica sem o estado no cabeçalho.
+  if (name !== "Mapa Windy") {
+    await expect(source(page)).not.toHaveAttribute("data-state", "loading");
+  }
   await page.evaluate(() => document.fonts.ready);
 }
 
@@ -709,4 +715,149 @@ test("Agenda: marcado, hoje e os dois juntos com desenhos diferentes (#166, CA1,
     await look("2026-01-16"),
   ];
   expect(new Set(looks).size).toBe(4);
+});
+
+// Clima, Spotify e Mapa Windy (#168). O tamanho, os alvos e os piores casos também estão nas suítes de cada painel
+// (`weather`, `spotify` e `windy-cabine-v2`).
+
+// Papel e traço de cada peça, dentro da área visível, sem filtro e sem letra manuscrita abaixo de 18 px.
+async function expectDrawn(page: Page, name: string, frames: string[]) {
+  const result = await slide(page, name).evaluate((element, ids) => {
+    const rail = document.querySelector("[data-testid=nav-rail]")!.getBoundingClientRect();
+    const portrait = rail.width > rail.height;
+    const problems: string[] = [];
+    for (const id of ids) {
+      const frame = element.querySelector(`[data-testid="${id}"]`)!;
+      const { left, right, top, bottom } = frame.getBoundingClientRect();
+      const drawn = ["::before", "::after"].every((part) =>
+        getComputedStyle(frame, part).maskImage.includes("svg"),
+      );
+      const inside =
+        left >= (portrait ? 0 : rail.right) &&
+        right <= window.innerWidth &&
+        top >= element.getBoundingClientRect().top &&
+        bottom <= (portrait ? rail.top : window.innerHeight);
+      if (!drawn || !inside) problems.push(`${id} ${drawn} ${inside}`);
+      for (const item of frame.querySelectorAll("button, a, p, li")) {
+        const box = item.getBoundingClientRect();
+        if (item.closest(".sr-only") || box.width <= 1) continue;
+        if (box.right > right || box.bottom > bottom) problems.push(`${id}: ${item.textContent}`);
+      }
+    }
+    for (const item of element.querySelectorAll("*")) {
+      const { filter, backdropFilter, fontFamily, fontSize } = getComputedStyle(item);
+      if (filter !== "none" || backdropFilter !== "none") problems.push("filtro");
+      const own = [...item.childNodes].some((node) => node.nodeType === 3 && node.textContent);
+      if (own && /^"?Caveat/.test(fontFamily) && parseFloat(fontSize) < 18) {
+        problems.push(`${item.textContent} ${fontSize}`);
+      }
+    }
+    return problems;
+  }, frames);
+  expect(result, name).toEqual([]);
+}
+
+for (const [index, viewport] of VIEWPORTS.entries()) {
+  const { name: paper, identity, theme } = PAPERS[(index + 1) % 3];
+  test(`Clima, Spotify e Mapa Windy: traço inteiro em ${viewport.width}×${viewport.height} no papel ${paper} (#168, CA1, CA4)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await clearSpotify();
+    await resetFakeSpotify();
+    await openPanel(page, "Spotify", { identity, theme });
+    await expectDrawn(page, "Spotify", ["spotify-empty"]);
+    await connectThroughOAuth(page, page.getByRole("link", { name: "Conectar Spotify" }));
+    await openPanel(page, "Spotify", { identity, theme });
+    await expectDrawn(page, "Spotify", ["spotify-cover", "spotify-player", "spotify-state"]);
+    // Os botões de baixo não encostam no contorno do cartão.
+    const box = async (id: string) => (await slide(page, "Spotify").getByTestId(id).boundingBox())!;
+    const [player, footer] = [await box("spotify-player"), await box("spotify-footer")];
+    expect(player.y + player.height - footer.y - footer.height).toBeGreaterThanOrEqual(6);
+    await openPanel(page, "Clima", { identity, theme });
+    await expectDrawn(page, "Clima", ["weather-now", "weather-days"]);
+    await openPanel(page, "Mapa Windy", { identity, theme });
+    await expectDrawn(page, "Mapa Windy", ["windy-frame"]);
+    await clearSpotify();
+  });
+}
+
+test("Clima: agora no adesivo com fita e amplitude em rabisco (#168, CA1, CA2)", async ({
+  page,
+}) => {
+  await openPanel(page, "Clima");
+  const weather = slide(page, "Clima");
+  await expect(weather.getByTestId("weather-temperature")).toHaveText("28°");
+  const colors = await weather.getByTestId("weather-now").evaluate((element) => {
+    const probe = document.createElement("span");
+    element.append(probe);
+    const [sticky, tape] = ["--sk-sticky", "--sk-tape"].map((name) => {
+      probe.style.backgroundColor = `var(${name})`;
+      return getComputedStyle(probe).backgroundColor;
+    });
+    probe.remove();
+    const strip = element.querySelector(":scope > span[aria-hidden]:first-child")!;
+    return [
+      getComputedStyle(element, "::before").backgroundColor === sticky,
+      getComputedStyle(strip).backgroundColor === tape,
+      strip.getBoundingClientRect().width > 40,
+    ];
+  });
+  expect(colors).toEqual([true, true, true]);
+  const segment = weather.getByTestId("weather-segment").first();
+  expect(await segment.evaluate((element) => getComputedStyle(element).maskImage)).toContain("svg");
+});
+
+test("Spotify: etiqueta acesa só tocando e capa livre (#168, CA1, CA5)", async ({ page }) => {
+  await clearSpotify();
+  await resetFakeSpotify();
+  await openPanel(page, "Spotify");
+  const spotify = slide(page, "Spotify");
+  await connectThroughOAuth(page, spotify.getByRole("link", { name: "Conectar Spotify" }));
+  const state = spotify.getByTestId("spotify-state");
+  const paper = () =>
+    state.evaluate((element) => getComputedStyle(element, "::before").backgroundColor);
+  await expect(state).toHaveText("Tocando");
+  const lit = await paper();
+  // O elemento no centro e nos cantos da capa é a própria imagem.
+  const image = spotify.getByTestId("spotify-cover").getByRole("img");
+  await expect(image).toBeVisible();
+  expect(
+    await image.evaluate((element) => {
+      const { left, top, width, height } = element.getBoundingClientRect();
+      return [0.05, 0.5, 0.95].every(
+        (at) => document.elementFromPoint(left + width * at, top + height * at) === element,
+      );
+    }),
+  ).toBe(true);
+  await setFakeSpotifyState({ isPlaying: false });
+  await openPanel(page, "Spotify");
+  await expect(state).toHaveText("Pausado");
+  expect(await paper()).not.toBe(lit);
+  await clearSpotify();
+  await resetFakeSpotify();
+});
+
+test("Mapa Windy: ampulheta só até o mapa chegar (#168, CA1, CA5, CA6)", async ({ page }) => {
+  await page.clock.install();
+  await setWindyState({ hang: true });
+  await openPanel(page, "Mapa Windy");
+  const windy = slide(page, "Mapa Windy");
+  const backdrop = windy.getByTestId("sketch-windy");
+  const hourglass = backdrop.locator("[data-slot=spinner]");
+  await expect(backdrop).toHaveAttribute("data-status", "loading");
+  await expect(backdrop).toHaveAttribute("aria-hidden", "true");
+  expect(await animationOf(hourglass)).toBe("sk-flip");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  expect(await animationOf(hourglass)).toBe("none");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.clock.runFor(16_000);
+  await expect(backdrop).toHaveAttribute("data-status", "timeout");
+  await expect(hourglass).toHaveCount(0);
+  await expect(windy.getByRole("alert")).toBeVisible();
+
+  await resetWindy();
+  await windy.getByRole("button", { name: "Tentar novamente" }).click();
+  await expect(windy.getByRole("status")).toHaveCount(0);
+  await expect(backdrop).toHaveCount(0);
 });

@@ -137,6 +137,7 @@ const SKETCH = makeKit(
     "NightDigits",
     "TaskCheck",
     "AttentionIcon",
+    "WindyBackdrop",
   ],
 );
 
